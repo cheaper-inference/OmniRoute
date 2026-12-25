@@ -13,6 +13,7 @@ import {
 import { encryptCredential } from "../encryption.mjs";
 import { openOmniRouteDb } from "../sqlite.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 import { registerProviderCrud } from "./provider-crud.mjs";
 
 function publicConnection(connection) {
@@ -406,6 +407,16 @@ async function retireQuotaSnapshotsAfterRotate(connectionId) {
   }
 }
 
+/**
+ * A translated prompt can show its own yes letter (`[s/N]` in pt-BR, `[o/N]` in fr), so that
+ * letter and the language's word for yes count as well as y / yes.
+ */
+function isYesAnswer(prompt, answer) {
+  if (/^y(es|s)?$/i.test(answer)) return true;
+  const shownLetter = /\[([^[\]/]+)\/[^[\]/]+\]\s*$/.exec(prompt)?.[1];
+  return [shownLetter, t("common.yes")].some((yes) => yes?.toLowerCase() === answer.toLowerCase());
+}
+
 export async function runProvidersRotateCommand(selector, opts = {}) {
   if (!selector) {
     console.error("Provider connection id or name is required.");
@@ -470,17 +481,13 @@ export async function runProvidersRotateCommand(selector, opts = {}) {
   if (!opts.yes) {
     const readline = await import("node:readline");
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await new Promise((resolve) =>
-      rl.question(
-        t("providers.rotate.confirmPrompt", {
-          name: connection.name,
-          id: connection.id.slice(0, 8),
-        }),
-        resolve
-      )
-    );
+    const prompt = t("providers.rotate.confirmPrompt", {
+      name: connection.name,
+      id: connection.id.slice(0, 8),
+    });
+    const answer = await new Promise((resolve) => rl.question(prompt, resolve));
     rl.close();
-    if (!/^y(es|s)?$/i.test(answer)) {
+    if (!isYesAnswer(prompt, answer)) {
       console.log(t("common.cancelled"));
       return 0;
     }
@@ -824,7 +831,7 @@ export function extendProvidersMetrics(providers) {
     .option("--period <p>", t("providers.metrics.period"), "24h")
     .option("--metric <m>", t("providers.metrics.metric"))
     .option("--sort-by <field>", t("providers.metrics.sort"))
-    .option("--limit <n>", t("providers.metrics.limit"), parseInt, 50)
+    .option("--limit <n>", t("providers.metrics.limit"), parsePositiveInt, 50)
     .option("--watch", t("providers.metrics.watch"))
     .option("--compare <list>", t("providers.metrics.compare"))
     .action(runProvidersMetrics);

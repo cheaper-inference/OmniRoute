@@ -36,36 +36,36 @@ Studio s tri kartice koji objedinjuje web-pretraživanje, dohvaćanje sadržaja 
 
 ## Kartice
 
-### Kartica Pretraživanje
+### Kartica za pretraživanje
 
-Razvija postojeće komponente `SearchForm` + `ResultsPanel` + `RerankPanel` u karticu:
+Razvija postojeći `SearchForm` + `ResultsPanel` + `RerankPanel` u karticu:
 
-- Upit → rezultati (naslov, URL, isječak, ocjena relevantnosti).
-- Metapodaci pružatelja u oknu Konfiguracija (trošak, kvota, status).
-- Odjeljak za ponovno rangiranje: odabir modela za ponovno rangiranje, promjena redoslijeda rezultata, prikaz vrijednosti `positionDelta`.
-- Prazno stanje s pozivom na radnju kada nisu konfigurirani pružatelji pretraživanja.
+- Rezultati upita → (naslov, URL, isječak, ocjena relevantnosti).
+- Metapodaci pružatelja usluga u oknu Config (cijena, kvota, status).
+- Odjeljak za ponovno rangiranje: odaberite model za ponovno rangiranje, promijenite poredak rezultata, pokažite `positionDelta`.
+- Prazno stanje sa CTA kada nije konfiguriran nijedan pružatelj usluga pretraživanja.
 - Povijest pretraživanja putem `SearchHistory.tsx`.
 - Poziva `POST /v1/search` (postojeća krajnja točka, bez promjena).
 
-### Kartica Dohvaćanje sadržaja
+### Pločica za struganje
 
-Nova kartica za izdvajanje sadržaja iz URL-a putem `POST /v1/web/fetch` (izrađeno u planu 05):
+Nova kartica za izdvajanje sadržaja iz URL putem `POST /v1/web/fetch` (kreirano u planu 05):
 
-- Unos: URL + prekidač za cijelu stranicu + odabir formata (markdown / tekst / HTML).
-- Slanje → dohvaćanje → prikaz u `ScrapeResult.tsx`.
-- `ScrapeResult` prikazuje pretpregled markdowna + prekidač za neobrađeni prikaz.
-- Ograničenje: ako je tijelo odgovora veće od **256 KB**, korisničko sučelje prikazuje `(skraćeno, prikaži neobrađeno)` i otvara neobrađeni sadržaj u Monaco modalnom prozoru (D21).
-- Ploča s metapodacima: pružatelj (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search), latencija, trošak, veličina odgovora, broj poveznica.
-- Upotrebljava hook `useScrapeFetch.ts`.
+- Unos: URL + prebacivanje preko cijele stranice + birač formata (markdown / tekst / HTML).
+- Pošalji → dohvati → render `ScrapeResult.tsx`.
+- `ScrapeResult` renderira markdown pregled + sirovi prekidač.
+- Cap: ako tijelo odgovora >** 256 KB** , UI prikazuje `(truncated, view raw)` i otvara se u sirovom obliku u Monaco modalu (D21).
+- Ploča metapodataka: pružatelj (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latencija, cijena, veličina odgovora, broj veza.
+- Koristi `useScrapeFetch.ts` kuku.
 
-### Kartica Usporedba
+### Usporedi tab
 
-Pokreće isti upit/URL paralelno kod najviše **4 pružatelja** (D22):
+Provodi isti query/URL preko do** 4 pružatelja paralelno** (D22):
 
-- Usporedni stupci za svakog pružatelja.
+- Usporedni stupci po pružatelju usluga.
 - Mjerni podaci: latencija, trošak, broj rezultata, veličina odgovora.
-- Izračun preklapanja URL-ova za pretraživanje (broj zajedničkih URL-ova u odnosu na početni rezultat).
-- Poziva `POST /v1/search` (pretraživanje) ili `POST /v1/web/fetch` (dohvaćanje sadržaja) za svakog pružatelja.
+- URL izračun preklapanja za pretraživanje (broj dijeljenih URLs u odnosu na početni rezultat).
+- Pozivi `POST /v1/search` (pretraživanje) ili `POST /v1/web/fetch` (skrapiranje) po pružatelju.
 
 ---
 
@@ -98,15 +98,29 @@ Pokreće isti upit/URL paralelno kod najviše **4 pružatelja** (D22):
 
 ---
 
-## Katalog pružatelja usluga
+## Katalog ponuđača
 
-`ProviderCatalog.tsx` prikazuje potpuni popis pružatelja usluga iz `GET /api/search/providers`
-(proširen u F4 kako bi uključivao pružatelje dohvaćanja):
+### DeepSeek Pretraživanje i dohvaćanje
 
-| `kind` | `"search"` (20 pružatelja) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search) |
+The**DeepSeek Traži** karta spada pod** Davatelji usluga pretraživanja** na `/dashboard/providers`, s mogućnostima pretraživanja i dohvaćanja. Koristi samostalne DeepSeek alate APIs, neovisno o modelu DeepSeek chata. Dodajte ključ API DeepSeek `deepseek-search` ili pustite da rute pretraživanja i dohvaćanja ponovno koriste aktivnu `deepseek` chat vezu. Ograničenja povezivanja API-ključa i dalje se primjenjuju na tu zamjenu.
 
-Status se **izvodi u trenutku zahtjeva** provjerom postoje li vjerodajnice i jesu li
-svi ključevi trenutačno u razdoblju čekanja.
+`POST /v1/search` koristi samo DeepSeek pretraživanje kada ga zahtjev imenuje. Zahtjev bez `provider` nastavlja birati između ostalih pružatelja pretraživanja, čak i kada je DeepSeek veza aktivna.
+
+Koristite `provider: "deepseek-search"` sa `POST /v1/search` ili `POST /v1/web/fetch` (također dostupno putem postojećih MCP web alata). Pretraživanje dodatno prihvaća alias zahtjeva `deepseek`. Pretraživanje podržava web rezultate, 1-50 rezultata i upite od 1-128 Unicode znakova uključujući filtre. `domain_filter`, `language` i day/week/month/year `time_range` mapiraju u operatore upita. Postojeći operatori upita su sačuvani. `provider_options` podržava `need_content`, `ori_question` i `localization` temeljen na IP-u; `content_options.full_page` također omogućuje `need_content`.
+
+Država, pomak paginacije, rasponi po satu i `content_options.max_characters` odbijaju se umjesto da se tiho ignoriraju. Fetch prihvaća HTTP(S) URLs bez ugrađenih vjerodajnica, vraća samo Markdown, vraća vraćeni sadržaj na 100 000 znakova i ne podržava dubinu indeksiranja ili čekanje birača. Obje uzvodne krajnje točke su fiksne i preusmjeravanja su onemogućena radi zaštite API ključa.
+
+Svaki uspješan neprazan uzvodni zahtjev košta** 0,00075 dolara** , neovisno o broju rezultata. Prazni rezultati pretraživanja i neuspjesi koštaju nula; predmemorirani odgovori pretraživanja ne čine još jedan uzvodni poziv. Ovo je samostalna cijena API : pretraživanja koja model provodi kroz DeepSeek-ove alate na strani poslužitelja ne naplaćuju se po zahtjevu (jesu samo tokeni modela). Pogledajte [službeni vodič za pretraživanje i dohvaćanje](https://api-docs.deepseek.com/guides/search/).
+
+### Odgovor na katalog
+
+`ProviderCatalog.tsx` izlaže potpuni popis pružatelja iz `GET /api/search/providers` (proširen u F4 da uključuje pružatelje dohvaćanja):
+
+| `kind` | `"search"` (24 pružatelja) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+
+Status je** izvedeno u trenutku zahtjeva** provjerom postoje li vjerodajnice i jesu li svi ključevi trenutno u hlađenju.
+
+`codex-search` (Codex Web Search) nema vlastiti ključ: ponovno koristi povezani Codex (ChatGPT) račun, tako da svako pretraživanje troši ChatGPT pretplatničku kvotu i traje oko 10-40 s. Pokreće se kada ga zahtjev imenuje; automatski odabir treba oznaku značajke `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (isključeno prema zadanim postavkama).
 
 ---
 
@@ -118,18 +132,18 @@ Rezervirano mjesto za API ključ uvijek je `$OMNIROUTE_API_KEY` (D11, dijeli se 
 
 ---
 
-## Promjene u backendu
+## Pozadinske promjene
 
-Za ovu je funkcionalnost bila potrebna samo jedna promjena u backendu:
+Za ovu značajku bila je potrebna samo jedna promjena pozadine:
 
 ### Prošireni `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` proširen je kako bi:
+`src/app/api/search/providers/route.ts` je proširen na:
 
-- Uključio svakog pružatelja dohvaćanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`) u polje.
-- Dodao `kind: "search" | "fetch"` svakoj stavci.
-- Dodao `status: "configured" | "missing" | "rate_limited"` izveden iz trenutačnog stanja vjerodajnica.
-- Održao kompatibilnost s prethodnim verzijama — postojeća polja (`id`, `name` itd.) ostala su nepromijenjena.
+- Uključite svakog dobavljača dohvaćanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) u polje.
+- Dodajte `kind: "search" | "fetch"` svakoj stavci.
+- Dodajte `status: "configured" | "missing" | "rate_limited"` izveden iz stanja vjerodajnica uživo.
+- Održavajte postojeća polja — kompatibilnosti sa prethodnim verzijama (`id`, `name`, itd.) nepromijenjena.
 
 ---
 

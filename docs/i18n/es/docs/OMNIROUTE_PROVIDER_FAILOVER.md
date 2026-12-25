@@ -4,10 +4,33 @@
 
 ---
 
-Los fallos se clasifican antes de tomar decisiones sobre los reintentos.
+Los fallos se clasifican antes de tomar decisiones sobre reintentos.
 
-Los fallos transitorios, como los tiempos de espera agotados, los errores de red, los límites de frecuencia y las respuestas 5xx del proveedor, pueden activar la conmutación por error. Los errores de autenticación, los errores de permisos, las solicitudes no válidas, los modelos no disponibles y los fallos desconocidos no se reintentan a ciegas.
+Las fallas transitorias, como tiempos de espera, errores de red, límites de velocidad y respuestas 5xx del proveedor, pueden conmutar por error. La cuota o el crédito agotado (una cuota 429 o 402 Pago requerido) nunca se vuelve a intentar con el mismo proveedor, pero sí conmuta por error a otro, cuya cuota es independiente. Los errores de autenticación, errores de permisos, solicitudes no válidas, modelos no disponibles y fallas desconocidas no se reintentan a ciegas.
 
-La política predeterminada entre proveedores permite hasta tres intentos con proveedores, reintenta cuando se alcanzan límites de frecuencia o se agota el tiempo de espera y mantiene la deshabilitación administrativa separada del estado temporal del circuito.
+La política predeterminada entre proveedores permite hasta tres intentos de proveedores, límites de velocidad de reintentos y tiempos de espera, conmutación por error cuando se agota la cuota y mantiene la inhabilitación administrativa separada del estado del circuito temporal.
 
-Los estados del circuito son `closed`, `open` y `half_open`. Un período de enfriamiento programa una prueba acotada; si la prueba tiene éxito, el circuito se cierra y, si falla, vuelve a abrirse.
+## donde se aplica
+
+- **combos** conmutación por error entre sus objetivos de acuerdo con la propia estrategia y configuración del combo.
+- **Una identificación de modelo simple** (sin prefijo `provider/` ) que ofrecen varios proveedores activos, sin una combinación de ese nombre exacto, se envía primero a las selecciones de inferencia del proveedor. Si ese intento falla de la manera en que la política falla, la misma solicitud se envía al siguiente proveedor activo que proporciona la identificación. La respuesta lleva `x-omniroute-fallback-attempts` con el número de proveedores probados antes del que respondió.
+  - Cada suplente se autoriza exactamente como si la inferencia lo hubiera elegido. Un objetivo que la clave API bloquea o no admite se omite sin una llamada ascendente, y el cliente obtiene el error ascendente real, no un rechazo de política para un objetivo al que nunca nombró.
+  - Sólo una respuesta fallida continúa: nada falla después del primer byte transmitido.
+  - El cambio de modelo de emergencia se aplica solo después de que todos los proveedores del modelo solicitado hayan fallado.
+  - Una solicitud anclada a una conexión (`x-omniroute-connection`) permanece en ella.
+  - Una identificación con prefijo (`provider/model`) nunca se redirige a otro proveedor.
+
+## Cómo una identificación de modelo simple elige a su proveedor
+
+Una identificación de modelo sin un prefijo `provider/` va al propio proveedor del modelo, donde OmniRoute puede saberlo. Las reglas viven en `resolveModelByProviderInference` (`open-sse/services/model.ts`) y solo nombran Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic y Gemini. Ninguna regla nombra a un proveedor patrocinador; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` falla si uno lo hace.
+
+- Una identificación en el catálogo de OpenAI, como `gpt-5.5`, va a OpenAI incluso cuando no tiene conexión OpenAI. La excepción es Codex. Con una conexión Codex activa, los modelos predeterminados de Codex CLI, como `gpt-5.5`, van a Codex incluso cuando OpenAI también está conectado, y otros identificadores que ambos catálogos comparten van a Codex cuando OpenAI no está conectado.
+- El código Claude obtiene ID de `claude-*` desnudos solo cuando enciendes el** Código Claude predeterminado** alternar en la página del proveedor de código Claude. Está desactivado de forma predeterminada.
+- Los identificadores con guiones de Claude Code, como `claude-sonnet-4-6`, también coinciden con la forma de puntos que utilizan otros catálogos (`claude-sonnet-4.6`). Si un proveedor activo entrega el formulario con puntos, recibe la solicitud. Si varios lo hacen y Anthropic es uno de ellos, Anthropic lo consigue. De lo contrario, el proveedor al que se conectó primero lo obtiene y los demás se convierten en objetivos de conmutación por error. Las conexiones creadas en el mismo milisegundo mantienen el orden del catálogo. Sin ninguno activo, la identificación es ambigua y necesita un prefijo.
+- Cuando no se aplica ninguna regla, el primer proveedor activo en el orden del catálogo proporciona la identificación: el orden del catálogo de modelos integrado de OmniRoute, luego los proveedores cuya lista de modelos sincronizados tiene la identificación. Los otros proveedores activos que lo atienden se convierten en objetivos de conmutación por error (ver arriba). Con varios candidatos y ninguno activo, la solicitud fracasa por ser ambigua.
+- Los proveedores que enumeran la identificación solo en su lista de modelos sincronizados o personalizados están ordenados por su conexión activa más antigua a cada uno, por lo que el proveedor que conectó primero lidera.
+- Un prefijo `provider/model` siempre gana.
+
+Los estados del circuito son `closed`, `open` y `half_open`. Un tiempo de reutilización programa una sonda limitada; una sonda exitosa cierra el circuito y una sonda fallida lo vuelve a abrir.
+
+La conmutación por error del proveedor se ejecuta dentro de la puerta de enlace. Consulte [Cuando no se puede acceder al propio OmniRoute](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para conocer el comportamiento del cliente durante una interrupción de la puerta de enlace.

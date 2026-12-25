@@ -1,22 +1,36 @@
+import { randomUUID } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
 import {
   buildCodexModelCatalog,
-  loadBundledCodexCatalog,
+  readCatalogChatModels,
   type CatalogModelInput,
+  type CodexContextWindowOverride,
   type CodexModelCatalog,
 } from "./codexModelCatalog";
+import { readCodexContextWindow, type CodexConfigDocument } from "./codexContextWindow";
+import { loadBundledCodexCatalog } from "./codexModelCatalogRuntime";
+import { getCodexDesktopTemplatePath } from "./codexDesktopCatalog";
 
 export const CODEX_CATALOG_FILENAME = "omniroute-models.json";
 
 export const getCodexCatalogPath = (codexDir: string) =>
   path.join(codexDir, CODEX_CATALOG_FILENAME);
 
+export const getCodexDesktopCatalogUrl = (baseUrl: string) => `${baseUrl}/models?catalog=codex`;
+
+const toTomlPath = (filePath: string) => filePath.replace(/\\/g, "/");
+
+export function usesOmniRouteCodexCatalog(doc: CodexConfigDocument, codexDir: string): boolean {
+  return (
+    typeof doc.model_catalog_json === "string" &&
+    toTomlPath(doc.model_catalog_json) === toTomlPath(getCodexCatalogPath(codexDir))
+  );
+}
+
 export type CodexCatalogWriteResult =
   | { catalogPath: string; count: number; warning?: undefined }
   | { warning: string; catalogPath?: undefined; count?: undefined };
-
-type CatalogListEntry = { id?: unknown; type?: unknown; context_length?: unknown };
 
 /**
  * List OmniRoute's chat models through the same unified catalog `/v1/models` serves
@@ -33,20 +47,46 @@ export async function listOmniRouteChatModels(request: Request): Promise<Catalog
     new Request(new URL("/v1/models", request.url), { method: "GET", headers })
   );
   if (!response.ok) return [];
-  const body = (await response.json()) as { data?: unknown };
-  if (!Array.isArray(body?.data)) return [];
-  return (body.data as CatalogListEntry[])
-    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
-    .map((m) => ({ id: m.id, context_length: m.context_length }));
+  return readCatalogChatModels(await response.json());
+}
+
+/** Capture only Codex's bundled metadata. The remote picker uses each caller's live model list. */
+export async function prepareCodexDesktopCatalog(codexDir: string): Promise<void> {
+  const bundled = await loadBundledCodexCatalog(codexDir);
+  const target = getCodexDesktopTemplatePath(codexDir);
+  const temp = `${target}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temp, JSON.stringify(bundled), { flag: "wx", mode: 0o600 });
+    await fs.rename(temp, target);
+  } finally {
+    await fs.rm(temp, { force: true });
+  }
 }
 
 type WriteCatalogOptions = {
   codexDir: string;
   /** Models the user picked in this Apply; listed first and always included. */
   selectedModels: string[];
+  contextWindowOverride?: CodexContextWindowOverride;
   listModels: () => Promise<CatalogModelInput[]>;
   loadBundled?: (codexHome: string) => Promise<CodexModelCatalog>;
 };
+
+function prioritizeSelectedModels(selectedModels: string[], listed: CatalogModelInput[]) {
+  const byId = new Map<string, CatalogModelInput>();
+  for (const entry of listed) {
+    if (entry && typeof entry === "object" && typeof entry.id === "string") {
+      byId.set(entry.id, entry);
+    }
+  }
+
+  // Keep selected and custom models ahead of the catalog size cap.
+  const selected = selectedModels.flatMap((rawId) => {
+    const id = typeof rawId === "string" ? rawId.trim() : "";
+    return id ? [byId.get(id) ?? id] : [];
+  });
+  return [...selected, ...listed];
+}
 
 /**
  * Write the OmniRoute model catalog so Codex's `/model` picker lists routable,
@@ -58,6 +98,7 @@ type WriteCatalogOptions = {
 export async function writeCodexModelCatalog({
   codexDir,
   selectedModels,
+  contextWindowOverride,
   listModels,
   loadBundled = loadBundledCodexCatalog,
 }: WriteCatalogOptions): Promise<CodexCatalogWriteResult> {
@@ -84,25 +125,13 @@ export async function writeCodexModelCatalog({
     );
   }
 
-  // Selected models go first (they survive the listing cap) and may be custom ids
-  // that are absent from the unified catalog.
-  const models: CatalogModelInput[] = [];
-  const byId = new Map<string, CatalogModelInput>();
-  for (const entry of listed) {
-    if (entry && typeof entry === "object" && typeof entry.id === "string") {
-      byId.set(entry.id, entry);
-    }
-  }
-  for (const id of selectedModels) {
-    if (typeof id === "string" && id.trim()) models.push(byId.get(id.trim()) ?? id.trim());
-  }
-  models.push(...listed);
+  const models = prioritizeSelectedModels(selectedModels, listed);
 
   if (models.length === 0) {
     return { warning: "No OmniRoute models available; the /model picker was not updated" };
   }
 
-  const catalog = buildCodexModelCatalog(bundled, models);
+  const catalog = buildCodexModelCatalog(bundled, models, contextWindowOverride);
   const count = catalog.models.filter((m) => m.visibility === "list").length;
   if (count === 0) {
     return {
@@ -111,9 +140,12 @@ export async function writeCodexModelCatalog({
   }
 
   const catalogPath = getCodexCatalogPath(codexDir);
+  const temporaryPath = `${catalogPath}.${randomUUID()}.tmp`;
   try {
-    await fs.writeFile(catalogPath, JSON.stringify(catalog));
+    await fs.writeFile(temporaryPath, JSON.stringify(catalog));
+    await fs.rename(temporaryPath, catalogPath);
   } catch (error) {
+    await fs.rm(temporaryPath, { force: true }).catch(() => {});
     console.log(
       "Could not write the Codex model catalog:",
       error instanceof Error ? error.message : String(error)
@@ -125,10 +157,31 @@ export async function writeCodexModelCatalog({
   return { catalogPath, count };
 }
 
-/** Remove the catalog file OmniRoute wrote; a missing file is not an error. */
-export async function removeCodexModelCatalog(codexDir: string): Promise<void> {
+/** Rebuild the managed picker from the model and aliases in the active configuration. */
+export async function syncCodexConfigCatalog(
+  request: Request,
+  codexDir: string,
+  doc: CodexConfigDocument
+): Promise<CodexCatalogWriteResult> {
+  const model = typeof doc.model === "string" ? doc.model.trim() : "";
+  const tokens = readCodexContextWindow(doc);
+  const notice = doc.notice as { model_migrations?: Record<string, unknown> } | undefined;
+  const aliases = Object.values(notice?.model_migrations ?? {}).filter(
+    (alias): alias is string => typeof alias === "string"
+  );
+  const result = await writeCodexModelCatalog({
+    codexDir,
+    selectedModels: [model, ...aliases],
+    contextWindowOverride: model && tokens !== null ? { model, tokens } : undefined,
+    listModels: () => listOmniRouteChatModels(request),
+  });
+  if (result.catalogPath) doc.model_catalog_json = toTomlPath(result.catalogPath);
+  return result;
+}
+
+async function removeCatalogFile(filePath: string): Promise<void> {
   try {
-    await fs.unlink(getCodexCatalogPath(codexDir));
+    await fs.unlink(filePath);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException)?.code;
     if (code !== "ENOENT") {
@@ -138,4 +191,11 @@ export async function removeCodexModelCatalog(codexDir: string): Promise<void> {
       );
     }
   }
+}
+
+export async function removeCodexModelCatalog(codexDir: string): Promise<void> {
+  await Promise.all([
+    removeCatalogFile(getCodexCatalogPath(codexDir)),
+    removeCatalogFile(getCodexDesktopTemplatePath(codexDir)),
+  ]);
 }

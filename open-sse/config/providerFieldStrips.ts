@@ -27,13 +27,30 @@ export const KNOWN_OFFENDING_FIELDS: readonly string[] = [
   // does not contain "claude" and 400 with "diagnostics: Extra inputs are not
   // permitted".
   "diagnostics",
+  // Sampling hint some models disable. Mistral: 400 "top_k sampling is not enabled for this
+  // model" (live-verified). Dropping it only changes sampling, never the request's meaning.
+  "top_k",
+  // The usage option OmniRoute adds to streaming Chat Completions. Only usage data is lost
+  // without it. Needs refusal wording too, see findOffendingField().
+  "stream_options",
 ];
+
+// "stream_options requires stream=true" names the field and does not refuse it.
+const STREAM_OPTIONS_REFUSAL =
+  /\b(?:extra|not supported|unsupported|unrecognized|unexpected|unknown)\b/i;
+
+// A structured validation error can echo any text under `input`; its `loc` names the refused field,
+// and detectRejectedTopLevelFields() reads that.
+const refusesStreamOptions = (bodyText: string) =>
+  pydanticDetail(bodyText).length === 0 && STREAM_OPTIONS_REFUSAL.test(bodyText);
 
 /** Return the first known-offending field literally named in a 400 body, or null. */
 export function findOffendingField(bodyText: string): string | null {
   if (typeof bodyText !== "string" || !bodyText) return null;
   for (const field of KNOWN_OFFENDING_FIELDS) {
-    if (bodyText.includes(field)) return field;
+    if (!bodyText.includes(field)) continue;
+    if (field === "stream_options" && !refusesStreamOptions(bodyText)) continue;
+    return field;
   }
   return null;
 }
@@ -89,8 +106,11 @@ const MESSAGE_FIELD_NAME_RE = /^[a-z_][a-z0-9_]{0,63}$/;
 // Removing these changes what a message says, not how it is encoded.
 const NON_STRIPPABLE_MESSAGE_FIELDS = new Set(["content", "role", "tool_calls", "tool_call_id"]);
 
-/** pydantic/FastAPI `extra_forbidden` entries whose `loc` passes through `messages`. */
-function extraForbiddenMessageFields(bodyText: string): string[] {
+/**
+ * The `detail` array of a pydantic/FastAPI validation error body: top level, under `error`,
+ * or under `message` (Mistral wraps it as `{"object":"error","message":{"detail":[...]}}`).
+ */
+function pydanticDetail(bodyText: string): Array<{ type?: unknown; loc?: unknown }> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(bodyText);
@@ -98,12 +118,20 @@ function extraForbiddenMessageFields(bodyText: string): string[] {
     return [];
   }
   if (!parsed || typeof parsed !== "object") return [];
-  const record = parsed as { detail?: unknown; error?: { detail?: unknown } | null };
-  const detail = Array.isArray(record.detail) ? record.detail : record.error?.detail;
-  if (!Array.isArray(detail)) return [];
+  const record = parsed as {
+    detail?: unknown;
+    error?: { detail?: unknown } | null;
+    message?: { detail?: unknown } | string | null;
+  };
+  const wrapped = typeof record.message === "object" ? record.message?.detail : undefined;
+  const detail = [record.detail, record.error?.detail, wrapped].find(Array.isArray);
+  return Array.isArray(detail) ? (detail as Array<{ type?: unknown; loc?: unknown }>) : [];
+}
+
+/** pydantic/FastAPI `extra_forbidden` entries whose `loc` passes through `messages`. */
+function extraForbiddenMessageFields(bodyText: string): string[] {
   const fields: string[] = [];
-  for (const entry of detail) {
-    const item = entry as { type?: unknown; loc?: unknown } | null;
+  for (const item of pydanticDetail(bodyText)) {
     if (item?.type !== "extra_forbidden" || !Array.isArray(item.loc)) continue;
     if (!item.loc.includes("messages")) continue;
     const last = item.loc[item.loc.length - 1];
@@ -112,14 +140,55 @@ function extraForbiddenMessageFields(bodyText: string): string[] {
   return fields;
 }
 
+// Stripping these would change what is asked for, so a validation error naming them is final.
+const NON_STRIPPABLE_TOP_LEVEL_FIELDS = new Set([...NON_STRIPPABLE_PARAMS, "tools", "tool_choice"]);
+
+// Optional hints that only select a service lane. A pydantic enum/literal error on one of
+// these is safe to answer by dropping the field (Mistral: service_tier accepts only
+// auto|standard_only, so an OpenAI "flex" 422s).
+const DROPPABLE_ON_ENUM_ERROR = new Set(["service_tier"]);
+
+/**
+ * Top-level request fields a pydantic/FastAPI validation error (HTTP 422, also some 400s)
+ * rejects: `extra_forbidden` on `loc: ["body", "<field>"]`, or an enum/literal mismatch on a
+ * field in DROPPABLE_ON_ENUM_ERROR. Nested locs and semantic fields are never returned.
+ */
+export function detectRejectedTopLevelFields(bodyText: string): string[] {
+  if (typeof bodyText !== "string" || !bodyText) return [];
+  const fields = new Set<string>();
+  for (const item of pydanticDetail(bodyText)) {
+    if (!item || !Array.isArray(item.loc) || item.loc.length !== 2 || item.loc[0] !== "body") {
+      continue;
+    }
+    const name = item.loc[1];
+    if (typeof name !== "string" || !MESSAGE_FIELD_NAME_RE.test(name)) continue;
+    if (NON_STRIPPABLE_TOP_LEVEL_FIELDS.has(name)) continue;
+    if (
+      item.type === "extra_forbidden" ||
+      ((item.type === "enum" || item.type === "literal_error") && DROPPABLE_ON_ENUM_ERROR.has(name))
+    ) {
+      fields.add(name);
+    }
+  }
+  return [...fields];
+}
+
 /**
  * Field names an upstream 400 rejects on individual `messages[*]` entries. Only
  * snake_case names up to 64 chars are returned, never semantic message fields.
+ * `structuredOnly` limits detection to pydantic `extra_forbidden` `loc` paths.
  */
-export function detectRejectedMessageFields(bodyText: string): string[] {
+export function detectRejectedMessageFields(
+  bodyText: string,
+  options: { structuredOnly?: boolean } = {}
+): string[] {
   if (typeof bodyText !== "string" || !bodyText) return [];
+  // structuredOnly (HTTP 422): trust only pydantic `loc` entries, never prose that may be
+  // user content echoed back in `detail[].input`.
   const candidates = [
-    ...Array.from(bodyText.matchAll(MESSAGE_PROPERTY_REJECTED_RE), (match) => match[1]),
+    ...(options.structuredOnly
+      ? []
+      : Array.from(bodyText.matchAll(MESSAGE_PROPERTY_REJECTED_RE), (match) => match[1])),
     ...extraForbiddenMessageFields(bodyText),
   ];
   const fields = new Set<string>();
@@ -156,6 +225,62 @@ export const UNSUPPORTED_THINKING_RE = /does\s+not\s+support\s+(?:thinking|reaso
 export function isUnsupportedThinkingError(bodyText: string): boolean {
   if (typeof bodyText !== "string" || !bodyText) return false;
   return UNSUPPORTED_THINKING_RE.test(bodyText);
+}
+
+const CACHE_CONTROL_REFUSAL =
+  /\b(?:unexpected|unrecognized|unsupported|not permitted|not allowed|not recognized|not supported|invalid[_ ]field|extra (?:inputs?|fields?))\b/i;
+
+/**
+ * True when a 400 body refuses `cache_control` or an option under it. A block-cap 400 ("a maximum
+ * of 4 blocks with cache_control") has no refusal wording: caching works there. In a structured
+ * validation error only `loc` counts, because `input` echoes request text.
+ */
+export function isCacheControlRejection(bodyText: string): boolean {
+  if (!CACHE_CONTROL_REFUSAL.test(bodyText)) return false;
+  const detail = pydanticDetail(bodyText);
+  if (detail.length === 0) return /\bcache_control\b/i.test(bodyText);
+  return detail.some((item) => Array.isArray(item?.loc) && item.loc.includes("cache_control"));
+}
+
+/** Same object or array when nothing changed. Follows `content` only, never tool schemas. */
+function withoutCacheMarkers(node: unknown, ttlOnly: boolean): unknown {
+  if (Array.isArray(node)) {
+    const next = node.map((item) => withoutCacheMarkers(item, ttlOnly));
+    return next.some((item, i) => item !== node[i]) ? next : node;
+  }
+  if (!node || typeof node !== "object") return node;
+  const { cache_control: marker, ...rest } = node as Record<string, unknown>;
+  let next = node as Record<string, unknown>;
+  if (marker !== undefined && !ttlOnly) next = rest;
+  else if (marker && typeof marker === "object" && ("ttl" in marker || "scope" in marker)) {
+    const { ttl: _ttl, scope: _scope, ...kept } = marker as Record<string, unknown>;
+    next = { ...next, cache_control: kept };
+  }
+  const content = withoutCacheMarkers(next.content, ttlOnly);
+  return content === next.content ? next : { ...next, content };
+}
+
+/**
+ * Remove the `cache_control` markers from a request body (`ttlOnly`: keep each marker, drop its
+ * `ttl`/`scope`). Changed arrays are rebuilt, not edited, because combo fallback reuses the
+ * caller's objects. Returns true when something changed.
+ */
+export function stripCacheControl(body: Record<string, unknown>, ttlOnly: boolean): boolean {
+  let changed = false;
+  for (const key of ["system", "tools", "messages"]) {
+    const next = withoutCacheMarkers(body[key], ttlOnly);
+    if (next === body[key]) continue;
+    body[key] = next;
+    changed = true;
+  }
+  const top = { cache_control: body.cache_control };
+  const nextTop = withoutCacheMarkers(top, ttlOnly) as { cache_control?: unknown };
+  if (nextTop !== top) {
+    if (nextTop.cache_control === undefined) delete body.cache_control;
+    else body.cache_control = nextTop.cache_control;
+    changed = true;
+  }
+  return changed;
 }
 
 /**

@@ -38,34 +38,34 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 
 ### 検索タブ
 
-既存の `SearchForm` + `ResultsPanel` + `RerankPanel` をタブ形式に発展させます。
+既存の`SearchForm` + `ResultsPanel` + `RerankPanel`をタブに進化させます。
 
-- クエリ → 結果（タイトル、URL、スニペット、関連度スコア）。
-- Config ペインにプロバイダーのメタデータ（コスト、クォータ、ステータス）を表示。
-- リランクセクション：リランクモデルを選択し、結果を並べ替え、`positionDelta` を表示。
-- 検索プロバイダーが設定されていない場合、CTA を含む空の状態を表示。
-- `SearchHistory.tsx` による検索履歴。
-- `POST /v1/search` を呼び出します（既存のエンドポイント、変更なし）。
+- →結果 (タイトル、 URL、スニペット、関連性スコア) をクエリします。
+- [構成] ペインのプロバイダーのメタデータ (コスト、クォータ、ステータス)。
+- 再ランク付けセクション: 再ランク付けモデルを選択し、結果を並べ替えて、 `positionDelta`を表示します。
+- 検索プロバイダーが構成されていない場合、 CTAは空の状態です。
+- `SearchHistory.tsx`経由で履歴を検索します。
+- `POST /v1/search`を呼び出します (既存のエンドポイント、変更なし)。
 
-### スクレイプタブ
+### スクレープタブ
 
-`POST /v1/web/fetch`（プラン 05 で作成）を使用して URL からコンテンツを抽出する新しいタブです。
+`POST /v1/web/fetch`経由でURLからコンテンツを抽出するための新しいタブ (プラン 05 で作成):
 
-- 入力：URL + ページ全体の切り替え + 形式セレクター（markdown / text / HTML）。
-- 送信 → 取得 → `ScrapeResult.tsx` でレンダリング。
-- `ScrapeResult` は markdown プレビューと raw 表示の切り替えを提供。
-- 上限：レスポンス本文が **256 KB** を超える場合、UI に `(切り詰められました。raw を表示)` と表示し、raw コンテンツを Monaco モーダル（D21）で開きます。
-- メタデータパネル：プロバイダー（firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search）、レイテンシ、コスト、レスポンスサイズ、リンク数。
-- `useScrapeFetch.ts` フックを使用。
+- 入力: URL +フルページ切り替え+形式セレクター (マークダウン / テキスト / HTML)。
+- →フェッチ→レンダリング`ScrapeResult.tsx`を送信します。
+- `ScrapeResult`マークダウン プレビューをレンダリングします+ raw を切り替えます。
+- キャップ: if レスポンスボディ>** 256 KB** 、 UI `(truncated, view raw)`を表示し、Monaco モーダル (D21) で raw を開きます。
+- メタデータ パネル: プロバイダー (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)、レイテンシ、コスト、応答サイズ、リンク数。
+- `useScrapeFetch.ts`フックを使用します。
 
-### 比較タブ
+### 「比較」タブ
 
-最大 **4 つのプロバイダーで同じクエリ／URLを並列実行**します（D22）。
+同じquery/URL最大で実行します。** 4 つのプロバイダーを並行して使用**(D22):
 
-- プロバイダーごとに横並びのカラムを表示。
-- 指標：レイテンシ、コスト、結果件数、レスポンスサイズ。
-- 検索時の URL 重複率を計算（初期結果に対する共有 URL の数）。
-- プロバイダーごとに `POST /v1/search`（検索）または `POST /v1/web/fetch`（スクレイプ）を呼び出します。
+- プロバイダーごとに横に並べた列。
+- メトリクス: レイテンシ、コスト、結果数、応答サイズ。
+- 検索のためのURLオーバーラップ計算 (共有URLsの数と初期結果)。
+- プロバイダーごとに`POST /v1/search` (検索) または`POST /v1/web/fetch` (スクレイピング) を呼び出します。
 
 ---
 
@@ -100,13 +100,27 @@ Web 検索、Web スクレイピング、プロバイダーの並列比較を統
 
 ## プロバイダーカタログ
 
-`ProviderCatalog.tsx` は、`GET /api/search/providers` から取得したプロバイダーの完全な一覧を公開します
-（F4 で取得プロバイダーも含むように拡張）：
+### DeepSeek検索とフェッチ
 
-| `kind` | `"search"`（20 プロバイダー）または `"fetch"`（firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、parallel-search） |
+の**DeepSeek検索**カードは以下に属します**検索プロバイダー**`/dashboard/providers`にあり、検索機能とフェッチ機能の両方を備えています。 DeepSeekチャット モデルとは独立して、スタンドアロンのDeepSeekツールAPIs使用します。 DeepSeek APIキーを`deepseek-search`に追加するか、ルートの検索とフェッチでアクティブな`deepseek`チャット接続を再利用させます。 API キーの接続制限は、そのフォールバックにも引き続き適用されます。
 
-ステータスは、認証情報が存在するかどうか、および
-すべてのキーが現在クールダウン中かどうかを確認することで、**リクエスト時に算出**されます。
+`POST /v1/search` 、リクエストで名前が付けられた場合にのみDeepSeek Search を使用します。 `provider`を使用しないリクエストは、 DeepSeek接続がアクティブな場合でも、他の検索プロバイダーの中から選択し続けます。
+
+`provider: "deepseek-search"` `POST /v1/search`または`POST /v1/web/fetch`とともに使用します (既存のMCP Web ツールからも利用可能)。検索はさらに、リクエスト エイリアス`deepseek`を受け入れます。検索では、Web 結果、1 ～ 50 の結果、およびフィルターを含む 1 ～ 128 の Unicode 文字のクエリがサポートされます。 `domain_filter`、 `language`、およびday/week/month/year `time_range`クエリ演算子にマップされます。既存のクエリ演算子は保持されます。 `provider_options` 、 `need_content`、 `ori_question`、および IP ベースの`localization`をサポートします。 `content_options.full_page` `need_content`も有効にします。
+
+国、ページネーション オフセット、時間範囲、および`content_options.max_characters` 、黙って無視されるのではなく拒否されます。 Fetch は、認証情報が埋め込まれていないHTTP(S) URLsを受け入れ、Markdown のみを返し、返されるコンテンツの上限を 100,000 文字に制限し、クロールの深さやセレクターの待機をサポートしません。 APIキーを保護するために、両方のアップストリーム エンドポイントが固定され、リダイレクトが無効になっています。
+
+成功した空でないアップストリーム リクエストごとにコストがかかります**$0.00075** 、結果の数とは無関係です。空の検索結果と失敗のコストはゼロです。キャッシュされた検索応答は、別のアップストリーム呼び出しを行いません。これはスタンドアロンのAPI価格です。 DeepSeekのサーバー側ツールを介してモデルが実行される検索は、リクエストごとに請求されません (モデル トークンのみが請求されます)。[公式の検索とフェッチ ガイド](https://api-docs.deepseek.com/guides/search/)を参照してください。
+
+### カタログレスポンス
+
+`ProviderCatalog.tsx` `GET /api/search/providers`からの完全なプロバイダー リストを公開します (フェッチ プロバイダーを含めるために F4 で拡張されます)。
+
+| `kind` | `"search"` (24 プロバイダー) または`"fetch"` (firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、Parallel-search、keenable-search) |
+
+ステータスは**リクエスト時に導出される**資格情報が存在するかどうか、およびすべてのキーが現在クールダウン中かどうかを確認します。
+
+`codex-search` (Codex Web Search) には独自のキーがありません。接続されたCodex (ChatGPT) アカウントを再利用するため、各検索にはChatGPTサブスクリプション クォータが消費され、約 10 ～ 40 秒かかります。リクエストによって名前が付けられると実行されます。自動選択には`CODEX_SEARCH_AUTO_FALLBACK_ENABLED`機能フラグが必要です (デフォルトではオフ)。
 
 ---
 
@@ -120,16 +134,16 @@ APIキープレースホルダーは常に `$OMNIROUTE_API_KEY` です（D11、P
 
 ## バックエンドの変更
 
-この機能に必要だったバックエンドの変更は1つだけです。
+この機能に必要なバックエンドの変更は 1 つだけです。
 
-### `GET /api/search/providers` の拡張
+### 拡張`GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` は、以下のように拡張されました。
+`src/app/api/search/providers/route.ts`次のように拡張されました。
 
-- すべての取得プロバイダー（`firecrawl`、`jina-reader`、`tavily-search`、`tinyfish`、`nimble-search`、`anysearch-search`、`parallel-search`）を配列に含める。
-- すべての項目に `kind: "search" | "fetch"` を追加する。
-- 実際の認証情報の状態から導出される `status: "configured" | "missing" | "rate_limited"` を追加する。
-- 後方互換性を維持する — 既存のフィールド（`id`、`name` など）は変更しない。
+- すべてのフェッチ プロバイダー (`firecrawl`、 `jina-reader`、 `tavily-search`、 `tinyfish`、 `nimble-search`、 `anysearch-search`、 `parallel-search`、 `keenable-search`) を配列に含めます。
+- すべての項目に`kind: "search" | "fetch"`追加します。
+- ライブ認証情報の状態から派生した`status: "configured" | "missing" | "rate_limited"`追加します。
+- —の既存フィールド (`id`、 `name`など) の下位互換性を変更せずに維持します。
 
 ---
 

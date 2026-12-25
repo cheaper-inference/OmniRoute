@@ -5,9 +5,8 @@
 ---
 
 > **Izvor:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Posljednje ažuriranje:** 2026-06-28 — v3.8.40
 
-OmniRoute nudi tri različita sučelja povezana s agentima. Na prvi pogled izgledaju slično, ali rješavaju različite probleme. Ova će vam stranica pomoći odabrati odgovarajuće sučelje.
+OmniRoute izlaže tri različite površine povezane s agensima. Na prvi pogled izgledaju slično, ali rješavaju različite probleme. Koristite ovu stranicu da odaberete onaj pravi.
 
 ## Ukratko
 

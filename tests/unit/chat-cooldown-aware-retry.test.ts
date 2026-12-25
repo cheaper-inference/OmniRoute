@@ -110,6 +110,15 @@ test("handleChat does not probe Claude Web repeatedly after an upstream 429", as
         body: null,
       };
     }
+    // The registered executor reads the build stamp from the claude.ai page first.
+    if (url === "https://claude.ai/new") {
+      return {
+        status: 200,
+        headers: new Headers({ "Content-Type": "text/html" }),
+        text: "<!doctype html><html></html>",
+        body: null,
+      };
+    }
 
     completionCalls += 1;
     return {
@@ -123,7 +132,7 @@ test("handleChat does not probe Claude Web repeatedly after an upstream 429", as
   const response = await handleChat(
     buildRequest({
       body: {
-        model: "claude-web/claude-opus-5",
+        model: "claude-web/claude-haiku-5-5",
         stream: false,
         messages: [{ role: "user", content: "do not retry a Claude Web 429" }],
       },
@@ -157,8 +166,7 @@ test(
         t.mock.timers.enable({ apis: ["setTimeout"] });
         readyResolve();
       },
-      complete: (ms) => {
-        clock += ms;
+      complete: () => {
         resumedAt = performance.now();
         t.mock.timers.reset();
       },
@@ -234,9 +242,18 @@ test(
     assert.ok(observation.waitMs > 0 && observation.waitMs <= 1000);
     assert.equal(fetchCalls, 0, "upstream must not be called before the cooldown wait");
     assert.equal(observation.done, false);
+    clock += observation.waitMs - 1;
     t.mock.timers.tick(observation.waitMs - 1);
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(observation.done, false, "the actual wait must not finish before its deadline");
+
+    // A timer may settle while the persisted cooldown is still 1ms in the future.
+    t.mock.timers.tick(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(observation.done, false, "an early timer must not consume a request retry");
+    assert.equal(fetchCalls, 0);
+
+    clock += 1;
     t.mock.timers.tick(1);
     const response = await pending;
     const body = (await response.json()) as unknown as {

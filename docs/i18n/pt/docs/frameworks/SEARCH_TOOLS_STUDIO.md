@@ -34,38 +34,38 @@ Studio com três separadores que unifica pesquisa web, extração de conteúdo w
 
 ---
 
-## Separadores
+## Guias
 
-### Separador de Pesquisa
+### Guia Pesquisar
 
-Transforma o `SearchForm` + `ResultsPanel` + `RerankPanel` existente num separador:
+Evolui o `SearchForm` + `ResultsPanel` + `RerankPanel` existente num separador:
 
-- Consulta → resultados (título, URL, excerto, pontuação de relevância).
-- Metadados do fornecedor no painel de Configuração (custo, quota, estado).
-- Secção de reordenação: selecionar um modelo de reordenação, reordenar os resultados, apresentar `positionDelta`.
-- Estado vazio com CTA quando não existem fornecedores de pesquisa configurados.
-- Histórico de pesquisas através de `SearchHistory.tsx`.
+- Consulte os resultados → (título, URL, snippet, pontuação de relevância).
+- Metadados do fornecedor no painel Configuração (custo, quota, estado).
+- Secção de reclassificação: escolha um modelo de reclassificação, reordene os resultados, mostre `positionDelta`.
+- Estado vazio com CTA quando nenhum fornecedor de pesquisa está configurado.
+- Histórico de pesquisa via `SearchHistory.tsx`.
 - Chama `POST /v1/search` (endpoint existente, sem alterações).
 
-### Separador de Extração
+### Guia Raspar
 
-Novo separador para extrair conteúdo de um URL através de `POST /v1/web/fetch` (criado no plano 05):
+Novo separador para extração de conteúdo de um URL via `POST /v1/web/fetch` (criado no plano 05):
 
-- Entrada: URL + opção de página completa + seletor de formato (markdown / texto / HTML).
-- Submeter → obter → apresentar `ScrapeResult.tsx`.
-- `ScrapeResult` apresenta a pré-visualização em markdown + opção para ver o conteúdo em bruto.
-- Limite: se o corpo da resposta for superior a **256 KB**, a IU apresenta `(truncado, ver conteúdo em bruto)` e abre o conteúdo em bruto numa janela modal do Monaco (D21).
-- Painel de metadados: fornecedor (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search), latência, custo, tamanho da resposta, número de ligações.
-- Utiliza o hook `useScrapeFetch.ts`.
+- Entrada: seletor de formato URL + de alternância de página inteira + (markdown/text/ HTML).
+- Enviar → fetch → render `ScrapeResult.tsx`.
+- `ScrapeResult` renderiza visualização de marcação + alternância bruta.
+- Limite: se o corpo da resposta >** 256 KB** , UI mostra `(truncated, view raw)` e abre raw num modal Monaco (D21).
+- Painel de metadados: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latência, custo, tamanho da resposta, contagem de ligações.
+- Usa gancho `useScrapeFetch.ts`.
 
-### Separador de Comparação
+### Guia Comparar
 
-Executa a mesma consulta/URL em até **4 fornecedores em paralelo** (D22):
+Executa o mesmo query/URL até** 4 fornecedores em paralelo** (D22):
 
 - Colunas lado a lado por fornecedor.
-- Métricas: latência, custo, número de resultados, tamanho da resposta.
-- Cálculo da sobreposição de URLs para a pesquisa (número de URLs partilhados em comparação com o resultado inicial).
-- Chama `POST /v1/search` (pesquisa) ou `POST /v1/web/fetch` (extração) para cada fornecedor.
+- Métricas: latência, custo, contagem de resultados, tamanho da resposta.
+- cálculo de sobreposição URL para pesquisa (número de URLs partilhados versus resultado inicial).
+- Chama `POST /v1/search` (pesquisar) ou `POST /v1/web/fetch` (raspar) por fornecedor.
 
 ---
 
@@ -98,15 +98,29 @@ Executa a mesma consulta/URL em até **4 fornecedores em paralelo** (D22):
 
 ---
 
-## Catálogo de fornecedores
+## Catálogo de Fornecedores
 
-`ProviderCatalog.tsx` expõe a lista completa de fornecedores de `GET /api/search/providers`
-(alargada em F4 para incluir fornecedores de obtenção):
+### Pesquisa e pesquisa DeepSeek
 
-| `kind` | `"search"` (20 fornecedores) ou `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search) |
+O** Pesquisa DeepSeek** cartão pertence a** Fornecedores de pesquisa** em `/dashboard/providers`, com recursos de pesquisa e pesquisa. Utiliza as ferramentas DeepSeek independentes APIs, independentemente do modelo de chat DeepSeek. Adicione uma chave DeepSeek API a `deepseek-search` ou deixe que as rotas de pesquisa e pesquisa reutilizem uma ligação de chat `deepseek` ativa. As restrições de ligação da chave API ainda se aplicam a este substituto.
 
-O estado é **determinado no momento do pedido**, verificando se existem credenciais e se
-todas as chaves estão atualmente em período de espera.
+`POST /v1/search` só utiliza DeepSeek Search quando o pedido o nomeia. Um pedido sem `provider` continua a escolher entre outros fornecedores de pesquisa, mesmo quando uma ligação DeepSeek está ativa.
+
+Utilize `provider: "deepseek-search"` com `POST /v1/search` ou `POST /v1/web/fetch` (também disponível através das ferramentas web MCP existentes). A pesquisa também aceita o alias de pedido `deepseek`. A pesquisa suporta resultados da Web, de 1 a 50 resultados e consultas de 1 a 128 caracteres Unicode, incluindo filtros. `domain_filter`, `language` e day/week/month/year `time_range` mapeiam para operadores de consulta. Os operadores de consulta existentes são preservados. `provider_options` suporta `need_content`, `ori_question` e `localization` baseado em IP; `content_options.full_page` também habilita `need_content`.
+
+O país, o deslocamento de paginação, os intervalos horários e `content_options.max_characters` são rejeitados em vez de serem ignorados silenciosamente. O Fetch aceita HTTP(S) URLs sem credenciais incorporadas, apenas devolve Markdown, limita o conteúdo devolvido a 100.000 caracteres e não suporta profundidade de rastreio ou espera por seletores. Ambos os endpoints upstream são fixos e os redireccionamentos são desativados para proteger a chave API.
+
+Cada pedido upstream não vazio bem-sucedido custa** US$ 0,00075** , independentemente da contagem de resultados. Resultados de pesquisa vazios e falhas custam zero; as respostas de pesquisa armazenadas em cache não fazem outra chamada a montante. Este é um preço API independente: as pesquisas que o modelo executa através das ferramentas do servidor DeepSeek não são cobradas por pedido (apenas os tokens do modelo o são). Consulte o [guia oficial de pesquisa e pesquisa](https://api-docs.deepseek.com/guides/search/).
+
+### Resposta do catálogo
+
+`ProviderCatalog.tsx` expõe a lista completa de fornecedores do `GET /api/search/providers` (alargada em F4 para incluir fornecedores de pesquisa):
+
+| `kind` | `"search"` (24 fornecedores) ou `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralela-search, afiado-search) |
+
+O Estado é** derivado no momento do pedido** verificando se existem credenciais e se todas as chaves estão atualmente em espera.
+
+`codex-search` (Codex Web Search) não tem chave própria: reutiliza uma conta Codex (ChatGPT) ligada, pelo que cada pesquisa gasta a quota de assinatura ChatGPT e demora cerca de 10 a 40 s. É executado quando uma solicitação o nomeia; a seleção automática precisa do sinalizador de recurso `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (desativado por defeito).
 
 ---
 
@@ -118,18 +132,18 @@ O marcador de posição da chave da API é sempre `$OMNIROUTE_API_KEY` (D11, par
 
 ---
 
-## Alterações no backend
+## Mudanças de back-end
 
-Foi necessária apenas uma alteração no backend para esta funcionalidade:
+Apenas foi necessária uma alteração de back-end para esta funcionalidade:
 
-### `GET /api/search/providers` alargado
+### `GET /api/search/providers` estendido
 
-O ficheiro `src/app/api/search/providers/route.ts` foi alargado para:
+`src/app/api/search/providers/route.ts` foi alargado para:
 
-- Incluir todos os fornecedores de obtenção (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`) no array.
-- Adicionar `kind: "search" | "fetch"` a cada item.
-- Adicionar `status: "configured" | "missing" | "rate_limited"`, derivado do estado atual das credenciais.
-- Manter a retrocompatibilidade — os campos existentes (`id`, `name`, etc.) permanecem inalterados.
+- Inclua todos os fornecedores de pesquisa (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) na matriz.
+- Adicione `kind: "search" | "fetch"` a cada item.
+- Adicione `status: "configured" | "missing" | "rate_limited"` derivado do estado da credencial ativa.
+- Mantenha inalterada a compatibilidade com versões anteriores dos campos — existentes (`id`, `name`, etc.).
 
 ---
 

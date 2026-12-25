@@ -21,6 +21,7 @@ import {
   ANTIGRAVITY_MODEL_ALIASES,
   ANTIGRAVITY_REVERSE_MODEL_ALIASES,
   isDiscoverableAntigravityModelId,
+  sortByAntigravityCatalogOrder,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isDiscoverableAgyModelId } from "@omniroute/open-sse/config/agyModels.ts";
 import {
@@ -114,7 +115,7 @@ function normalizeImportedModel(model: JsonRecord): ManagedImportedModel {
 function normalizeImportedModels(
   discoveredModels: readonly SyncedAvailableModel[]
 ): ManagedImportedModel[] {
-  return discoveredModels.map((model) => normalizeImportedModel(model as JsonRecord));
+  return discoveredModels.map((model) => normalizeImportedModel({ ...model }));
 }
 
 /**
@@ -276,12 +277,15 @@ export async function importManagedModels({
   fetchedModels,
   mode,
   previousSyncedAvailableModels: previousSyncedAvailableModelsInput,
+  baseUrl,
 }: {
   providerId: string;
   connectionId: string;
   fetchedModels: unknown;
   mode: ManagedModelImportMode;
   previousSyncedAvailableModels?: SyncedAvailableModel[];
+  /** The connection's own `providerSpecificData.baseUrl`, when it has one. */
+  baseUrl?: unknown;
 }) {
   const previousModels = (await getCustomModels(providerId)) as JsonRecord[];
   const previousSyncedAvailableModels =
@@ -291,18 +295,36 @@ export async function importManagedModels({
   // Gemini 3.5 Flash elimination (ddf1bb760, carried from #11259): antigravity/
   // agy discovery is restricted to each family's discoverable ids BEFORE any
   // chat-selection filtering.
+  // A model the account's own selector lists is marked by discovery (`offeredByAccount`) and
+  // is not hidden by the retired set: account-level discovery wins for chat models.
+  const offeredByAccount = new Set(
+    (Array.isArray(fetchedModels) ? fetchedModels : [])
+      .filter((model) => (model as JsonRecord | null)?.offeredByAccount === true)
+      .map((model) => getModelId(model as JsonRecord))
+  );
   const providerFilteredModels =
     providerId === "antigravity"
-      ? normalizedDiscoveredModels.filter((model) => isDiscoverableAntigravityModelId(model.id))
+      ? sortByAntigravityCatalogOrder(
+          normalizedDiscoveredModels.filter((model) =>
+            isDiscoverableAntigravityModelId(model.id, offeredByAccount.has(model.id))
+          )
+        )
       : providerId === "agy"
-        ? normalizedDiscoveredModels.filter((model) => isDiscoverableAgyModelId(model.id))
+        ? sortByAntigravityCatalogOrder(
+            normalizedDiscoveredModels.filter((model) =>
+              isDiscoverableAgyModelId(model.id, offeredByAccount.has(model.id))
+            )
+          )
         : normalizedDiscoveredModels;
   // #11088 (option 1): self-hosted providers keep their non-chat models — chat
   // filtering happens at read time (resolveLocalSyncedEndpointRoute). Every other
   // provider keeps the import-time chat filter: the read-time path is gated on
   // isSelfHostedChatProvider, so dropping it globally leaked image/video models
   // into OpenAI chat selections (#11271).
-  const selectableModels = filterSelectableModels(providerId, providerFilteredModels);
+  const selectableModels = filterSelectableModels(providerId, providerFilteredModels, {
+    includeDeprecated: true,
+    baseUrl,
+  });
   const discoveredModels = isSelfHostedChatProvider(providerId)
     ? selectableModels
     : filterChatSelectableModels(providerId, selectableModels);
@@ -326,6 +348,14 @@ export async function importManagedModels({
           .map(normalizeImportedNonChatModel)
       : [];
 
+  // Ultra's tokens only answer the fixed Hermes list — anything else 400s
+  // ("not supported for per-user quota requests") — so a row the catalog no
+  // longer contains is stale even when it was added manually.
+  const discoveryIds = new Set([
+    ...importedIds,
+    ...nonChatImports.map((model) => String(model.id)),
+  ]);
+
   const nextModelsMap = new Map<string, JsonRecord>();
   const removedCustomModels: JsonRecord[] = [];
   const selfHosted = isSelfHostedChatProvider(providerId);
@@ -344,7 +374,11 @@ export async function importManagedModels({
     // next sync cycle. Rows stored with the synthetic ["chat"] default are still
     // replaced as before.
     const replacedBySync = selfHosted || !declaresOnlyNonChatEndpoints(model.supportedEndpoints);
-    if (isImportedSource(model.source) && replacedBySync) {
+    const staleUltraRow =
+      providerId === "google-ai-ultra-hermes" &&
+      discoveredModels.length > 0 &&
+      !discoveryIds.has(modelId);
+    if ((isImportedSource(model.source) && replacedBySync) || staleUltraRow) {
       removedCustomModels.push(model);
       continue;
     }
@@ -496,12 +530,12 @@ export async function importManagedModels({
   }
 
   const importedChanges = summarizeImportedChanges(
-    previousSyncedAvailableModels as JsonRecord[],
-    discoveredModels as JsonRecord[],
+    previousSyncedAvailableModels.map((model) => ({ ...model })),
+    discoveredModels.map((model) => ({ ...model })),
     importedIds
   );
   const importedModels = collectAddedImportedModels(
-    previousSyncedAvailableModels as JsonRecord[],
+    previousSyncedAvailableModels.map((model) => ({ ...model })),
     candidateImportedModels
   );
 

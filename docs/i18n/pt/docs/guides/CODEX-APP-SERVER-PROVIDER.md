@@ -4,42 +4,35 @@
 
 ---
 
-O OmniRoute disponibiliza **duas** formas de utilizar o OpenAI Codex:
+OmniRoute expõe** dois** formas de usar OpenAI Codex:
 
-| Fornecedor             | Como comunica com a OpenAI                                                                                                                                                                                          | Ressalva de utilização                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **`codex`**            | Reenvia o seu token OAuth do ChatGPT/OpenAI diretamente para a Responses API                                                                                                                                        | **Sim** — a sessão oficial não está autorizada para utilização através de proxies/routers |
-| **`codex-app-server`** | Controla o **`codex app-server` da própria Codex CLI** através de JSON-RPC/WebSocket; a CLI detém e renova automaticamente o respetivo OAuth (`~/.codex/auth.json`), exatamente como numa sessão `codex` interativa | **Não** — o OmniRoute nunca reenvia um token para a API                                   |
+| Provedor               | Como se fala com OpenAI                                                                                                                                                                                   | Advertência de utilização                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| **`codex`**            | Reproduz o seu token ChatGPT/OpenAI OAuth diretamente para o API de respostas                                                                                                                             | **Sim** — a sessão oficial não está autorizada para utilização proxy/router |
+| **`codex-app-server`** | Conduz o**Codex CLI do próprio `codex app-server`** sobre JSON-RPC/WebSocket; o CLI possui e actualiza automaticamente o seu OAuth (`~/.codex/auth.json`) exactamente como uma sessão `codex` interactiva | **Não** — OmniRoute nunca reproduz um token para o API                      |
 
-Como o `codex-app-server` nunca reenvia um token, não está sujeito à ressalva de
-utilização relacionada com o reenvio de sessões. Requer, no entanto, uma
-**Codex CLI acessível no URL configurado do app-server**, e essa CLI tem de ter
-uma **sessão iniciada**.
+Como `codex-app-server` nunca reproduz um token, não tem a ressalva de utilização de repetição de sessão. Requer um**Codex CLI acessível no servidor de aplicações URL configurado** , e que CLI deve ser** conectado** .
 
 ---
 
 ## 1. Arquitetura
 
 ```
-┌─ aplicação OmniRoute ────────────┐        ┌─ sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token de capacidade)         │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  gere autonomamente o OAuth OpenAI  │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, renovação auto.)│
-        │ partilha (volumes do compose)      └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → o token de capacidade WS (ambos o montam)
-  codex-appserver-home    → ~/.codex (auth.json escrito pelo dashboard,
-                             lido pelo codex app-server do sidecar)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- O sidecar escuta **apenas** na rede interna do compose
-  (`ws://codex-app-server:1456`), protegido por um token de capacidade. **Nunca**
-  é publicado no anfitrião nem na Internet.
-- A Codex CLI está incluída em `omniroute:base`, pelo que não é necessário
-  instalar o codex no anfitrião nem na máquina do utilizador ao executar o
-  sidecar.
+- O sidecar escuta** apenas** na rede de composição interna (`ws://codex-app-server:1456`) atrás de um token de capacidade. Isso é** nunca** publicado no host ou na Internet.
+- O sidecar utiliza `omniroute:cli-no-docker`, construído a partir do alvo `runner-cli-no-docker`, que inclui o Codex CLI.
 
 ## 2. Iniciar o serviço
 
@@ -54,37 +47,47 @@ volume partilhado `codex-appserver-token`) e a aplicação lê o mesmo token atr
 de `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Não é necessária qualquer
 configuração manual do token.
 
-## 3. Ligar + iniciar sessão
+## 3. Ligue o login +
 
-1. No dashboard, adicione uma ligação para **OpenAI Codex (App-Server)**. Não é
-   necessária qualquer chave de API ou token (é um fornecedor sem autenticação —
-   o sidecar é responsável pela autenticação).
-2. Se a Codex CLI do sidecar **ainda não tiver uma sessão iniciada**, a
-   verificação de estado da ligação indica _"em execução, mas sem sessão
-   iniciada"_ (e não um erro de autenticação a vermelho). Utilize **Iniciar
-   sessão com o ChatGPT**: isto executa o OAuth de dispositivo padrão do Codex no
-   seu browser e, em seguida, escreve `~/.codex/auth.json` no volume partilhado
-   através de **Aplicar autenticação** (o mesmo início de sessão serve os
-   fornecedores `codex` e `codex-app-server`).
-3. Após iniciar sessão, a verificação de estado fica verde (verifica tanto
-   `/readyz` **como** `account/read` — ou seja, que está operacional _e_
-   autenticado) e começa a processar pedidos.
+1. No painel, adicione uma ligação para**OpenAI Codex (servidor de aplicações)** . Não é necessária chave ou token API (é um fornecedor sem autenticação — o sidecar tem autenticação).
+2. Se o Codex CLI do sidecar for** ainda não fez login** , a verificação da integridade da ligação reporta _"em execução, mas não ligado"_ (não é um erro de autenticação vermelho). Usar** Iniciar sessão com ChatGPT** : isto executa o Codex device-OAuth padrão no seu browser e, em seguida, escreve `~/.codex/auth.json` no volume partilhado através** Aplicar autenticação** (o mesmo login serve os fornecedores `codex` e `codex-app-server` ).
+3. Execute o teste de ligação após iniciar sessão. Requer que `/readyz` devolva HTTP 200 e que o transporte WebSocket de OmniRoute esteja disponível. Investiga `account/read` e reporta um requisito de login se o CLI estiver desligado. Uma investigação inconclusiva da conta pode ainda deixar o teste verde.
 
-O dashboard nunca substitui um ficheiro `~/.codex/auth.json` existente e válido —
-apenas escreve quando o ficheiro não existe ou quando o respetivo token está
-obsoleto (é sempre criada uma cópia de segurança).
+O painel nunca destrói um `~/.codex/auth.json` — existente e íntegro; grava apenas quando o ficheiro está em falta ou o seu token está obsoleto (é sempre feito um backup).
 
-## 4. Cenários de implementação
+### Utilização e créditos da conta
 
-- **Operador com uma Codex CLI já autenticada** — monte o diretório
-  `~/.codex` do anfitrião no sidecar (`codex-appserver-home`) e ignore o passo de
-  início de sessão.
-- **Utilizador público, sem o codex instalado localmente** — irrelevante: o
-  sidecar contém a CLI. O utilizador autentica-se apenas através do dashboard.
-- **OmniRoute em bare metal (sem sidecar, codex no anfitrião)** — aponte
-  `OMNIROUTE_CODEX_APPSERVER_WS` para o seu próprio `codex app-server` e
-  certifique-se de que o codex no anfitrião tem uma sessão iniciada; a indicação
-  "codex não instalado" é apresentada caso o binário esteja em falta.
+Aberto** Limites de utilização do fornecedor →** para ver as janelas de utilização da conta Codex App Server ligada, o saldo de crédito pago e os créditos de reposição bancária quando fornecidos por Codex. Isto também funciona para ligações Codex explicitamente configuradas para utilizar o transporte do App Server. Inicie sessão no painel e selecione e confirme um crédito bancário no seletor de crédito para repor os limites de utilização da conta do App Server. Os clientes API precisam de uma credencial de gestão para listar ou resgatar créditos bancários. As versões ou contas do App Server que omitem os detalhes de crédito de reposição podem mostrar uma contagem sem oferecer uma reposição.
+
+Uma reposição confirmada não limpa o tempo de espera da quota local de OmniRoute para a ligação por predefinição: o tempo de espera chega ao fim. Ative o sinalizador de recurso `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` para o limpar e o modelo Codex quota-family da ligação será bloqueado assim que uma nova leitura do mesmo daemon e conta reportar que o uso normal é permitido novamente.
+
+### Modo persistente
+
+Envie `persistent_mode: true` (ou `reasoning.effort: "persistent"`) para `POST /v1/responses` para deixar uma curva funcionar até 24 horas. O servidor de aplicações deve executar Codex CLI 0.178.0 ou mais recente, estar ligado e listar `persistent` entre os esforços suportados pelo modelo. Caso contrário, o pedido falhará com um código de erro `persistent_*` antes do início do turno.
+
+Num pedido sem streaming, adicione `background: true` para obter um ID de resposta enquanto o turno continua a ser executado. Utilize este id para ler o estado, cancelar a curva ou conduzi-la. Consulte [Respostas em segundo plano e persistentes](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Cenários de implantação
+
+- **Operador com um CLICodex já autenticado** — monte o seu host `~/.codex` no ficheiro secundário (`codex-appserver-home`) e ignore o passo de login.
+- **Utilizador público, sem codex instalado localmente** — irrelevante: o sidecar tem o CLI. O utilizador só se autentica através do painel.
+- **OmniRoute bare-metal (sem sidecar, host codex)** — aponte `OMNIROUTE_CODEX_APPSERVER_WS` no seu próprio `codex app-server` e certifique-se de que o codex do host está ligado; a dica "codex não instalado" aparece se o binário estiver em falta.
+
+### Recuperar quando um modelo mais recente falha
+
+Primeiro identifique o transporte na ligação afetada. Um Codex CLI local configurado para enviar pedidos ao OmniRoute é um** cliente** ; verifique a sua versão na máquina onde o inicia. O fornecedor `codex-app-server` (ou uma ligação `codex` utilizando o transporte app-server) utiliza o CLI por trás do app-server URL configurado. Verifique este tempo de execução, e não um `codex` diferente na sua estação de trabalho ou no contentor da aplicação OmniRoute. Uma ligação `codex` simples utilizando HTTP ou Responses WebSocket não utiliza um host CLI para pedidos upstream.
+
+- **Sidecar do Compose enviado:** no diretório do projeto Compose, verifique o CLI instalado no ficheiro secundário:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **O seu próprio servidor de aplicações:** execute `codex --version` no seu host sob o mesmo utilizador e ambiente que inicia o serviço. Se o comando de arranque utilizar um caminho executável explícito, execute esse executável com `--version`.
+
+Se confirmar que o tempo de execução está desatualizado, atualize-o através do método de instalação existente. O sidecar enviado herda o pin `@openai/codex` exato do [Dockerfile](../../Dockerfile), pelo que a reconstrução da mesma fonte mantém a mesma versão CLI. Recrie o ficheiro secundário a partir de uma imagem compatível que já contenha o CLI mais recente ou reconstrua a partir da fonte com um pino mais recente antes de o voltar a criar. Para uma instalação de host, reinicie o serviço app-server após atualizar o executável. Verifique novamente a versão, teste a mesma ligação OmniRoute e tente novamente o mesmo modelo.
+
+Um teste de ligação verde confirma a prontidão, não necessariamente o login ou o acesso ao modelo. Se o mesmo modelo ainda falhar, verifique se o CLI está ligado e se o modelo está disponível para essa ligação e conta antes de assumir que o CLI está desatualizado.
 
 ## 5. Saída residencial/UDP (extra para operadores, não incluído)
 

@@ -4,21 +4,20 @@
 
 ---
 
-> **Nguồn tham chiếu chính xác:** `src/lib/agentSkills/` (danh mục, trình tạo, trình phân tích cú pháp) + thư mục `skills/` (các tệp SKILL.md)
-> **Cập nhật lần cuối:** 2026-08-02 — v3.8.50
+> **Nguồn của sự thật:** `src/lib/agentSkills/` (danh mục, trình tạo, trình phân tích cú pháp) thư mục `skills/` + (tệp SKILL.md )
 
-Agent Skills là các tệp SKILL.md có cấu trúc, hướng dẫn các tác tử bên ngoài, ứng dụng khách MCP và trình điều phối A2A cách sử dụng REST API và CLI của OmniRoute. Không giống như [Omni Skills](./SKILLS.md) (là các định nghĩa công cụ LLM được thực thi bên trong OmniRoute), Agent Skills là một _danh mục tài liệu_ — markdown tĩnh có thể được đưa trực tiếp vào ngữ cảnh của tác tử.
+Kỹ năng của tác nhân là các tệp SKILL.md có cấu trúc nhằm dạy các tác nhân bên ngoài, máy khách MCP và người điều phối A2A cách sử dụng OmniRoute's REST API và CLI. Không giống như [Omni Skills](./SKILLS.md) (là các định nghĩa công cụ LLM được thực thi bên trong OmniRoute), Kỹ năng đặc vụ là một _danh mục tài liệu_ — đánh dấu tĩnh có thể được đưa trực tiếp vào ngữ cảnh của tác nhân.
 
 ---
 
 ## Tổng quan
 
-Danh mục chứa **45 Agent Skills** (23 REST API + 21 CLI + 1 quy trình cấu hình). Mỗi skill có:
+Danh mục chứa** 45 kỹ năng đặc vụ** (Quy trình cấu hình 23 REST API + 21 CLI + 1). Mỗi kỹ năng có:
 
-- Một **ID chuẩn** (`omni-auth`, `cli-serve`, v.v.)
-- Một tệp **SKILL.md** trong `skills/{id}/SKILL.md` với phần mở đầu YAML (`name`, `description`) + nội dung markdown phong phú
-- Các **endpoint REST** (skill API) hoặc **lệnh con CLI** (skill CLI) được lấy từ đặc tả OpenAPI và registry CLI
-- Một **URL raw trên GitHub** để truy xuất trực tiếp: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- MỘT** ID kinh điển** (`omni-auth`, `cli-serve`, v.v.)
+- MỘT**SKILL.md** tập tin trong `skills/{id}/SKILL.md` với YAML frontmatter (`name`, `description`) + nội dung đánh dấu phong phú
+- **điểm cuối REST** (kỹ năng API ) hoặc** lệnh con CLI** (kỹ năng CLI ) bắt nguồn từ thông số kỹ thuật OpenAPI và đăng ký CLI
+- MỘT**GitHub thô URL** để tìm nạp trực tiếp: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,89 +143,87 @@ Xem [A2A-SERVER.md](./A2A-SERVER.md) để biết chi tiết giao thức.
 
 ---
 
-## Danh mục — 45 ID kỹ năng
+## Danh mục — 45 Kỹ năng IDs
 
 ### Kỹ năng API (23)
 
-| ID                     | Lĩnh vực        | Điểm truy cập                                     |
-| :--------------------- | :-------------- | :------------------------------------------------ |
-| `omni-auth`            | auth            | Quản lý xác thực + phiên                          |
-| `omni-providers`       | providers       | Quản lý kết nối nhà cung cấp                      |
-| `omni-models`          | models          | Danh mục mô hình và các khả năng                  |
-| `omni-combos-routing`  | combos-routing  | Chiến lược định tuyến tổ hợp                      |
-| `omni-api-keys`        | api-keys        | Quản lý khóa API                                  |
-| `omni-usage-logs`      | usage-logs      | Nhật ký sử dụng và chi phí                        |
-| `omni-budget`          | budget          | Cơ chế bảo vệ ngân sách                           |
-| `omni-settings`        | settings        | Cài đặt toàn cục                                  |
-| `omni-proxies`         | proxies         | Quản lý nhóm proxy                                |
-| `omni-cache`           | cache           | Bộ nhớ đệm ngữ nghĩa + lời nhắc                   |
-| `omni-compression`     | compression     | Công cụ nén ngữ cảnh                              |
-| `omni-context-rtk`     | context-rtk     | Nén RTK                                           |
-| `omni-resilience`      | resilience      | Bộ ngắt mạch + thời gian hồi phục                 |
-| `omni-cli-tools`       | cli-tools       | Proxy REST cho công cụ CLI                        |
-| `omni-tunnels`         | tunnels         | Quản lý đường hầm                                 |
-| `omni-sync-cloud`      | sync-cloud      | Đồng bộ hóa đám mây                               |
-| `omni-db-backups`      | db-backups      | Sao lưu cơ sở dữ liệu                             |
-| `omni-webhooks`        | webhooks        | Bộ điều phối sự kiện webhook                      |
-| `omni-mcp`             | mcp             | Máy chủ MCP (110 công cụ, 3 giao thức truyền tải) |
-| `omni-agents-a2a`      | agents-a2a      | Giao thức tác nhân A2A                            |
-| `omni-version-manager` | version-manager | Quản lý phiên bản và cập nhật                     |
-| `omni-inference`       | inference       | Suy luận / hoàn thành trực tiếp                   |
+| ID                     | Khu vực                 | Điểm vào                                    |
+| :--------------------- | :---------------------- | :------------------------------------------ |
+| `omni-auth`            | xác thực                | Quản lý phiên +                             |
+| `omni-providers`       | nhà cung cấp            | Quản lý kết nối nhà cung cấp                |
+| `omni-models`          | mô hình                 | Danh mục mô hình và khả năng                |
+| `omni-combos-routing`  | định tuyến kết hợp      | Chiến lược định tuyến kết hợp               |
+| `omni-api-keys`        | phím api                | quản lý khóa API                            |
+| `omni-usage-logs`      | nhật ký sử dụng         | Nhật ký sử dụng và chi phí                  |
+| `omni-budget`          | ngân sách               | Người bảo vệ ngân sách                      |
+| `omni-settings`        | cài đặt                 | Cài đặt chung                               |
+| `omni-proxies`         | proxy                   | Quản lý nhóm proxy                          |
+| `omni-cache`           | bộ nhớ đệm              | Bộ đệm nhắc + ngữ nghĩa                     |
+| `omni-compression`     | nén                     | Công cụ nén bối cảnh                        |
+| `omni-context-rtk`     | bối cảnh-rtk            | RTK                                         |
+| `omni-resilience`      | khả năng phục hồi       | Bộ ngắt mạch thời gian hồi chiêu +          |
+| `omni-cli-tools`       | công cụ cli             | công cụ CLI proxy REST                      |
+| `omni-tunnels`         | đường hầm               | Quản lý đường hầm                           |
+| `omni-sync-cloud`      | đồng bộ hóa đám mây     | Đồng bộ đám mây                             |
+| `omni-db-backups`      | sao lưu db              | Sao lưu cơ sở dữ liệu                       |
+| `omni-webhooks`        | webhook                 | Người điều phối sự kiện Webhook             |
+| `omni-mcp`             | mcp                     | máy chủ MCP (110 công cụ, 3 lần vận chuyển) |
+| `omni-agents-a2a`      | agents-a2a              | giao thức đại lý A2A                        |
+| `omni-version-manager` | trình quản lý phiên bản | Quản lý phiên bản và cập nhật               |
+| `omni-inference`       | suy luận                | Suy luận/hoàn thành trực tiếp               |
 
 ### Kỹ năng CLI (21)
 
-| ID                    | Lĩnh vực           | Lệnh CLI gốc            |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Khu vực                   | Lệnh gốc CLI            |
+| :-------------------- | :------------------------ | :---------------------- |
+| `cli-serve`           | cli-phục vụ               | `omniroute serve`       |
+| `cli-health`          | cli-sức khỏe              | `omniroute health`      |
+| `cli-providers`       | nhà cung cấp cli          | `omniroute providers`   |
+| `cli-keys`            | phím cli                  | `omniroute keys`        |
+| `cli-models`          | mô hình cli               | `omniroute models`      |
+| `cli-chat`            | trò chuyện trực tuyến     | `omniroute chat`        |
+| `cli-routing`         | định tuyến cli            | `omniroute combo`       |
+| `cli-resilience`      | khả năng phục hồi khí hậu | `omniroute resilience`  |
+| `cli-compression`     | nén cli                   | `omniroute compression` |
+| `cli-contexts`        | bối cảnh khí hậu          | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-chi phí-sử dụng       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                   | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                   | `omniroute a2a`         |
+| `cli-tunnel`          | đường hầm cli             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-sao lưu-đồng bộ hóa   | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-kiểm toán      | `omniroute policy`      |
+| `cli-batches`         | lô cli                    | `omniroute batches`     |
+| `cli-eval`            | đánh giá cao              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugin-kỹ năng        | `omniroute plugin`      |
+| `cli-setup`           | thiết lập cli             | `omniroute setup`       |
+| `cli-skill-collector` | thiết lập cli             | `omniroute skills`      |
 
 ### Quy trình cấu hình (1)
 
-| ID                 | Khu vực          | Điểm truy cập                |
-| :----------------- | :--------------- | :--------------------------- |
-| `config-codex-cli` | config-codex-cli | Quy trình cấu hình Codex CLI |
+| ID                 | Khu vực            | Điểm vào                     |
+| :----------------- | :----------------- | :--------------------------- |
+| `config-codex-cli` | cấu hình-codex-cli | quy trình cấu hình Codex CLI |
 
 ---
 
-## Cách các tác nhân bên ngoài sử dụng các kỹ năng
+## Cách các tác nhân bên ngoài sử dụng kỹ năng
 
 ### 1. Khám phá qua REST
 
 ```bash
-# Lấy toàn bộ danh mục
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Lấy SKILL.md để chèn ngữ cảnh
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Khám phá qua MCP
 
 ```typescript
-// Trong ứng dụng khách MCP của Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → mảng AgentSkill, mỗi phần tử có rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Khám phá qua A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table là một bảng markdown chứa toàn bộ 45 ID kỹ năng cùng các cột rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Tải trực tiếp nội dung thô từ GitHub (không yêu cầu máy chủ)
+### 4. Tìm nạp thô GitHub trực tiếp (không cần máy chủ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Phản hồi của trình tạo là một `GeneratorReport`:
 
 ---
 
-## API về độ bao phủ
+## Bảo hiểm API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

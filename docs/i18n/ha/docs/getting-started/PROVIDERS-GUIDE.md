@@ -26,6 +26,23 @@ Ka ɗauki mai bayar da sabis kamar **kamfanin sadarwar waya**. Kamar yadda kake 
 Duba **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** don umarnin saitawa na gaba ɗaya, iyakoki, warware matsaloli, da jagororin tabbatar da asali na musamman ga kowane mai bayar da sabis.
 ---
 
+## dacewa Kimi API
+
+Moonshot Buɗe Platform API yana amfani da mai bada ID da samfurin prefix `kimi`, misali `kimi/k3`. Buƙatun `moonshot/...` na yanzu suna aiki. Lambar Kimi, maɓalli na lambar Kimi API da gidan yanar gizo Kimi sun kasance daban-daban haɗin kai.
+
+Lambobin Kimi da haɗin maɓalli na API na Kimi na iya amfani da ƙarshen martanin Kimi. Shirya haɗin kuma saita**API protocol** ku** Amsa-mai jituwa** . Haɗin kai ba tare da wannan zaɓin suna kiyaye ƙa'idarsu ta yanzu ba.
+
+A kan haɓakawa, ƙaura `20261115232030_canonical_kimi_provider` tana adana haɗin IDs, takaddun shaida da tushen URLs na al'ada yayin haɗa saitunan mai ba da API da aka adana, maƙasudin kewayawa, dokokin samun dama da kasafin kuɗi na mai bayarwa. Amfani na tarihi da rajistan ayyukan kira suna adana sunayensu da aka rubuta. Saitunan Kimi bayyananne suna cin nasara ga rikice-rikice na yau da kullun; samfurin hannu ya ƙetare fifiko. Kasafin kuɗin mai ba da alama yana riƙe da amfani da aka kashe da kuma iyakar ƙarfin aiki. Manufofin alamar ƙirar ƙira suna kiyaye madaidaitan igiyoyi, IDs, iyakoki, jadawalin jadawalin, ƙididdiga da sake saita rajistan ayyukan da kansu. Jadawalin sake saitin mai ba da damar da bai dace ba, masu cin karo da windows keɓaɓɓen zaɓi Kimi, ko rikicin zaɓin Chaos wanda zai faɗaɗa zaɓin asusu yana dakatar da ƙaura ta atomatik; warware waɗannan rikice-rikice kafin sake gwada haɓakawa. JSON da ba za a iya karantawa ba sun kasance ana kiyaye su. Rushewar ruɗi da aka adana mai suna `kimi` ko `moonshot` kuma yana dakatar da ƙaura lokacin da haɗin ID ya dace da wannan sunan da kuma wani haɗin da aka riga aka haɓaka yana amfani da sunan mai ba da kyauta iri ɗaya, gami da sokewar da ba ta aiki ba; sake suna haɗin haɗin da ke karo ko warware matsalar kafin sake gwadawa.
+
+Gano samfuri yana amfani da URL haɗin da aka zaɓa, gami da wuraren ƙarshen CN. Dukansu rafi da abokan ciniki marasa amfani suna amfani da SSE na sama; abokan ciniki marasa zaman kansu suna karɓar buffered JSON.
+
+## Masu ba da amfani da prefix
+
+Waɗannan masu samarwa suna amfani da hanyar haɗin maɓalli API, kuma ƙirar taɗi nasu suna buƙatar prefix na mai bayarwa:
+
+- **LunaRoute** (`lunaroute/` ko `lr/`) yana rufe taɗi, Amsoshi, Saƙonni, sakawa, ƙarawa, kwafin sauti, tsara hoto da gyaran hoto tare da maɓalli ɗaya. Misali, `lunaroute/glm-5.3-flash` yana aiki akan `/v1/chat/completions`. Gyaran hoto yana karɓar hotuna har zuwa 4. An jera samfuran yanke shawara a ƙarƙashin [Yankewa Nau'in](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) yana bada `scaledown/summarize` da `scaledown/extract` akan `/v1/chat/completions`.
+
 ## Farawa Cikin Sauri: Haɗa Mai Ba da Sabis Na Farko
 
 ### Saitin mai ba da sabis kyauta na farkon amfani, idan ana so

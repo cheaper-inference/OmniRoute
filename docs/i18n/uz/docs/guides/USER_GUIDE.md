@@ -250,33 +250,41 @@ Modellar: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Kombinatsiyalar
+## 🎨 Combos
 
-Har bir kartadagi tutqichni sudrab, kombinatsiya kartalarini bevosita **Boshqaruv paneli → Kombinatsiyalar** bo‘limida qayta tartiblashingiz mumkin. Tartib SQLiteʼda saqlanadi va qayta yuklanganda tiklanadi.
+Siz to'g'ridan-to'g'ri birlashtirilgan kartalarni qayta buyurtma qilishingiz mumkin** Boshqaruv paneli → Combos** har bir kartadagi tutqichni sudrab. Buyurtma SQLite da saqlanadi va qayta yuklanganda tiklanadi.
 
-### 1-misol: Obunadan maksimal foydalanish → Arzon zaxira
+### Provayder, model yoki hisobni toping
 
-```
-Boshqaruv paneli → Kombinatsiyalar → Yangisini yaratish
+Kombo yaratish yoki tahrirlashda bosqichma-bosqich Provayder, Model, Hisob qaydnomasi va kombinatsiyalangan mos yozuvlar tanlovchilari mahalliy qidiruv maydonini o'z ichiga oladi. Ko'rsatilgan nom, identifikator, provayder taxallus yoki model manbasi bo'yicha qidiring, so'ngra natijani bosing yoki o'q tugmalaridan foydalaning va Enter tugmalaridan foydalaning. Bir nechta qidiruv soʻzlari mos kelishi kerak. Qidiruvni tozalash yoki Escape tugmasini bosish tanlangan qiymatni o'zgarishsiz qoldiradi.
 
-Nomi: premium-coding
-Modellar:
-  1. cc/claude-opus-4-7 (Asosiy obuna)
-  2. glm/glm-4.7 (Arzon zaxira, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Eng arzon oxirgi zaxira, $0.3/1M)
+Avtomatik hisob tanlovi qidiruv paytida ko'rinadigan bo'lib qoladi. Uning ixtiyoriy hisob cheklovlari ro'yxatida alohida filtr mavjud: ko'rinadigan natijalardan tashqari tanlangan hisoblar tanlab qoladi va hisob ularni o'z ichiga oladi. Elektron pochta maxfiyligi yoqilgan bo'lsa, yashirin elektron pochta bo'laklarini qidirib bo'lmaydi. Qadamni qo'shing va odatdagidek kombinatsiyani saqlang; so'rovni yozish hech narsani saqlamaydi yoki sinab ko'rmaydi.
 
-CLIʼda foydalanish: premium-coding
-```
+Xuddi shu mahalliy qidiruv ulanish sinovi modellari, Custom CLI standart va taxallus modellari va saqlangan proksi tanlovlari uchun mavjud. Mavjud saqlash, qo'llash va sinov amallari alohida qoladi.
 
-### 2-misol: Faqat bepul (Xarajatsiz)
+### 1-misol: Obunani → arzon zaxira nusxasini ko'paytirish
 
 ```
-Nomi: free-combo
-Modellar:
-  1. if/kimi-k2.7-code (bepul kirish sifatida ko‘rsatilgan; provayder cheklovlari qo‘llanishi mumkin)
-  2. kr/qwen3-coder-next (Kiro bepul zaxirasi)
+Dashboard → Combos → Create New
 
-Narxi: hozirda $0 deb ko‘rsatilgan; shartlar va mavjudlik o‘zgarishi mumkin
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### 2-misol: Faqat bepul (nol xarajat)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -376,7 +384,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI avtomatik ravishda `.env` `~/.omniroute/.env` yoki `./.env` dan yuklaydi. Ishchi katalogdagi `./.env` faqat kalitlarning qisqa ruxsat etilgan ro'yxatini o'rnatishi mumkin (portlar, `REQUIRE_API_KEY`, mahalliy va rang sozlamalari); qolgan hamma narsani `~/.omniroute/.env` ga qo'ying. [CLI ishga tushirish shartnomalariga](CLI-LAUNCH-CONTRACTS.md#working-directory-env) qarang.
+CLI avtomatik ravishda `.env` `~/.omniroute/.env` yoki `./.env` dan yuklaydi. Ishchi katalogdagi `./.env` faqat kalitlarning qisqa ruxsat etilgan ro'yxatini o'rnatishi mumkin (portlar emas,`REQUIRE_API_KEY`, mahalliy, vaqt mintaqasi va rang sozlamalari); qolgan hamma narsani `~/.omniroute/.env` ga qo'ying. [CLI ishga tushirish shartnomalariga](CLI-LAUNCH-CONTRACTS.md#working-directory-env) qarang.
 
 ### Tovoqlar rejimi
 
@@ -435,7 +443,7 @@ Sizga OmniRoute kerak bo'lmaganda, toza o'chirish uchun ikkita tezkor skriptni t
 ### VPS joylashtirish
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -517,8 +525,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -602,87 +610,105 @@ post_install() {
 
 ### Atrof-muhit o'zgaruvchilari
 
-| O'zgaruvchan                            | Standart                 | Tavsif                                                                                                                                                                        |
-| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(avtomatik yaratilgan)_ | JWT imzolash siri — birinchi ishga tushirishda avtomatik tarzda yaratiladi va `server.env` ga qadar davom etadi; ma'lumotlar katalogi vaqtinchalik bo'lsa, uni aniq belgilang |
-| `INITIAL_PASSWORD`                      | _(o'rnatilmagan)_        | Birinchi kirish paroli. npm/source o'rnatish `CHANGEME` bilan boshlanadi: uni almashtiring. Sozlanmagan: ishga tushirish ustasi                                               |
-| `DATA_DIR`                              | `~/.omniroute`           | Ma'lumotlar katalogi (db, foydalanish, jurnallar)                                                                                                                             |
-| `PORT`                                  | standart ramka           | Xizmat porti (misollarda `20128` )                                                                                                                                            |
-| `HOSTNAME`                              | standart ramka           | Xostni bog'lash (Docker standarti `0.0.0.0`)                                                                                                                                  |
-| `NODE_ENV`                              | standart ish vaqti       | O'rnatish uchun `production` o'rnating                                                                                                                                        |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Umumiy URL bazasi asboblar panelida paydo bo'ldi va serverga ochildi (eski `BASE_URL` o'rnini bosadi)                                                                         |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Bulutli sinxronlash so‘nggi nuqtasi URL bazasi (eski `CLOUD_URL` o‘rnini bosadi)                                                                                              |
-| `API_KEY_SECRET`                        | _(avtomatik yaratilgan)_ | yaratilgan API kalitlari uchun HMAC siri — birinchi ishga tushirishda avtomatik tarzda yaratilgan va `server.env` davom etgan                                                 |
-| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*`-da Bearer API kalitini majburlash                                                                                                                                     |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Autentifikatsiya qilingan asboblar paneli foydalanuvchilariga so'ralganda to'liq saqlangan API kalit qiymatlarini ochishga ruxsat bering                                      |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Keshlangan Provayder chegaralari ma'lumotlari uchun server tomonidagi yangilash kadensi; UI yangilash tugmalari hali ham qo'lda sinxronlashni ishga tushiradi                 |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore dan oldin avtomatik SQLite snapshotlarini o'chirib qo'ying; qo'lda zaxiralash hali ham ishlaydi                                                         |
-| `APP_LOG_TO_FILE`                       | `true`                   | Ilova va audit jurnalini diskka chiqarish imkonini beradi                                                                                                                     |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` auth cookie-faylini majburlash ( HTTPS teskari proksi-server ortida)                                                                                                 |
-| `CLOUDFLARED_BIN`                       | sozlanmagan              | Boshqariladigan yuklab olish oʻrniga mavjud `cloudflared` ikkilik faylidan foydalaning                                                                                        |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Boshqariladigan tezkor tunnellar uchun transport (`http2`, `quic` yoki `auto`)                                                                                                |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Node.js to'p chegarasi MB                                                                                                                                                     |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Maksimal tezkor kesh yozuvlari                                                                                                                                                |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Maksimal semantik kesh yozuvlari                                                                                                                                              |
+| O'zgaruvchan                                   | Standart                                                  | Tavsif                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(avtomatik yaratilgan)_                                  | JWT imzolash siri — birinchi ishga tushirishda avtomatik tarzda yaratiladi va `server.env` ga qadar davom etadi; ma'lumotlar katalogi vaqtinchalik bo'lsa, uni aniq belgilang |
+| `INITIAL_PASSWORD`                             | _(o'rnatilmagan)_                                         | Birinchi kirish paroli. `.env.example` bo'sh, shuning uchun npm/source o'rnatish bittasiz boshlanadi va ishga tushirish ustasi buni so'raydi                                  |
+| `DATA_DIR`                                     | `~/.omniroute`                                            | Ma'lumotlar katalogi (db, foydalanish, jurnallar)                                                                                                                             |
+| `PORT`                                         | standart ramka                                            | Xizmat porti (misollarda `20128` )                                                                                                                                            |
+| `HOSTNAME`                                     | standart ramka                                            | Xostni bog'lash (Docker standarti `0.0.0.0`)                                                                                                                                  |
+| `NODE_ENV`                                     | standart ish vaqti                                        | O'rnatish uchun `production` o'rnating                                                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                  | Umumiy URL bazasi asboblar panelida paydo bo'ldi va serverga ochildi (eski `BASE_URL` o'rnini bosadi)                                                                         |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                   | Bulutli sinxronlash so‘nggi nuqtasi URL bazasi (eski `CLOUD_URL` o‘rnini bosadi)                                                                                              |
+| `API_KEY_SECRET`                               | _(avtomatik yaratilgan)_                                  | yaratilgan API kalitlari uchun HMAC siri — birinchi ishga tushirishda avtomatik tarzda yaratilgan va `server.env` davom etgan                                                 |
+| `REQUIRE_API_KEY`                              | `false`                                                   | `/v1/*`-da Bearer API kalitini majburlash                                                                                                                                     |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                   | Autentifikatsiya qilingan asboblar paneli foydalanuvchilariga so'ralganda to'liq saqlangan API kalit qiymatlarini ochishga ruxsat bering                                      |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                      | Keshlangan Provayder chegaralari ma'lumotlari uchun server tomonidagi yangilash kadensi; UI yangilash tugmalari hali ham qo'lda sinxronlashni ishga tushiradi                 |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` ga ergashadi)_ | API kalitli (OAuth bo'lmagan) ulanishlar bo'yicha keshlangan Provayder cheklovlari uchun server tomonidagi yangilash kadensi; unset OAuth intervaliga amal qiladi             |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                   | writes/import/restore dan oldin avtomatik SQLite snapshotlarini o'chirib qo'ying; qo'lda zaxiralash hali ham ishlaydi                                                         |
+| `APP_LOG_TO_FILE`                              | `true`                                                    | Ilova va audit jurnalini diskka chiqarish imkonini beradi                                                                                                                     |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                   | `Secure` auth cookie-faylini majburlash ( HTTPS teskari proksi-server ortida)                                                                                                 |
+| `CLOUDFLARED_BIN`                              | sozlanmagan                                               | Boshqariladigan yuklab olish oʻrniga mavjud `cloudflared` ikkilik faylidan foydalaning                                                                                        |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                   | Boshqariladigan tezkor tunnellar uchun transport (`http2`, `quic` yoki `auto`)                                                                                                |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                     | Node.js to'p chegarasi MB                                                                                                                                                     |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                      | Maksimal tezkor kesh yozuvlari                                                                                                                                                |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                     | Maksimal semantik kesh yozuvlari                                                                                                                                              |
 
 To'liq muhit o'zgaruvchisi ma'lumoti uchun [README](../README.md) qarang.
 
 ---
 
-## 📊 Mavjud modellar
+## 📊 mavjud modellar
 
 <details>
-<summary><b>Barcha mavjud modellarni ko‘rish</b></summary>
+<summary><b>Barcha mavjud modellarni ko'ring</b></summary>
 
-> Quyidagi ro‘yxat v3.8.0 uchun `open-sse/config/providerRegistry.ts` faylidan saralangan. Bulut kataloglari (Gemini, OpenRouter va boshqalar) dinamik tarzda sinxronlanadi — to‘liq jonli katalogni ko‘rish uchun **Boshqaruv paneli → Provayderlar → [provayder] → Mavjud modellar** bo‘limini oching yoki `GET /api/models/catalog` chaqiruvini yuboring.
+> Quyidagi roʻyxat `open-sse/config/providerRegistry.ts` dan v3.8.0 uchun tuzilgan. Bulutli kataloglar (Gemini, OpenRouter va boshqalar) toʻliq jonli katalogni ochish uchun dinamik ravishda — sinxronlashtiriladi.** Boshqaruv paneli → Provayderlar → [provayder] → Mavjud modellar** yoki `GET /api/models/catalog` ga qo'ng'iroq qiling.
 >
-> Agar provayderning ichki ro‘yxati eskirgan bo‘lsa, jonli upstream katalogini olish uchun shu sahifada **/models dan import qilish** funksiyasidan foydalaning (yoki **Auto-Sync** funksiyasini yoqing). Bu v3.8.50 versiyasida LLM7.io (`gemini-3.1-flash-lite`) va UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) uchun tasdiqlangan; xuddi shu test bosqichida Pollinations’ning anonim kirishi upstream cheklovlari ostida qoldi.
+> Agar provayderning o'rnatilgan ro'yxati o'zgargan bo'lsa, foydalaning** /modellardan import qiling** o'sha sahifada (yoki yoqing** Avtomatik sinxronlash** ) jonli yuqoridagi katalogni tortib olish uchun. Bu LLM7.io (`gemini-3.1-flash-lite`) va UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) uchun v3.8.50 da tasdiqlangan; Changlanishlarga anonim kirish bir xil sinovdan o'tish vaqtida yuqori oqim bilan cheklangan bo'lib qoldi.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude kodi (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ samaradorlik darajalari: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ harakat darajalari: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — BEPUL OAuth: **Boshqaruv paneli → Provayderlar → Kiro → Mavjud modellar** bo‘limida ko‘rsatilgan jonli katalogdan foydalaning. Mavjudlik hisob va tarifga bog‘liq.
+**Kiro (`kr/`)** — FREE OAuth: ostida ko‘rsatilgan jonli katalogdan foydalaning** Boshqaruv paneli → Provayderlar → Kiro → Mavjud modellar** . Mavjudligi hisob va rejaga bog'liq.
 
-**Qoder (`if/`)** — BEPUL OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — oyiga $9 yoki foydalanish bo‘yicha: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo tekis yoki foydalanish uchun: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API kaliti: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — O‘ta tezkor: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Ultra tezkor: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok’ning native modellari: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok mahalliy: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — YI hududida joylashtirilgan: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — Yevropa Ittifoqida joylashgan: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (nafaqaga chiqqan 2027-04-30; `mistral/mistral-large-4` dan foydalaning), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral Codestral-dan 2026-12-31 da nafaqaga chiqadi; OmniRoute shu sanadan boshlab 410 bilan rad etadi)
 
-**Perplexity (`pplx/`)** — Qidiruv bilan boyitilgan: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Chalkashlik (`pplx/`)** — kengaytirilgan qidiruv: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Ochiq kodli: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bepul), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Ochiq manba: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bepul), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Tezkor inferens: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Tez xulosa: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Vafershkalali: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Gofret shkalasi: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — RAG’ga yo‘naltirilgan: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAGga yo‘naltirilgan: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Korporativ: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Korxona: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: API kaliti asosida Google’dan jonli tarzda sinxronlanadi — statik ro‘yxat mavjud emas. Kalitni **Boshqaruv paneli → Provayderlar** bo‘limida ulang, so‘ng joriy katalogni import qilish uchun **Mavjud modellar** funksiyasidan foydalaning (masalan, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Statik roʻyxatsiz Google — dan har bir API kaliti uchun jonli sinxronlangan. Kirish kalitini ulang** Boshqaruv paneli → provayderlari** keyin foydalaning** Mavjud modellar** joriy katalogni import qilish uchun (masalan `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Boshqa mos provayderlar** (tanlangan): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` orqali), `azure-ai`, `openrouter` (katalogni uzatish), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Har biri `providerRegistry.ts` faylida o‘z model ro‘yxatini saqlaydi va provayder `/models` endpointini taqdim etsa, avtomatik sinxronlanishi mumkin.
+#### Ilovaning standart hisob ma'lumotlari bilan Vertex AI
 
-**Model identifikatorlari haqida:** OmniRoute provayderning native identifikatorlaridan foydalanadi (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ayrim identifikatorlarda nuqtali versiyalar mavjud, chunki upstream API ularni shu ko‘rinishda kutadi. Agar model yuqorida keltirilmagan bo‘lsa, mavjudligini tasdiqlash uchun `omniroute models --search <term>` buyrug‘ini bajaring yoki `GET /api/models/catalog` manziliga so‘rov yuboring.
+ADC sukut bo'yicha o'chirilgan. Avval serverda `OMNIROUTE_VERTEX_ADC=true` o‘rnating: u kalitsiz Vertex ulanishiga OmniRoute xostining Google Cloud identifikatoridan foydalanish imkonini beradi.
+
+Mahalliy OmniRoute serveri uchun ushbu buyruqlarni serverni boshqaradigan foydalanuvchi sifatida bajaring:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+O'sha muhit bilan OmniRoute boshlang. In** Boshqaruv paneli → provayderlari** , a qo'shing** Vertex AI** yoki** Vertex AI hamkorlari** ulanish. Hisob ma'lumotlari maydonini bo'sh qoldiring, agar server loyihasini bekor qilmoqchi bo'lsangiz, Google Cloud loyihasi ID kiriting va mintaqani tanlang. Standart mintaqa `us-central1`. Foydalanish** Tekshirish** saqlashdan oldin server token olishi mumkinligini tasdiqlash uchun.
+
+Taqdim etilgan API kaliti yoki xizmat hisobi hisob maʼlumotlari ustunlik qiladi. Maydon bo'sh bo'lsa, OmniRoute xizmat hisobi yoki vakolatli foydalanuvchi JSON fayli uchun `GOOGLE_APPLICATION_CREDENTIALS`, keyin gcloud tomonidan yaratilgan mahalliy ADC faylini, so'ngra Google Cloud'da biriktirilgan xizmat hisobini tekshiradi. OmniRoute jarayoni ADC faylini o'qiy oladigan joyda gcloud-ni ishga tushiring. Masofaviy server yoki konteyner uchun o'sha muhitda hisob ma'lumotlarini taqdim eting.
+
+Ulanish loyihasi `GOOGLE_CLOUD_PROJECT` va `GCLOUD_PROJECT` dan ustun turadi. Hech kim o'rnatilmagan bo'lsa, xizmat hisob fayli yoki Google Cloud ish vaqti uning loyihasini taqdim etishi mumkin. Gcloud foydalanuvchisi ADC fayli kvota loyihasini Vertex resurs loyihasidan alohida belgilashi mumkin. [Google Cloud-ning ADC sozlash qo‘llanmasini](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) va [REST kvota loyihasi talablarini](https://docs.cloud.google.com/docs/authentication/rest) ko‘ring.
+
+**Boshqa mos keladigan provayderlar** (tanlangan): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` orqali), `azure-ai`, `openrouter` (o‘tish katalogi), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, , `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai` `nous-research` `reka`, `volcengine`, `ai21` `gigachat` Har biri `providerRegistry.ts` -da o'z modellar ro'yxatini saqlaydi va provayder `/models` so'nggi nuqtasini ochganda avtomatik sinxronlashtirilishi mumkin.
+
+**IDs modeli haqida eslatma:** OmniRoute provayder-native IDs dan foydalanadi (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Ba'zi IDs nuqtali versiyalarni o'z ichiga oladi, chunki yuqori oqim API ularni shunday kutadi. Agar model yuqorida ko'rsatilmagan bo'lsa, mavjudligini tasdiqlash uchun `omniroute models --search <term>` ishga tushiring yoki `GET /api/models/catalog` bosing.
 
 </details>
 
@@ -711,6 +737,12 @@ Eslatmalar:
 - OpenRouter va OpenAI/Anthropic-compatible provayderlari tomonidan boshqariladi** Mavjud modellar** faqat. Bir xil mavjud modellar ro'yxatidagi barcha erlarni qo'lda qo'shish, import qilish va avtomatik sinxronlash, shuning uchun ushbu provayderlar uchun alohida Maxsus Modellar bo'limi mavjud emas.
 - The** Maxsus modellar** bo'lim boshqariladigan mavjud model importlarini oshkor qilmaydigan provayderlar uchun mo'ljallangan.
 
+### Maxsus Xabarlar so‘nggi nuqtasi bilan o‘rnatilgan Anthropic
+
+O'rnatilgan yuborish uchun**Anthropic** API-kalit shlyuz orqali ulanish, ulanishni tahrirlash, tanlash** Kengaytirilgan: URL bazasini bekor qilish** , va shlyuzning to'liq Xabarlar so'nggi nuqtasini kiriting, masalan `https://gateway.example/v1/messages?deployment=blue`. OmniRoute so'rovlar va ulanishni tekshirish uchun ushbu URL foydalanadi. U `beta=true` faqat so'rovda `beta` parametri bo'lmaganda qo'shadi va so'rovning qolgan qismini yozilganidek qoldiradi, shuning uchun imzolangan URL ishlashda davom etadi. Tahlil qilmaydigan yoki `http` yoki `https` bo'lmagan URL `api.anthropic.com` ga qaytish o'rniga so'rovni bajara olmaydi.
+
+Yakuniy nuqta faqat API kalitlari uchun amal qiladi. Ushbu ulanishdagi Claude OAuth tokeni (`sk-ant-oat…`) Anthropic ning o'z so'nggi nuqtasini saqlaydi. Sozlash tokenlari Claude Code provayderiga tegishli, [`claude setup-token` tokenli Claude Code ga](../providers/CLAUDE_CODE_SETUP_TOKEN.md) qarang.
+
 ### Maxsus OpenAI-mos provayderlar
 
 OpenAI API (o'z-o'zidan joylashtirilgan proksi-server, vLLM, uchinchi tomon agregatori) tilida gapiradigan har qanday shlyuzni o'zining provayder tuguniga qo'shish mumkin:
@@ -738,12 +770,14 @@ Aniq prefiksni tanlang (`mygw`, `acme-proxy`). Agar maxsus tugunga so'rovlar o'r
 
 Bu kalitlar ulanishning `providerSpecificData` ga kiradi (masalan, `PUT /api/providers/{id}` orqali):
 
-- `toolNameMaxLength` (integer, 1–1024) — shlyuzi uzun asbob nomlarini rad etadigan OpenAI chat formatiga mos ulanishlar uchun. Uzunroq nomlar qisqa taxalluslar sifatida yuboriladi va javobda tiklanadi.
-- `quotaEndpoint` — shlyuzning quota/credits so‘nggi nuqtasi, asboblar panelidagi kvotalar chizig‘i va kvotadan xabardor marshrutlash uchun o‘qing. OpenAI va antropik mos keladigan ulanishlarda ishlaydi; to'liq shakli `open-sse/services/usage/openaiCompatible.ts` hujjatlashtirilgan.
+- `toolNameMaxLength` (integer, 1–1024) — shlyuzi uzun asbob nomlarini rad etadigan OpenAI chat formatiga mos ulanishlar uchun. Uzunroq nomlar qisqa taxalluslar sifatida yuboriladi va javobda tiklanadi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go va Muse Code allaqachon sozlamasiz 64 ta belgidan ortiq taxallus nomlarini olgan. Ulanish qiymati Azure OpenAI / Azure AI Foundry sukut bo‘yicha (qattiqroq shlyuz ortidagi Azure ulanishi) o‘rnini bosadi va moslashtirilgan mos tugun uchun cheklovni o‘rnatadi; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go va Muse Code registr limitini saqlab qoladi va uni e'tiborsiz qoldiradi.
+- `quotaEndpoint` — shlyuzning quota/credits so‘nggi nuqtasi, asboblar panelidagi kvotalar chizig‘i va kvotadan xabardor marshrutlash uchun o‘qing. OpenAI va antropik mos keladigan ulanishlarda ishlaydi; to'liq shakl `open-sse/services/usage/openaiCompatible.ts` hujjatlashtirilgan.
+- `cache.cacheControlPassthrough`: mijoz `cache_control` markerlarini LiteLLM yoki antropik proksi-serverlar kabi qabul qiluvchi yuqori oqimlar uchun OpenAI formatidagi so‘rovlarda saqlash uchun uni `"openai-format"` ga sozlang. U sukut bo'yicha o'chirilgan. OpenAI-mos ulanishlar, shuningdek, asboblar panelida mavjud** Keshni boshqarish o'tish yo'li** ulanishni qo'shish va tahrirlash dialog oynalarida. Bu variant o'z-o'zidan etarli emas. Bilan** Mijoz keshini boshqarish** avtomatik rejimda (standart) markerlar faqat Claude Code so'rovlari uchun saqlanadi va faqat ulanish `cache.supportsPromptCaching` `true` ga o'rnatganda, quyidagi misolda bo'lgani kabi. Ularni har bir mijoz uchun saqlash uchun tanlang** Har doim saqlang** o'rniga. `PUT` butun `cache` ob'ektini almashtiradi, shuning uchun ikkala kalitni ham yuboring.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -758,7 +792,7 @@ Bu kalitlar ulanishning `providerSpecificData` ga kiradi (masalan, `PUT /api/pro
 
 Boshqa OmniRoute shlyuzini a sifatida qo'shish mumkin** Maxsus OpenAI-mos** provayder. Tengdoshning `/v1` bazasi URL va ushbu tengdosh tomonidan chiqarilgan maxsus, eng kam imtiyozli API kalitidan foydalaning.
 
-O'zaro yoki ko'p tarmoqli zanjirlar uchun har bir shlyuzda ulanish halqasi himoyasini yoqing:
+O'zaro yoki ko'p tarmoqli zanjirlar uchun har bir shlyuzda kirish halqasi himoyasini yoqing:
 
 ```bash
 # gateway-a
@@ -836,7 +870,7 @@ Modellarni provayder bo‘yicha turlari bo‘yicha (`chat`, `embedding`, `image`
 
 ### LLM Gateway Intelligence (9-bosqich)
 
-- **Semantik kesh** - Oqimsiz avtomatik keshlar, harorat = 0 javoblar ( `X-OmniRoute-No-Cache: true` bilan chetlab o'tish)
+- **Semantik kesh** — Oqimsiz avtomatik keshlar, harorat = 0 javob ( `X-OmniRoute-No-Cache: true` bilan chetlab o'tish)
 - **Imkoniyatsizlikni so'rang** — `Idempotency-Key` yoki `X-Request-Id` sarlavhasi orqali so‘rovlarni 5 soniya ichida takrorlaydi
 - **Jarayonni kuzatish** — `X-OmniRoute-Progress: true` sarlavhasi orqali SSE `event: progress` hodisalariga kirish
 
@@ -869,25 +903,25 @@ orqali sozlang** Boshqaruv paneli → sozlamalari → Routing** . Boshqaruv pane
 
 | Strategiya                      | Tavsif                                                                                                                             |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Avval to'ldirish**            | Hisoblardan ustuvor tartibda foydalanadi - asosiy hisob mavjud bo'lmaguncha barcha so'rovlarni bajaradi                            |
+| **Avval to'ldirish**            | Hisoblardan ustuvor tartibda foydalanadi — asosiy hisob mavjud bo'lmaguncha barcha so'rovlarni ko'rib chiqadi                      |
 | **Round Robin**                 | Sozlanishi mumkin bo'lgan yopishqoq chegara bilan barcha hisoblar bo'ylab aylanish (standart: har bir hisob uchun 3 ta qo'ng'iroq) |
-| **P2C (ikki tanlov kuchi)**     | 2 ta tasodifiy hisob va sog'lomroq bo'lgan yo'nalishni tanlaydi - salomatlik haqida xabardorlik bilan yukni muvozanatlashtiradi    |
+| **P2C (ikki tanlov kuchi)**     | 2 ta tasodifiy hisobni tanlaydi va sog'lomroq — yo'nalishni tanlaydi.                                                              |
 | **Tasodifiy**                   | Fisher-Yates shuffle yordamida har bir so'rov uchun tasodifiy hisob qaydnomasini tanlaydi                                          |
 | **Eng kam ishlatilgan**         | Trafikni teng ravishda taqsimlovchi eng qadimgi `lastUsedAt` vaqt tamg'asi bilan hisob qaydnomasiga yo'nalishlar                   |
 | **Xarajat optimallashtirilgan** | Eng past ustuvor qiymatga ega hisob qaydnomasiga marshrutlar, eng arzon provayderlar uchun optimallashtirish                       |
 
-**Kengaytirilgan kombinatsiyalangan va avtomatik strategiyalar** (har bir kombinatsiya yoki `auto/*` prefikslari orqali sozlanishi mumkin - [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ga qarang):
+**Kengaytirilgan kombinatsiyalangan va avtomatik strategiyalar** (har bir kombinatsiya yoki `auto/*` prefikslari orqali sozlanishi mumkin — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) qarang):
 
-- `priority` - qat'iy tartib, hech qachon round-robins
-- `weighted` - har bir model og'irliklari bo'yicha proportsional trafik taqsimoti
-- `fill-first` - chegaraga yetguncha birinchi modelni to'kib tashlang
+- `priority` — qat'iy tartib, hech qachon round-robins
+- `weighted` — proportsional trafik har bir model vazniga bo'linadi
+- `fill-first` — chegaraga yetguncha birinchi modelni to'kib tashlang
 - `round-robin` / `strict-random` / `random`
 - `p2c` (ikki tanlov kuchi)
 - `least-used` va `cost-optimized`
-- `auto` - barcha nomzodlar bo'yicha ballga asoslangan
-- `lkgp` (Oxirgi ma'lum bo'lgan yaxshi provayder) - oxirgi muvaffaqiyatli provayderni bog'laydi, keyin qoidalarga qaytadi
-- `context-optimized` — eng katta bepul kontekst oynasiga ega modelni tanlaydi
-- `context-relay` - keyingi burilishlar uchun zanjirlar uzoq kontekstli modellar
+- barcha nomzodlar bo'yicha `auto` — ballga asoslangan
+- `lkgp` (Oxirgi ma'lum bo'lgan yaxshi provayder) — so'nggi muvaffaqiyatli provayderga bog'laydi, keyin esa qoidalarga qaytadi
+- `context-optimized` — avval eng katta ma'lum kontekst oynasiga ega modelni sinab ko'radi
+- `context-relay` — ustuvor tartibi va suhbat boshqa hisobga o'tganda topshirish xulosasi
 
 #### Tashqi yopishqoq seans sarlavhasi
 
@@ -931,13 +965,13 @@ Chain: production-fallback
 
 ### Umumiy provayder kombinatsiyalari va marshrutlash naqshlari
 
-OmniRoute da bir nechta provayderlarni birlashtirish va ular o'rtasida marshrutlash uchun misol namunalari:
+OmniRoute da bir nechta provayderlarni birlashtirish va ular o'rtasida marshrutlash uchun namuna namunalari:
 
 #### 1. Kodlash agenti kombinatsiyasi: Cost/Speed Fallback bilan yuqori darajadagi fikrlash
 
 Kodlash agentlari uchun ideal (OpenCode, Claude Code, Cursor, Cline). Dastlab chegaraviy fikrlash modellariga yo'nalishlar, kvotalar tugashi yoki xatolar bo'yicha tez kodlash modellariga qaytish.
 
-- **Boshqaruv paneli** : Combos → New Combo → Nomi: `agent-coding` → Strategiya: `Priority`
+- **Boshqaruv paneli** : Combos → Yangi Combo → Nomi: `agent-coding` → Strategiya: `Priority`
 - **Modellar** :
   1. `claude/claude-sonnet-4-6` (Birlamchi kodlash agenti)
   2. `openai/gpt-4o` (Ikkinchi darajali yuqori quvvatli zaxira)
@@ -978,7 +1012,7 @@ omniroute combo create free-stack \
 
 #### 3. Multimodal / Vision & Text Pipeline
 
-Tasvirni tushunish va kod ishlab chiqarishni o'z ichiga olgan ish oqimlari uchun yuqori tezlikda matn yaratish bilan maxsus ko'rish modellarini ulash.
+Tasvirni tushunish va kod yaratishni o'z ichiga olgan ish oqimlari uchun yuqori tezlikda matn yaratish bilan maxsus ko'rish modellarini ulash.
 
 - **Naqsh** : Birinchi boʻlib koʻrish qobiliyatiga ega modellar roʻyxatini koʻrsatadigan `Priority` kombinatsiyasi va oxirgi oʻrinda yuqori oʻtkazuvchanlik text/code modeli.
 - **Modellar** :
@@ -994,30 +1028,29 @@ orqali sozlang** Boshqaruv paneli → sozlamalari → Moslashuvchanlik** .
 
 OmniRoute besh komponentdan iborat provayder darajasidagi chidamlilikni amalga oshiradi:
 
-1. **Navbat va tezlikni soʻrash** - Tizim darajasidagi so'rovni shakllantirish:
+1. **Navbat va tezlikni soʻrash** — tizim darajasidagi so'rovni shakllantirish:
    - **Daqiqada so'rovlar (RPM)** — Hisob uchun daqiqada maksimal so'rovlar
-   - **So'rovlar orasidagi minimal vaqt** — So'rovlar orasidagi minimal bo'shliq millisekundlarda
+   - **So'rovlar orasidagi minimal vaqt** — So'rovlar orasidagi millisekundlardagi minimal bo'shliq
    - **Bir vaqtning o'zida maksimal so'rovlar** — Bir hisob uchun bir vaqtning o'zida maksimal so'rovlar
 
-2. **Ulanishni sovutish** — Qayta urinib ko‘rish mumkin bo‘lgan nosozliklardan so‘ng bitta ulanish uchun autent turidagi konfiguratsiya:
+2. **Ulanishni sovutish** — Qayta urinib ko‘rish mumkin bo‘lgan nosozliklardan so‘ng bitta ulanish uchun har bir autent turi konfiguratsiyasi:
    - **Asosiy sovutish** — Qayta urinish mumkin bo'lgan yuqori oqimdagi nosozliklar uchun standart sovutish oynasi
-   - **Upstream qayta urinish boʻyicha maslahatlardan foydalaning** — Taqdim etilganda nufuzli `Retry-After` hurmat qiladi yoki maslahatlarni tiklash
-   - **Maksimal orqaga qaytish qadamlari** — Takroriy nosozliklar uchun maksimal eksponensial orqaga qaytish darajasi
-
-3. **Provayder o'chirgich** — Oxir-oqibat provayder nosozliklarini kuzatib boradi, sozlangan ogohlantirish chegarasida yomonlashgan provayderni belgilaydi va sozlangan nosozlik chegarasiga erishilganda to‘xtatuvchini ochadi:
-   - **Degradatsiya chegarasi** — `DEGRADED` kirishdan oldin provayderning ketma-ket nosozliklari
-   - **Muvaffaqiyatsizlik chegarasi** — `OPEN` kirishdan oldin provayderning ketma-ket nosozliklari
-   - **Vaqt tugashini tiklash** — Provayder yana sinovdan o'tishidan oldingi vaqt oynasi
-   - **CLOSED** (Sog'lom) - So'rovlar odatdagidek oqadi
-   - **DEGRADED** — Yuqori nosozliklar kuzatilganda, so'rovlar davom etmoqda
-   - **OPEN** — Takroriy nosozliklardan keyin provayder vaqtincha bloklanadi
+   - **Upstream qayta urinish boʻyicha maslahatlardan foydalaning** — nufuzli `Retry-After` hurmat qiladi yoki taqdim etilganda maslahatlarni qayta o‘rnatadi
+   - **Maksimal orqaga qaytish qadamlari** — Takroriy nosozliklar uchun maksimal eksponensial zaxira darajasi
+3. **Provayder o'chirgich** — provayder nosozliklarini kuzatib boradi, sozlangan ogohlantirish chegarasida yomonlashgan provayderni belgilaydi va sozlangan nosozlik chegarasiga yetganda to‘xtatuvchini ochadi:
+   - **Degradatsiya chegarasi** — `DEGRADED` kirishdan oldin provayderning ketma-ket xatosi
+   - **Muvaffaqiyatsizlik chegarasi** — `OPEN` kirishdan oldin provayderning ketma-ket xatosi
+   - **Vaqt tugashini tiklash** — Provayder qayta sinovdan o'tkazilgunga qadar vaqt oynasi
+   - **CLOSED** (Sog'lom) — So'rovlar odatdagidek oqadi
+   - **DEGRADED** — Yuqori nosozliklar kuzatilganda so'rovlar davom etadi
+   - **OPEN** — Provayderi takroriy nosozliklardan keyin vaqtincha bloklanadi
    - **HALF_OPEN** — Provayder tiklanganligini tekshirish
 
    Ulanish doirasidagi `429` tarifi chegaralari saqlanib qoladi** Ulanishni sovutish** va provayder to'xtatuvchisi tomon hisoblamang.
 
    Provayderni to'xtatuvchining ish vaqti holati yoniqda ko'rsatiladi** Boshqarish paneli → Health** faqat.
 
-4. **Sovutishni kuting** — Agar har bir nomzod aloqasi allaqachon sovigan bo'lsa, OmniRoute eng erta sovishini kutishi va xuddi shu mijoz so'rovini avtomatik ravishda qaytadan sinab ko'rishi mumkin.
+4. **Sovutishni kuting** — Agar har bir nomzod aloqasi allaqachon sovib qolgan bo'lsa, OmniRoute eng erta sovishini kutishi va xuddi shu mijoz so'rovini avtomatik ravishda qaytadan sinab ko'rishi mumkin.
 
 5. **Tezlik chegarasini avtomatik aniqlash** — Yuqori oqim provayderlari aniq kutish oynalarini qaytarganda, sozlama yoqilganda, bu maslahatlar mahalliy ulanishning sovishini bekor qiladi.
 
@@ -1049,6 +1082,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Import tekshiruvi:** Import qilingan fayl yaxlitligi (SQLite pragma tekshiruvi), kerakli jadvallar (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) va hajmi (maksimal 100MB) uchun tasdiqlangan.
 
+**Tizim API kalitlari:** ikkala yuklash ham tizimga tegishli API kalitlari (server xususiyati yaratadigan va faqat server ichida foydalanadigan kalitlar) sirini qoldiradi. `.sqlite` fayli va arxiv oʻrniga maxfiy boʻlmagan markerni oʻz ichiga oladi, shuning uchun yuklab olingan faylni import qilgandan soʻng, bu kalitlarni boshqa ishlatib boʻlmaydi (`required_api_key_unavailable`) va ularga egalik qiluvchi xususiyat yangi kalitni bogʻlashi kerak. Server zahirasini id (`POST /api/db-backups`) orqali tiklash ularni saqlab qoladi. Oddiy API kalitlari avvalgidek eksport qilinadi.
+
 **Foydalanish holatlari:**
 
 - Mashinalar o'rtasida OmniRoute ko'chiring
@@ -1065,9 +1100,9 @@ Sozlamalar sahifasi tartiblangan** 7 ta yorliq** oson navigatsiya uchun:
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **General**          | Tizimni saqlash vositalari, standart xatti-harakatlar, oxirgi nuqta tunnelining ko'rinishi                                                                                                                                 |
 | **Tashqi ko'rinish** | Mavzuni boshqarish elementlari (light/dark/system), yon panel koʻrinishi, Cloudflare/Tailscale/ngrok tunnel kartalari uchun panelni almashtirish                                                                           |
-| **AI**               | Fikrlash byudjeti (o'tish / avtomatik chiziq / moslashtirilgan / moslash - [THINKING_BUDGET.md](./THINKING_BUDGET.md) ga qarang), global tizim tezkor, tezkor kesh statistikasi                                            |
+| **AI**               | O'ylash byudjeti (o'tish / avtomatik chiziq / maxsus / adaptiv — ga qarang [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), global tizim taklifi, tezkor kesh statistikasi                                                    |
 | **Xavfsizlik**       | Login/Password sozlamalari, IP Access Control, `/models` uchun API auth, Provayderni bloklash, tezkor inyeksiya himoyasi                                                                                                   |
-| **Marshrutlash**     | Global marshrutlash strategiyasi (Birinchi to‘ldirish / Round Robin / P2C / Tasodifiy / Eng kam foydalanilgan / Narx optimallashtirilgan), joker model taxalluslari, zaxira zanjirlar, birlashtirilgan standart sozlamalar |
+| **Marshrutlash**     | Global marshrutlash strategiyasi (Birinchi to'ldirish / Round Robin / P2C / Tasodifiy / Eng kam foydalanilgan / Narx optimallashtirilgan), joker model taxalluslari, zaxira zanjirlar, birlashtirilgan standart sozlamalar |
 | **Chidamlilik**      | So‘rov navbati, ulanishni sovutish, provayderni to‘xtatuvchini sozlash va sovishini kutish                                                                                                                                 |
 | **Murakkab**         | Global proksi-server konfiguratsiyasi (HTTP/SOCKS5), har bir provayder uchun proksi-serverni bekor qilish                                                                                                                  |
 
@@ -1082,7 +1117,7 @@ orqali kirish** Boshqaruv paneli → xarajatlari** .
 | Tab          | Maqsad                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------- |
 | **Byudjet**  | daily/weekly/monthly budjetlari va real vaqtda kuzatish bilan API kaliti uchun sarf-xarajat chegaralarini belgilang |
-| **Narxlash** | Model narxlari haqidagi yozuvlarni ko‘rish va tahrirlash — har bir provayder uchun 1K input/output tokeni narxi     |
+| **Narxlash** | Har bir provayder uchun 1K input/output token uchun — narxlari modelini ko‘rish va tahrirlash                       |
 
 ```bash
 # API: Set a budget
@@ -1122,13 +1157,13 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `groq/` (Groq Whisper Turbo)
 - `deepgram/` (Nova oilasi)
 - `assemblyai/`
-- `nvidia/` (Parakeet, Kanareykalar)
+- `nvidia/` (Paraket, Kanareyka)
 - `huggingface/` (pichirlash variantlari)
 - `qwen/`
 
 **Matndan nutqqa (`POST /v1/audio/speech`)** provayderlar:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI nutq modellarini 2027-01-06 da o‘chirib qo‘yadi)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1160,11 +1195,11 @@ Har bir kombinatsiya balansini sozlang** Boshqaruv paneli → Combos → Create/
 | **Eng kam ishlatilgan**          | Eng soʻnggi soʻrovlari boʻlgan modelga marshrutlar (kombo koʻrsatkichlardan foydalanadi) |
 | **Narxlari optimallashtirilgan** | Eng arzon modelga marshrutlar (narxlar jadvalidan foydalanadi)                           |
 
-Global birlashtirilgan standart sozlamalarni o'rnatish mumkin** Boshqaruv paneli → sozlamalari → Marshrutlash → Combo Standart sozlamalar** . Kombo maqsadli vaqt tugashlari sukut bo'yicha joriy so'rovni kutish vaqtini meros qilib oladi. Foydalanish** Maqsadli vaqt tugashi (sekundlar)** Kombo standartlarida yoki individual kombinatsiyada faqat har bir maqsad uchun qisqaroq chegara tezroq qaytishni boshlashi kerak.
+Global birlashtirilgan standart sozlamalarni o'rnatish mumkin** Boshqaruv paneli → sozlamalari → Routing → Combo Standart** . Kombo maqsadli vaqt tugashlari sukut bo'yicha joriy so'rovni kutish vaqtini meros qilib oladi. Foydalanish** Maqsadli vaqt tugashi (sekundlar)** Kombo sukut bo'yicha yoki individual kombinatda faqat qisqaroq maqsadli chegara tezroq qaytishni boshlashi kerak bo'lganda.
 
-Nol kechikishli kombinatsiyalangan optimallashtirishlar qo'shiladi. Tashlab ket** Nol kechikish optimallashtirish** bu kechikish funksiyalarining zaxira maqsadlarga erishish, TTFT tarixiga asoslangan maqsadlarni o‘tkazib yuborish yoki zaxira so‘rovlarini siqishni oldini olish uchun o‘chirib qo‘yilgan; routing/request yoqish sozlangan xedjlash, bashoratli TTFT oʻtkazib yuborish va proaktiv qayta siqish imkonini beradi.
+Nol kechikishli kombinatsiyalangan optimallashtirishlar qo'shiladi. Ketish** Nol kechikish optimallashtirish** bu kechikish funksiyalarining zaxira maqsadlarga erishish, TTFT tarixiga asoslangan maqsadlarni o‘tkazib yuborish yoki zaxira so‘rovlarini siqishni oldini olish uchun o‘chirib qo‘yilgan; routing/request yoqish sozlangan xedjlash, bashoratli TTFT oʻtkazib yuborish va proaktiv qayta siqish imkonini beradi.
 
-Oʻchirish** Fikrlash tokeni buferi** yuqori oqim provayderlari qattiq `max_tokens` / `maxOutputTokens` chegaralarini talab qilganda. Yoqilganda, kombinatsiyalangan marshrutlash faqat ma'lum chiqish qopqog'i bo'lgan modellar uchun mantiqiy model bo'sh joyini qo'shadi va xavfsiz buferlangan qiymat ushbu chegaradan oshib ketganda mijoz token chegarasini o'zgarishsiz qoldiradi. Agar mijoz chegarasi allaqachon ma'lum bo'lgan chegaradan yuqori bo'lsa, OmniRoute yuqori oqim so'rovini yuborishdan oldin uni o'sha chegaraga qisqartiradi.
+Oʻchirish** Fikrlash tokeni buferi** yuqori oqim provayderlari qattiq `max_tokens` / `maxOutputTokens` chegaralarini talab qilganda. Yoqilganda, kombinatsiyalangan marshrutlash faqat ma'lum chiqish qopqog'i bo'lgan modellar uchun mantiqiy model bo'sh joyini qo'shadi va xavfsiz buferlangan qiymat ushbu chegaradan oshib ketganda mijoz token chegarasini o'zgarishsiz qoldiradi. Agar mijoz chegarasi allaqachon ma'lum chegaradan yuqori bo'lsa, OmniRoute yuqori oqim so'rovini yuborishdan oldin uni o'sha chegaraga qisqartiradi.
 
 ---
 
@@ -1185,19 +1220,19 @@ orqali kirish** Boshqarish paneli → Health** . 6 ta karta bilan real vaqtda ti
 
 ---
 
-## 🤖 Avtomatik yoʻnaltirish (sozlash talab qilinmaydi)
+## 🤖 Avtomatik marshrutlash (nol konfiguratsiya)
 
-OmniRoute har bir ulangan provayder boʻylab har bir soʻrov uchun eng yaxshi modelni tanlaydigan **ballarga asoslangan avtomatik yoʻnaltirgich** bilan birga keladi — kombinatsiyalarni qoʻlda yuritish shart emas. Soʻrovni `auto/*` prefikslaridan biri bilan yuboring, OmniRoute esa kechikish, xarajat, muvaffaqiyat darajasi, kontekstga moslik, modelning vazifaga yaroqliligi, soʻnggi xatolar, kvota va avtomatik uzgich holati asosida nomzodlarni baholab, virtual kombinatsiyani tezkor ravishda tuzadi.
+OmniRoute a bilan birga yuboriladi** ballga asoslangan avtomatik router** u har bir ulangan provayderda har bir so'rov uchun eng yaxshi modelni tanlaydi — qo'llab-quvvatlamaydi. So‘rovni `auto/*` prefikslaridan biri bilan yuboring va OmniRoute virtual kombinatni tezda yig‘adi, nomzodlarni kechikish, xarajat, muvaffaqiyat darajasi, kontekstga mosligi, topshiriq uchun model mosligi, so‘nggi nosozliklar, kvota va o‘chirgich holati bo‘yicha baholaydi.
 
-| Prefiks        | Optimallashtirish maqsadi                                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Muvozanatli standart rejim (kechikish × xarajat × muvaffaqiyat darajasi)                                        |
-| `auto/coding`  | Dasturlash vazifalari: Claude, GPT-5, GLM, Kimi, Qwen Coder va DeepSeek kod yozish modellarini afzal koʻradi    |
-| `auto/cheap`   | Eng past $/token, yuqoriroq kechikishga yoʻl qoʻyadi                                                            |
-| `auto/fast`    | Eng past kechikish, xarajatni hisobga olmaydi                                                                   |
-| `auto/offline` | Faqat mahalliy provayderlar (Ollama, vLLM, llama.cpp) — tarmoqdan ajratilgan muhitlar uchun foydali             |
-| `auto/smart`   | Avvalo mulohaza yuritish sifati (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                      |
-| `auto/lkgp`    | “Oxirgi maʼlum ishlaydigan provayder” — oxirgi muvaffaqiyatli provayderga biriktiradi, keyin qoidalarga qaytadi |
+| Prefiks        | uchun optimallashtiradi                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Balanslangan sukut (kechikish × narxi × muvaffaqiyat darajasi)                                                                                                |
+| `auto/coding`  | Kodlash vazifalari: Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek koderlarini afzal ko'radi                                                                  |
+| `auto/cheap`   | Eng past $/token, yuqori kechikishni qabul qiladi                                                                                                             |
+| `auto/fast`    | Eng past kechikish, xarajatlarni hisobga olmaydi                                                                                                              |
+| `auto/offline` | Kvota va tarif chegarasi bo'yicha ruxsat beradi (`offline-friendly` to'plami). Faqat mahalliy emas: so‘rovlar hali ham ulangan provayderlaringizga yuboriladi |
+| `auto/smart`   | Avval fikrlash sifati (Opus, GPT-5 xhigh, R1, GLM 5.1 fikrlash)                                                                                               |
+| `auto/lkgp`    | "Oxirgi ma'lum bo'lgan yaxshi provayder" — oxirgi muvaffaqiyatli provayderga bog'lanadi, keyin esa qoidalarga qaytadi                                         |
 
 Misol:
 
@@ -1212,7 +1247,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Avtomatik yoʻnaltirgich [AUTO-COMBO.md](../routing/AUTO-COMBO.md) hujjatida toʻliq tavsiflangan — jumladan, baholash vaznlarini sozlash, provayderlarni qora roʻyxatga kiritish va **Boshqaruv paneli → Auto Combo** boʻlimida yoʻnaltirish qarorlarini koʻrib chiqish usullari.
+Avtomatik marshrutizator [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — -da to'liq tavsiflangan, shu jumladan ballar og'irliklarini sozlash, provayderlarning qora ro'yxati va marshrutlash qarorlarini tekshirish.** Dashboard → Auto Combo** .
 
 ---
 
@@ -1336,32 +1371,34 @@ Endpointlarning toʻliq katalogi hamda soʻrov/javob sxemalari uchun [API_REFERE
 
 ## 💻 Ichki CLI
 
-OmniRoute sozlash, diagnostika va ish jarayonini boshqarish uchun ichki CLI (`omniroute …`) bilan taqdim etiladi. Bu boshqaruv panelidagi uchinchi tomon CLI vositalarini (Claude Code, Cursor, Codex, Cline, …) OmniRoute bilan ishlashga sozlaydigan **“CLI Tools” sahifasidan alohida**.
+OmniRoute sozlash, diagnostika va ish vaqtini boshqarish uchun ichki CLI (`omniroute …`) ni yuboradi. Bu** asboblar panelidagi "CLI Tools" sahifasidan alohida** , ular OmniRoute bilan gaplashishi uchun uchinchi tomon CLIs (Claude Code, Cursor, Codex, Cline, …) ni sozlaydi.
 
 ```bash
-omniroute setup                    # Interaktiv sozlash ustasi (parol, provayderlar, kombinatsiyalar)
-omniroute setup --non-interactive  # CI uchun qulay
-omniroute doctor                   # Tizim holati diagnostikasi (maʼlumotlar katalogi, DB, provayderlar, portlar)
-omniroute providers available      # Qoʻllab-quvvatlanadigan provayderlarni koʻrsatish
-omniroute providers list           # Sozlangan ulanishlarni koʻrsatish
-omniroute providers test <id>      # Provayder ulanishini jonli tekshirish
-omniroute combos list              # Kombinatsiyalarni koʻrsatish
-omniroute combos switch <name>     # Standart kombinatsiyani belgilash
-omniroute models                   # Mavjud modellarni koʻrsatish (--json, --search)
-omniroute keys add | list | remove # API kalitlarini terminal orqali boshqarish
-omniroute backup                   # Konfiguratsiya va DB oniy nusxasini yaratish
-omniroute restore [<timestamp>]    # Oniy nusxadan tiklash
-omniroute health                   # Batafsil tizim holati (uzgichlar, kesh, xotira)
-omniroute quota                    # Provayder kvotasidan foydalanish
-omniroute mcp status               # MCP serveri holati
-omniroute a2a status               # A2A serveri holati
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnellari
-omniroute reset-password           # Administrator parolini tiklash
-omniroute --mcp                    # MCP serverini stdio orqali ishga tushirish
-omniroute --port 3000              # Serverni maxsus portda ishga tushirish
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Maslahat: nosogʻlom provayder ulanishlari haqida ogohlantirish olish uchun `omniroute doctor --json` buyrugʻini monitoring vositangiz bilan birga ishlating.
+Maslahat: buzilgan mahalliy o'rnatish haqida ogohlantirish uchun `omniroute doctor --json` monitoring vositangiz bilan bog'lang. `doctor` provayder ulanishlarini tekshirmaydi; Buning uchun `omniroute providers test <id>` foydalaning.
 
 ---
 

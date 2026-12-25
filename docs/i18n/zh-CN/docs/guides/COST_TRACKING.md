@@ -46,14 +46,14 @@ OmniRoute 通过将 token 数量乘以模型的定价费率，为每次补全计
 | `PRICING_SYNC_INTERVAL` | `86400`   | 同步间隔以秒为单位（每天）。                 |
 | `PRICING_SYNC_SOURCES`  | `litellm` | 仅用于此同步的源选择；目前仅支持`litellm` 。 |
 
-**models.dev 同步**与LiteLLM同步是分开的，默认情况下也是禁用的。在设置（models.dev 同步）中启用它或使用这些变量：
+**models.dev 同步**与LiteLLM同步是分开的，默认情况下也是禁用的。在设置（models.dev 同步）中启用它或使用以下变量：
 
 | 环境变量                   | 默认         | 目的                                                                                            |
 | -------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
 | `MODELS_DEV_SYNC_ENABLED`  | _（未设置）_ | 取消设置遵循设置切换； `1/true/on/yes`强制打开， `0/false/off/no`强制关闭（即使“设置”启用它）。 |
 | `MODELS_DEV_SYNC_INTERVAL` | `86400`      | 默认 models.dev 同步间隔（以秒为单位）（每日）。                                                |
 
-`PRICING_SYNC_SOURCES`确实**不是**启用 models.dev；它仅控制LiteLLM同步。删除用户覆盖不会清除同步的命名空间；下一个可用的定价层将生效。对于未定价的型号，请在添加手动覆盖之前检查同步设置和`sourceMap` 。
+`PRICING_SYNC_SOURCES`确实**不是**启用 models.dev；它仅控制LiteLLM同步。删除用户覆盖不会清除同步的命名空间；下一个可用定价层生效。对于未定价的型号，请在添加手动覆盖之前检查同步设置和`sourceMap` 。
 
 ### 成本公式
 
@@ -71,7 +71,7 @@ OmniRoute 通过将 token 数量乘以模型的定价费率，为每次补全计
 
 ### 如何记录支出
 
-- 每个请求的成本是在响应后计算的，并记录“即发即弃”，因此不会给客户端增加延迟。共享配额消耗通过[`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts)安排在下一个事件循环标记上。
+- 每个请求的成本是在请求完成时计算的。共享配额消耗通过[`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts)安排在下一个事件循环标记上。
 - API 密钥支出由[`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts)批量缓冲和刷新（默认 60 秒刷新间隔，1,000 个条目缓冲区）。可通过以下方式调节：
 
   | 环境变量                            | 默认    | 目的                       |
@@ -79,7 +79,29 @@ OmniRoute 通过将 token 数量乘以模型的定价费率，为每次补全计
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | 刷新间隔（以毫秒为单位）。 |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | 刷新前的最大缓冲条目。     |
 
-仪表板的成本数字是**不是**从存储的每行美元金额—中读取，每次分析端点运行时，它们都会根据令牌计数和当前定价表动态重新计算。这意味着纠正错误的价格（并重新同步）可追溯更新历史成本估算。
+成本更喜欢提供者报告的确切费用（`provider_cost_usd`），然后是目录定价的请求快照（`calculated_cost_usd`），然后是当前目录中的令牌重新定价。存储的成本不会通过其代币计数再次收取。当目录价格发生变化时，旧的仅令牌行仍然会发生变化。
+
+### OCR和嵌入
+
+- 成功的`/v1/ocr`请求使用上游`usage_info.pages_processed`，而不是请求的页面范围或返回的页面对象的数量。估计是页数× `ocr_cost_per_page` （绝对USD/page，**不是**USD/million）。
+- 带有文档或边界框注释的请求需要单独的`ocr_cost_per_annotated_page`关税。如果没有它，成本仍然未知；普通的OCR关税并没有悄然被取代。
+- LiteLLM同步 将其上游`annotation_cost_per_page`字段映射到`ocr_cost_per_annotated_page`，保留绝对USD/page值和仅注释条目，包括显式零。提供的规范字段优先；无效的别名值将被忽略。用户定价覆盖保留其正常优先级。请参阅[LiteLLM的OCR定价要点](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking)。
+- OCR用法存储页数、单价、计算的USD成本、 API密钥和选定的连接。页面永远不会表示为令牌。呼叫日志包含计费元数据，而不是文档URLs、 PDF字节或提取的文本。
+- 成功的`/v1/embeddings`请求会记录每个物理批次的一个使用行，包括在同一毫秒内完成的单独批次。提供者报告的费用优先于代币估算；组合包装不增加费用。
+- 使用历史记录、成本分析、 provider/account窗口、API 密钥支出限制、请求成本分类账和每日使用情况汇总包含这些费用。无日志键保留数字记录而不保留源文本。
+- 缺少使用量或资费的是**未知**，不是免费的：省略响应成本标头，现有的无价使用策略适用于有限的API密钥。明确配置的零费率仍然有效的零成本使用。
+
+这是仅向前会计。从未写入使用历史记录的旧OCR/embedding调用无法从此迁移中重建。目录估算是USD估算，而不是发票，并且不包括货币兑换、税收或折扣。
+
+### 语音和图像
+
+- 成功的`/v1/audio/transcriptions`、 `/v1/audio/speech`和图像生成尝试共享数值计算。直接和组合呼叫携带呼叫者的API密钥和所选连接；组合包装器永远不会添加第二个借方。
+- 提供者报告的USD胜过目录估计，包括明确的零收费。 OpenRouter的JSON `usage.cost`标准化为`cost_usd`。否则，测量的令牌使用令牌价格，转录秒数使用每秒价格，语音输入使用 Unicode 字符计数，固定价格图像使用实际返回的数字，而不是请求的`n`。
+- 二进制OpenRouter TTS没有JSON使用主体。音频完成或呼叫者取消后， OmniRoute在上查询其生成ID**相同的**配置了OpenRouter原点。 EU请求永远不会回退到全局原点。这是一个有界的、只读的查找；不会重试合成进行记帐。音频结束后可以显示计费记录：查找重试在后台运行最多约 52 秒，包括网络截止时间。
+- 在该查找过程中，音频响应具有`X-OmniRoute-Cost-Status: pending`并且没有响应成本标头。其最终费用出现在使用历史记录、分析和对账后的关键分类帐中。如果元数据不可用，则使用配置的资费快照；否则成本仍然未知。
+- 秒、字符和图像计数具有单独的计费单位字段，绝不会伪造令牌计数。会计仅保留数字用法，而不保留语音文本、文字记录或图像字节。现有的未定价图像豁免保持不变：真正缺失的图像资费不会新锁定有限密钥，并且响应会省略成本标头而不是声明呼叫免费。定价商店失败仍然保留失败关闭执行的使用证据。
+
+历史上的speech/image费用没有被发明或回填。提供者账单仍然是发票和未报告费用的电话的参考。
 
 ---
 
@@ -151,7 +173,7 @@ OmniRoute 通过将 token 数量乘以模型的定价费率，为每次补全计
 | `GET`    | `/api/pricing/models`   | 定价按型号确定。                                                                                      |
 | `POST`   | `/api/pricing/sync`     | 从外部源触发手动同步 (LiteLLM)。                                                                      |
 | `GET`    | `/api/pricing/sync`     | 当前同步状态。                                                                                        |
-| `DELETE` | `/api/pricing/sync`     | 仅清除 LiteLLM 同步定价 (`pricing_synced`)； models.dev 数据是单独的。                                |
+| `DELETE` | `/api/pricing/sync`     | 仅清除 LiteLLM 同步定价 (`pricing_synced`)； models.dev 数据是独立的。                                |
 
 ### 其他与成本相关的终点
 
@@ -164,40 +186,41 @@ OmniRoute 通过将 token 数量乘以模型的定价费率，为每次补全计
 
 ## CLI
 
-OmniRoute 的 CLI 提供成本、用量和定价命令（注册于
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)）。
+OmniRoute的CLI公开成本、使用情况和定价命令（在[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)中注册）。
 
 ### `omniroute cost`
 
-从 `/api/usage/analytics` 聚合生成的成本报告。
+从`/api/usage/analytics`汇总的成本报告。
 
 ```bash
-omniroute cost                          # 最近 30 天，按提供者分组
-omniroute cost --period 7d              # 最近 7 天
-omniroute cost --group-by model         # 按 provider | model | combo | api-key | day 分组
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-列包括：分组、请求数、输入/输出 token 数、成本（USD）以及占总成本的百分比。末尾会打印总计行
-（使用 `--quiet` 或 `--output json` 时不显示）。
+列：组、请求、令牌in/out、成本 (USD) 和总计百分比。最后打印总计行（用`--quiet`或`--output json`抑制）。
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # 各提供者的成本汇总
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# 预算
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+在登录Antigravity CLI的计算机上运行`omniroute usage agy` 。它转发来自`agy usage`的[本机配额报告](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)。 `--json`和`--output json`都返回本机JSON响应。该报告属于登录到该本地CLI帐户。对于购买的信用余额，请打开本机[`/credits`面板](https://antigravity.google/docs/cli/commands/credits/)。信用使用是可选择的。在Antigravity CLI设置中启用[`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ，以便符合条件的个人帐户可以在计划配额用完后使用积分。
 
 ### `omniroute pricing`
 
@@ -210,8 +233,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` 会读取 `GET /api/pricing/defaults`。如需改为编辑单个模型的
-> 价格，请使用 **定价** 仪表板页面或 `PATCH /api/pricing`。
+> `pricing defaults show`读取`GET /api/pricing/defaults`。要编辑单个型号的价格，请使用**定价**仪表板页面或`PATCH /api/pricing`。
 
 ---
 

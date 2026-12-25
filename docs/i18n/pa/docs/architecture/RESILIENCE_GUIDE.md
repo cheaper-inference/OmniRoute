@@ -12,381 +12,339 @@ OmniRoute ਦੇ ਤਿੰਨ ਵੱਖ-ਵੱਖ ਪਰ ਸੰਬੰਧਿਤ �
 
 > **ਲਚਕੀਲੇਪਨ ਟੌਗਲ ਲਈ Env-ਬਨਾਮ-ਡੈਸ਼ਬੋਰਡ ਤਰਜੀਹ।** — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — ਸਿਰਫ਼ _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`) ਦੀ ਸਪਲਾਈ ਕਰਦਾ ਹੈ। ਇੱਕ ਬੁਲੀਅਨ `resilienceSettings` (ਡੈਸ਼ਬੋਰਡ →** ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲਾਪਨ** / `PATCH /api/resilience`, `key_value` ਵਿੱਚ ਸਟੋਰ ਕੀਤਾ ਗਿਆ ) env ਮੁੱਲ ਉੱਤੇ ਜਿੱਤ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ: ਸਧਾਰਣਕਰਨ (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) ਸਟੋਰ ਕੀਤੇ ਬੂਲੀਅਨ ਨੂੰ ਰੱਖਦਾ ਹੈ ਜਦੋਂ ਵੀ ਕੋਈ ਮੌਜੂਦ ਹੁੰਦਾ ਹੈ। ਅਜਿਹੀ env var ਨੂੰ ਇੱਕ ਤੈਨਾਤੀ 'ਤੇ `true` ਤੇ ਸੈੱਟ ਕਰਨਾ ਜਿੱਥੇ ਡੈਸ਼ਬੋਰਡ ਨੇ ਪਹਿਲਾਂ ਹੀ `false` ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਹੋਇਆ ਹੈ ਇਸਲਈ — ਟੌਗਲ ਨੂੰ ਫਲਿਪ ਕਰਨ ਵਿੱਚ ਕੁਝ ਵੀ ਨਹੀਂ ਬਦਲਦਾ।** ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲਾਪਨ** (ਜਾਂ ਸਟੋਰ ਕੀਤੇ ਖੇਤਰ ਨੂੰ ਸਾਫ਼ ਕਰੋ) ਇਸਦੀ ਬਜਾਏ।
 
-## 1. ਪ੍ਰੋਵਾਈਡਰ ਸਰਕਿਟ ਬ੍ਰੇਕਰ
+## 1. ਪ੍ਰਦਾਤਾ ਸਰਕਟ ਬ੍ਰੇਕਰ
 
-**ਦਾਇਰਾ:** ਪੂਰਾ ਪ੍ਰੋਵਾਈਡਰ (ਜਿਵੇਂ ਕਿ `glm`, `openai`, `anthropic`)।
+**ਸਕੋਪ:** ਪੂਰਾ ਪ੍ਰਦਾਤਾ (ਉਦਾਹਰਨ ਲਈ, `glm`, `openai`, `anthropic`)।
 
-**ਉਦੇਸ਼:** ਅਜਿਹੇ ਪ੍ਰੋਵਾਈਡਰ ਵੱਲ ਟ੍ਰੈਫਿਕ ਭੇਜਣਾ ਬੰਦ ਕਰਨਾ ਜੋ ਅੱਪਸਟ੍ਰੀਮ/ਸੇਵਾ ਪੱਧਰ 'ਤੇ ਵਾਰ-ਵਾਰ ਅਸਫਲ ਹੋ ਰਿਹਾ ਹੈ।
+**ਉਦੇਸ਼:** ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਟ੍ਰੈਫਿਕ ਭੇਜਣਾ ਬੰਦ ਕਰੋ ਜੋ ਵਾਰ-ਵਾਰ upstream/service ਪੱਧਰ 'ਤੇ ਅਸਫਲ ਹੋ ਰਿਹਾ ਹੈ।
 
-**ਲਾਗੂਕਰਨ:**
+**ਲਾਗੂ ਕਰਨਾ:**
 
-- ਮੂਲ ਕਲਾਸ: `src/shared/utils/circuitBreaker.ts`
+- ਕੋਰ ਕਲਾਸ: `src/shared/utils/circuitBreaker.ts`
 - ਵਾਇਰਿੰਗ: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
 - ਸਥਿਤੀ API: `GET /api/monitoring/health`
-- ਰੀਸੈੱਟ API: `POST /api/resilience/reset`
+- API ਰੀਸੈਟ ਕਰੋ: `POST /api/resilience/reset`
 - ਰੈਪਰ: `open-sse/services/accountFallback.ts`
-- DB ਟੇਬਲ: `domain_circuit_breakers`
+- DB ਸਾਰਣੀ: `domain_circuit_breakers`
 
-**ਸਥਿਤੀਆਂ:**
+**ਰਾਜ:**
 
-- `CLOSED` — ਸਾਧਾਰਨ ਟ੍ਰੈਫਿਕ ਦੀ ਇਜਾਜ਼ਤ ਹੈ
-- `DEGRADED` — ਟ੍ਰੈਫਿਕ ਦੀ ਅਜੇ ਵੀ ਇਜਾਜ਼ਤ ਹੈ, ਪਰ ਪ੍ਰੋਵਾਈਡਰ ਦੀਆਂ ਵਧੀਆਂ ਹੋਈਆਂ ਅਸਫਲਤਾਵਾਂ ਟ੍ਰੈਕ ਕੀਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ; ਕਾਫ਼ੀ ਸਫਲਤਾਵਾਂ ਹੋਣ 'ਤੇ, ਕਿਸੇ ਵੈਧ ਕਨੈਕਸ਼ਨ ਟੈਸਟ 'ਤੇ, ਜਾਂ ਆਖਰੀ ਅਸਫਲਤਾ ਕਿਸਮ ਲਈ ਸਭ ਤੋਂ ਲੰਬੀ `OPEN` ਹੋਲਡ ਮਿਆਦ (ਇਸਦਾ `cooldownByKind` ਮੁੱਲ, ਨਹੀਂ ਤਾਂ `resetTimeout`, × `maxBackoffMultiplier`, ਘੱਟੋ-ਘੱਟ ਇੱਕ ਕੂਲਡਾਊਨ) ਬਿਨਾਂ ਕਿਸੇ ਨਵੀਂ ਅਸਫਲਤਾ ਦੇ ਪੂਰੀ ਹੋਣ ਤੋਂ ਬਾਅਦ `CLOSED` 'ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ
-- `OPEN` — ਪ੍ਰੋਵਾਈਡਰ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਬਲੌਕ ਹੈ; ਕੰਬੋ ਰਾਊਟਿੰਗ ਇਸਨੂੰ ਛੱਡ ਦਿੰਦੀ ਹੈ
-- `HALF_OPEN` — ਰੀਸੈੱਟ ਟਾਈਮਆਉਟ ਪੂਰਾ ਹੋ ਗਿਆ; ਜਾਂਚ ਬੇਨਤੀ ਦੀ ਇਜਾਜ਼ਤ ਹੈ
+- `CLOSED` — ਆਮ ਆਵਾਜਾਈ ਦੀ ਇਜਾਜ਼ਤ ਹੈ
+- `DEGRADED` — ਆਵਾਜਾਈ ਦੀ ਅਜੇ ਵੀ ਇਜਾਜ਼ਤ ਹੈ, ਪਰ ਉੱਚਿਤ ਪ੍ਰਦਾਤਾ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਟਰੈਕ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ; ਕਾਫ਼ੀ ਸਫਲਤਾਵਾਂ 'ਤੇ, ਇੱਕ ਵੈਧ ਕਨੈਕਸ਼ਨ ਟੈਸਟ 'ਤੇ, ਜਾਂ ਪਿਛਲੀ ਅਸਫਲਤਾ ਕਿਸਮ (ਇਸਦਾ `cooldownByKind` ਮੁੱਲ, ਹੋਰ `resetTimeout`, × `maxBackoffMultiplier`, ਘੱਟੋ-ਘੱਟ ਇੱਕ ਕੂਲਡਡਾਉਨ) ਲਈ ਇੱਕ ਨਵੀਂ ਅਸਫਲਤਾ ਦੇ ਸਭ ਤੋਂ ਲੰਬੇ `OPEN` ਹੋਲਡ ਤੋਂ ਬਾਅਦ `CLOSED` 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ।
+- `OPEN` — ਪ੍ਰਦਾਤਾ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਬਲੌਕ ਕੀਤਾ ਗਿਆ ਹੈ; ਕੰਬੋ ਰੂਟਿੰਗ ਇਸ ਨੂੰ ਛੱਡ ਦਿੰਦੀ ਹੈ
+- `HALF_OPEN` — ਰੀਸੈਟ ਸਮਾਂ ਸਮਾਪਤ; ਪੜਤਾਲ ਦੀ ਬੇਨਤੀ ਦੀ ਇਜਾਜ਼ਤ ਹੈ
 
-**ਸੰਰਚਨਾਯੋਗ ਡਿਫੌਲਟ (`open-sse/config/constants.ts`, ਡੈਸ਼ਬੋਰਡ → ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲਾਪਣ ਵਿੱਚ ਉਪਲਬਧ):**
+**ਕੌਂਫਿਗਰੇਬਲ ਡਿਫਾਲਟ (`open-sse/config/constants.ts`, ਡੈਸ਼ਬੋਰਡ → ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲੇਪਨ ਵਿੱਚ ਪ੍ਰਗਟ ਕੀਤਾ ਗਿਆ):**
 
-| ਕਲਾਸ    | Degraded ਹੋਣ 'ਤੇ | Open ਹੋਣ 'ਤੇ | ਰੀਸੈੱਟ ਟਾਈਮਆਉਟ |
-| ------- | ---------------- | ------------ | -------------- |
-| OAuth   | 5 ਅਸਫਲਤਾਵਾਂ      | 8 ਅਸਫਲਤਾਵਾਂ  | 60s            |
-| API-key | 7 ਅਸਫਲਤਾਵਾਂ      | 12 ਅਸਫਲਤਾਵਾਂ | 30s            |
-| Local   | ਪ੍ਰਾਪਤ           | 2 ਅਸਫਲਤਾਵਾਂ  | 15s            |
+| ਕਲਾਸ      | 'ਤੇ ਡੀਗਰੇਡ ਕੀਤਾ ਗਿਆ | 'ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ | ਸਮਾਂ ਸਮਾਪਤੀ ਨੂੰ ਰੀਸੈਟ ਕਰੋ |
+| --------- | ------------------- | --------------- | ------------------------- |
+| OAuth     | 5 ਅਸਫਲਤਾਵਾਂ         | 8 ਅਸਫਲਤਾਵਾਂ     | 60 ਦੇ ਦਹਾਕੇ               |
+| API-ਕੁੰਜੀ | 7 ਅਸਫਲਤਾਵਾਂ         | 12 ਅਸਫਲਤਾਵਾਂ    | 30s                       |
 
-`degradationThreshold` ਇਹ ਨਿਯੰਤਰਿਤ ਕਰਦਾ ਹੈ ਕਿ ਪ੍ਰੋਵਾਈਡਰ ਕਦੋਂ `DEGRADED` ਵਿੱਚ ਦਾਖਲ ਹੁੰਦਾ ਹੈ; `failureThreshold` ਇਹ ਨਿਯੰਤਰਿਤ ਕਰਦਾ ਹੈ ਕਿ ਇਹ ਕਦੋਂ ਖੁੱਲ੍ਹਦਾ ਹੈ ਅਤੇ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ। Local ਪ੍ਰੋਵਾਈਡਰ ਪ੍ਰੋਫਾਈਲ ਅਜੇ ਲਚਕੀਲਾਪਣ ਸੈਟਿੰਗਾਂ ਪੰਨੇ 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹਨ।
+`degradationThreshold` ਕੰਟਰੋਲ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕੋਈ ਪ੍ਰਦਾਤਾ `DEGRADED` ਵਿੱਚ ਦਾਖਲ ਹੁੰਦਾ ਹੈ; `failureThreshold` ਕੰਟਰੋਲ ਕਰਦਾ ਹੈ ਜਦੋਂ ਇਹ ਖੁੱਲ੍ਹਦਾ ਹੈ ਅਤੇ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ। `PROVIDER_PROFILES.local` (2 ਅਸਫਲਤਾਵਾਂ / 15s) ਨੂੰ `open-sse/config/constants.ts` ਵਿੱਚ ਪਰਿਭਾਸ਼ਿਤ ਕੀਤਾ ਗਿਆ ਹੈ ਪਰ** ਅਜੇ ਤਾਰ ਨਹੀਂ ਹੈ** : `getProviderCategory()` ਸਿਰਫ਼ `oauth` ਜਾਂ `apikey` ਵਾਪਸ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਸਥਾਨਕ ਪ੍ਰਦਾਤਾ OAuth ਜਾਂ API-ਕੁੰਜੀ ਪ੍ਰੋਫਾਈਲ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ।
 
-**ਟ੍ਰਿੱਪ ਕੋਡ:** ਸਿਰਫ਼ ਪ੍ਰੋਵਾਈਡਰ-ਪੱਧਰੀ ਸਥਿਤੀਆਂ `[408, 500, 502, 503, 504]`। ਖਾਤਾ-ਪੱਧਰੀ ਗਲਤੀਆਂ ਲਈ ਟ੍ਰਿੱਪ ਨਾ ਕਰੋ (ਜ਼ਿਆਦਾਤਰ 401/403/429 — ਉਹ ਕੂਲਡਾਊਨ ਜਾਂ ਲੌਕਆਉਟ ਨਾਲ ਸੰਬੰਧਿਤ ਹਨ)।
+**ਟ੍ਰਿਪ ਕੋਡ:** ਸਿਰਫ਼ ਪ੍ਰਦਾਤਾ-ਪੱਧਰ ਦੀਆਂ ਸਥਿਤੀਆਂ `[408, 500, 502, 503, 504]`। ਖਾਤਾ-ਪੱਧਰ ਦੀਆਂ ਗਲਤੀਆਂ ਲਈ NOT ਟ੍ਰਿਪ ਕਰੋ (ਜ਼ਿਆਦਾਤਰ 401/403/429 — ਜੋ ਕੂਲਡਾਊਨ ਜਾਂ ਤਾਲਾਬੰਦੀ ਨਾਲ ਸਬੰਧਤ ਹਨ)।
 
-**ਲੇਜ਼ੀ ਰਿਕਵਰੀ:** ਜਦੋਂ `OPEN` ਦੀ ਮਿਆਦ ਪੂਰੀ ਹੁੰਦੀ ਹੈ, ਤਾਂ `getStatus()`, `canExecute()`, `getRetryAfterMs()` ਸਥਿਤੀ ਨੂੰ `HALF_OPEN` ਵਿੱਚ ਤਾਜ਼ਾ ਕਰ ਦਿੰਦੇ ਹਨ। ਇਹੀ ਰੀਡ (ਅਤੇ ਅਗਲੀ ਅਸਫਲਤਾ) ਇੱਕ ਪੁਰਾਣੇ `DEGRADED` ਨੂੰ ਵਾਪਸ `CLOSED` ਵੱਲ ਘਟਾ ਦਿੰਦੇ ਹਨ। ਕਿਸੇ ਬੈਕਗ੍ਰਾਊਂਡ ਟਾਈਮਰ ਦੀ ਲੋੜ ਨਹੀਂ।
+**ਆਲਸੀ ਰਿਕਵਰੀ:** ਜਦੋਂ `OPEN` ਮਿਆਦ ਪੁੱਗ ਜਾਂਦੀ ਹੈ, `getStatus()`, `canExecute()`, `getRetryAfterMs()` ਨੂੰ `HALF_OPEN` ਵਿੱਚ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ। ਇਹੀ ਰੀਡਜ਼ (ਅਤੇ ਅਗਲੀ ਅਸਫਲਤਾ) ਇੱਕ ਫਾਲਤੂ `DEGRADED` `CLOSED` ਵਿੱਚ ਵਾਪਸ ਲੈ ਜਾਂਦੀ ਹੈ। ਕੋਈ ਪਿਛੋਕੜ ਟਾਈਮਰ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।
 
 ---
 
-### ਔਪਟ-ਇਨ ਗਲੋਬਲ ਪ੍ਰੋਵਾਈਡਰ ਕੂਲਡਾਊਨ (ਵਿੰਡੋ ਗੇਟ)
+### ਔਪਟ-ਇਨ ਗਲੋਬਲ ਪ੍ਰੋਵਾਈਡਰ ਕੂਲਡਾਉਨ (ਵਿੰਡੋ ਗੇਟ)
 
-ਇੱਕ ਚੌਥੀ, **ਔਪਟ-ਇਨ** ਲੇਅਰ (`PROVIDER_COOLDOWN_ENABLED`, ਡਿਫੌਲਟ **ਬੰਦ**) `open-sse/services/providerCooldownTracker.ts` ਵਿੱਚ ਅਸਫਲ ਹੋ ਰਹੇ ਪ੍ਰੋਵਾਈਡਰਾਂ ਦੀ ਕ੍ਰਾਸ-ਰਿਕੁਐਸਟ ਯਾਦ ਰੱਖਦੀ ਹੈ, ਜਿਸਨੂੰ ਕੰਬੋ ਟਾਰਗੇਟ ਰੈਜ਼ੋਲੂਸ਼ਨ ਵਰਤਦਾ ਹੈ ਤਾਂ ਜੋ ਲਗਾਤਾਰ ਕੰਬੋ ਬੇਨਤੀਆਂ ਹਾਲ ਹੀ ਵਿੱਚ ਅਸਫਲ ਹੋਏ ਪ੍ਰੋਵਾਈਡਰ ਨੂੰ ਮੁੜ-ਵਰਤਣਾ ਬੰਦ ਕਰ ਦੈਣ। ਪ੍ਰੋਵਾਈਡਰ-ਪੱਧਰੀ ਐਂਟਰੀਆਂ `PROVIDER_PROFILES` ਵਿੰਡੋ ਗੇਟ ਦੀ ਪਾਲਣਾ ਕਰਦੀਆਂ ਹਨ:
+ਚੌਥਾ,** ਚੋਣ ਕਰੋ** ਪਰਤ (`PROVIDER_COOLDOWN_ENABLED`, ਡਿਫਾਲਟ** ਬੰਦ** ) `open-sse/services/providerCooldownTracker.ts` ਵਿੱਚ ਅਸਫਲ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀ ਇੱਕ ਕਰਾਸ-ਬੇਨਤੀ ਮੈਮੋਰੀ ਰੱਖਦਾ ਹੈ, ਕੰਬੋ ਟਾਰਗੇਟ ਰੈਜ਼ੋਲਿਊਸ਼ਨ ਦੁਆਰਾ ਸਲਾਹ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਇਸਲਈ ਲਗਾਤਾਰ ਕੰਬੋ ਬੇਨਤੀਆਂ ਇੱਕ ਪ੍ਰਦਾਤਾ ਨੂੰ ਮੁੜ-ਚਾਲਣ ਤੋਂ ਰੋਕਦਾ ਹੈ ਜੋ ਹੁਣੇ ਅਸਫਲ ਹੋ ਗਿਆ ਹੈ। ਪ੍ਰਦਾਤਾ-ਪੱਧਰ ਦੀਆਂ ਐਂਟਰੀਆਂ `PROVIDER_PROFILES` ਵਿੰਡੋ ਗੇਟ ਦਾ ਸਨਮਾਨ ਕਰਦੀਆਂ ਹਨ:
 
-| ਪ੍ਰੋਫਾਈਲ | ਇਸ ਤੋਂ ਬਾਅਦ ਟ੍ਰਿੱਪ (`providerFailureThreshold`) | ਵਿੰਡੋ ਅੰਦਰ (`providerFailureWindowMs`) | ਇਸ ਲਈ ਕੂਲਡਾਊਨ (`providerCooldownMs`) |
-| -------- | ----------------------------------------------: | -------------------------------------: | -----------------------------------: |
-| OAuth    |                                            `10` |                                `15min` |                               `5min` |
-| API key  |                                            `15` |                                `30min` |                              `10min` |
+| ਪ੍ਰੋਫਾਈਲ  | (`providerFailureThreshold`) ਤੋਂ ਬਾਅਦ ਦੀਆਂ ਯਾਤਰਾਵਾਂ | ਅੰਦਰ (`providerFailureWindowMs`) | (`providerCooldownMs`) ਲਈ ਠੰਢਾ |
+| --------- | --------------------------------------------------: | -------------------------------: | -----------------------------: |
+| OAuth     |                                                `10` |                          `15min` |                         `5min` |
+| API ਕੁੰਜੀ |                                                `15` |                          `30min` |                        `10min` |
 
-ਸੀਮਾ ਤੋਂ ਹੇਠ ਪ੍ਰੋਵਾਈਡਰ ਨੂੰ ਕੂਲਿੰਗ ਹਾਲਤ ਵਿੱਚ **ਨਹੀਂ** ਮੰਨਿਆ ਜਾਂਦਾ; ਇੱਕ ਸਫਲਤਾ ਵਿੰਡੋ ਨੂੰ ਸਾਫ਼ ਕਰ ਦਿੰਦੀ ਹੈ। ਇਸਦੇ ਬਜਾਏ ਕਨੈਕਸ਼ਨ-ਪੱਧਰੀ ਐਂਟਰੀਆਂ (`provider:connectionId`) ਘਾਤਾਂਕੀ `minRetryCooldownMs → maxRetryCooldownMs` ਬੈਕਆਫ਼ ਰੱਖਦੀਆਂ ਹਨ। ਓਵਰਰਾਈਡ:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`।
-ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/unit/provider-cooldown-window-gate.test.ts`।
+ਥ੍ਰੈਸ਼ਹੋਲਡ ਦੇ ਹੇਠਾਂ ਪ੍ਰਦਾਤਾ ਹੈ** ਨਹੀਂ** ਕੂਲਿੰਗ ਮੰਨਿਆ; ਇੱਕ ਸਫਲਤਾ ਵਿੰਡੋ ਨੂੰ ਸਾਫ਼ ਕਰਦੀ ਹੈ. ਕਨੈਕਸ਼ਨ-ਪੱਧਰ ਦੀਆਂ ਐਂਟਰੀਆਂ (`provider:connectionId`) ਇਸਦੀ ਬਜਾਏ ਘਾਤਕ `minRetryCooldownMs → maxRetryCooldownMs` ਬੈਕਆਫ ਰੱਖਦੀਆਂ ਹਨ। ਓਵਰਰਾਈਡ: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
-## 2. ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ
+## 2. ਕੁਨੈਕਸ਼ਨ Cooldown
 
-**ਦਾਇਰਾ:** ਇੱਕਲ ਪ੍ਰੋਵਾਈਡਰ ਕਨੈਕਸ਼ਨ/ਖਾਤਾ/ਕੀ।
+**ਸਕੋਪ:** ਸਿੰਗਲ ਪ੍ਰਦਾਤਾ connection/account/key.
 
-**ਉਦੇਸ਼:** ਇੱਕ ਖਰਾਬ ਕੀ ਨੂੰ ਛੱਡ ਦੇਣਾ, ਜਦਕਿ ਉਸੇ ਪ੍ਰੋਵਾਈਡਰ ਲਈ ਹੋਰ ਕਨੈਕਸ਼ਨ ਸੇਵਾ ਜਾਰੀ ਰੱਖਣ।
+**ਉਦੇਸ਼:** ਇੱਕ ਖਰਾਬ ਕੁੰਜੀ ਨੂੰ ਛੱਡੋ ਜਦੋਂ ਕਿ ਉਸੇ ਪ੍ਰਦਾਤਾ ਲਈ ਦੂਜੇ ਕਨੈਕਸ਼ਨ ਸੇਵਾ ਕਰਦੇ ਰਹਿੰਦੇ ਹਨ।
 
-**ਲਾਗੂਕਰਨ:**
+**ਲਾਗੂ ਕਰਨਾ:**
 
-- ਅਣਉਪਲਬਧ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ: `src/sse/services/auth.ts::markAccountUnavailable()`
-- ਚੋਣ: ਉਸੇ ਫ਼ਾਈਲ ਵਿੱਚ `getProviderCredentials*`
-- ਕੂਲਡਾਊਨ ਗਣਨਾ: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- ਅਣਉਪਲਬਧ ਚਿੰਨ੍ਹਿਤ ਕਰੋ: `src/sse/services/auth.ts::markAccountUnavailable()`
+- ਚੋਣ: ਉਸੇ ਫਾਈਲ ਵਿੱਚ `getProviderCredentials*`
+- ਕੂਲਡਾਊਨ ਕੈਲਕ: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - ਸੈਟਿੰਗਾਂ: `src/lib/resilience/settings.ts`
 
-**ਹਰੇਕ ਕਨੈਕਸ਼ਨ ਲਈ ਫ਼ੀਲਡ:**
+**ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ ਖੇਤਰ:**
 
-- `rateLimitedUntil` — ਕੂਲਡਾਊਨ ਸਮਾਪਤ ਹੋਣ ਤੱਕ ਦਾ ਟਾਈਮਸਟੈਂਪ
+- `rateLimitedUntil` — ਟਾਈਮਸਟੈਂਪ ਜਦੋਂ ਤੱਕ ਕੂਲਡਾਊਨ ਦੀ ਮਿਆਦ ਖਤਮ ਨਹੀਂ ਹੁੰਦੀ
 - `testStatus: "unavailable"`
 - `lastError`, `lastErrorType`, `errorCode`
-- `backoffLevel` — ਐਕਸਪੋਨੈਂਸ਼ੀਅਲ ਬੈਕਆਫ਼ ਕਾਊਂਟਰ
+- `backoffLevel` — ਐਕਸਪੋਨੈਂਸ਼ੀਅਲ ਬੈਕਆਫ ਕਾਊਂਟਰ
 
-**ਡਿਫ਼ਾਲਟ ਕੂਲਡਾਊਨ:**
+**ਪੂਰਵ-ਨਿਰਧਾਰਤ ਕੂਲਡਾਊਨ:**
 
-- OAuth ਬੇਸ: 5s
-- API-key ਬੇਸ: 3s
-- API-key 429: ਅੱਪਸਟ੍ਰੀਮ `Retry-After`/ਰੀਸੈੱਟ ਹੈਡਰ/ਪਾਰਸ ਕੀਤੇ ਜਾ ਸਕਣ ਵਾਲੇ ਰੀਸੈੱਟ ਟੈਕਸਟ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ
-- ਬੈਕਆਫ਼: `baseCooldownMs * 2 ** failureIndex`
+- OAuth ਅਧਾਰ: 5s
+- API-ਕੁੰਜੀ ਅਧਾਰ: 3s
+- API-ਕੁੰਜੀ 429: ਅੱਪਸਟਰੀਮ `Retry-After`/reset headers/parseable ਰੀਸੈਟ ਟੈਕਸਟ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ
+- ਬੈਕਆਫ: `baseCooldownMs * 2 ** failureIndex`
 
-**ਪ੍ਰੋਵਾਈਡਰ-ਪ੍ਰਤੀ ਰੀਟ੍ਰਾਈ ਡਿਲੇ।** ਪ੍ਰੋਵਾਈਡਰ ਵੇਰਵਾ ਪੰਨੇ ਵਿੱਚ **ਰੀਟ੍ਰਾਈ ਡਿਲੇ** ਸਿਲੈਕਟ ਹੁੰਦਾ ਹੈ (Auto,
-15s ਤੋਂ 1h ਤੱਕ)। ਇਹ `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds`
-(1–21600, `PATCH /api/resilience` ਰਾਹੀਂ) ਵਿੱਚ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਜਦੋਂ ਰੇਟ-ਲਿਮਿਟ ਗਲਤੀ ਵਿੱਚ ਕੋਈ ਅੱਪਸਟ੍ਰੀਮ ਰੀਟ੍ਰਾਈ
-ਸੰਕੇਤ ਨਾ ਹੋਵੇ, ਤਾਂ ਇਹ ਮੁੱਲ ਪ੍ਰੋਵਾਈਡਰ ਲਈ ਸਕੇਲ ਕੀਤੇ ਬੈਕਆਫ਼ ਦੀ ਥਾਂ ਲੈਂਦਾ ਹੈ ਅਤੇ
-`backoffLevel` ਨੂੰ 0 'ਤੇ ਰੀਸੈੱਟ ਕਰਦਾ ਹੈ (`open-sse/services/rotationConfig.ts::overrideFor`)। ਰੇਟ-ਲਿਮਿਟ ਕੀਤੀ ਗਲਤੀ ਲਈ
-ਤਰਜੀਹ, ਸਭ ਤੋਂ ਉੱਚੀ ਪਹਿਲਾਂ: ਅੱਪਸਟ੍ਰੀਮ ਰੀਟ੍ਰਾਈ ਸੰਕੇਤ, ਫਿਰ ਪ੍ਰਤੀ-ਕਨੈਕਸ਼ਨ
-`providerSpecificData.rotationOverrides.rateLimitResetSeconds`, ਫਿਰ ਪ੍ਰੋਵਾਈਡਰ-ਪ੍ਰਤੀ ਰੀਟ੍ਰਾਈ ਡਿਲੇ, ਫਿਰ
-env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, ਅਤੇ ਅੰਤ ਵਿੱਚ ਸਕੇਲ ਕੀਤਾ ਬੈਕਆਫ਼। Auto
-ਫ਼ੀਲਡ ਨੂੰ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਇਹ ਸਿਰਫ਼ ਰੇਟ-ਲਿਮਿਟ ਕਾਰਨ ਨੂੰ ਪ੍ਰਭਾਵਿਤ ਕਰਦਾ ਹੈ, ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ ਨੂੰ ਕਦੇ ਨਹੀਂ।
+**ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਵਿੱਚ ਦੇਰੀ।** ਪ੍ਰਦਾਤਾ ਵੇਰਵੇ ਵਾਲੇ ਪੰਨੇ 'ਤੇ ਏ** ਦੇਰੀ ਦੀ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ** ਚੁਣੋ (ਆਟੋ, 15s ਤੱਕ 1h)। ਇਹ `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, `PATCH /api/resilience` ਰਾਹੀਂ) ਬਚਾਉਂਦਾ ਹੈ। ਜਦੋਂ ਇੱਕ ਦਰ-ਸੀਮਾ ਗਲਤੀ ਵਿੱਚ ਕੋਈ ਅੱਪਸਟ੍ਰੀਮ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਦਾ ਸੰਕੇਤ ਨਹੀਂ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਉਹ ਮੁੱਲ ਪ੍ਰਦਾਤਾ ਲਈ ਸਕੇਲ ਕੀਤੇ ਬੈਕਆਫ ਨੂੰ ਬਦਲ ਦਿੰਦਾ ਹੈ ਅਤੇ `backoffLevel` ਨੂੰ 0 (`open-sse/services/rotationConfig.ts::overrideFor`) ਤੇ ਰੀਸੈਟ ਕਰਦਾ ਹੈ। ਦਰ-ਸੀਮਤ ਗਲਤੀ ਲਈ ਤਰਜੀਹ, ਸਭ ਤੋਂ ਪਹਿਲਾਂ: ਅੱਪਸਟ੍ਰੀਮ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਦਾ ਸੰਕੇਤ, ਫਿਰ ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, ਫਿਰ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਦੇਰੀ, ਫਿਰ env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, ਫਿਰ ਸਕੇਲ ਕੀਤਾ ਬੈਕਆਫ। ਆਟੋ ਫੀਲਡ ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ। ਇਹ ਸਿਰਫ ਦਰ-ਸੀਮਾ ਕਾਰਨ ਨੂੰ ਪ੍ਰਭਾਵਿਤ ਕਰਦਾ ਹੈ, ਕਦੇ ਵੀ ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ ਨੂੰ ਨਹੀਂ।
 
-**ਐਂਟੀ-ਥੰਡਰਿੰਗ-ਹਰਡ ਗਾਰਡ:** ਇਕੱਠੀਆਂ ਹੋਣ ਵਾਲੀਆਂ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਕੂਲਡਾਊਨ ਨੂੰ ਲੋੜ ਤੋਂ ਵੱਧ ਵਧਾਉਣ ਜਾਂ
-`backoffLevel` ਨੂੰ ਦੋ ਵਾਰ ਵਧਾਉਣ ਤੋਂ ਰੋਕਦਾ ਹੈ।
+**ਪ੍ਰਤੀ ਪ੍ਰਦਾਤਾ ਲਈ ਅੰਦਰੂਨੀ `Retry-After` ਸੀਲਿੰਗ।** ਇੱਕ ਵਿਕਲਪਿਕ `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (ਪੂਰਨ ਅੰਕ, 1–2592000, `PATCH /api/resilience`, ਡਿਫੌਲਟ ਰੂਪ ਵਿੱਚ ਖਾਲੀ) ਇੱਕ NEW ਅੰਦਰੂਨੀ ਉਡੀਕ ਨੂੰ ਬੰਨ੍ਹਦਾ ਹੈ ਜੋ ਅੱਪਸਟ੍ਰੀਮ `Retry-After` ਸਿਰਲੇਖ ਤੋਂ ਆਉਂਦਾ ਹੈ: `checkFallbackError()` ਵਿੱਚ connection/model ਕੂਲਡਾਉਨ, ਸਟ੍ਰੀਮਿੰਗ ਅਤੇ ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਗਲਤੀ ਮਾਰਗਾਂ ਦੁਆਰਾ ਪੜ੍ਹਿਆ ਗਿਆ ਅੰਦਰੂਨੀ ਉਡੀਕ `internalRetryAfterMs`, the Codex -the-septation ਠੰਡਾ ਇਹ `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`) ਦੇ ਰੂਪ ਵਿੱਚ ਪ੍ਰਭਾਵਸ਼ਾਲੀ ਪ੍ਰੋਫਾਈਲ ਵਿੱਚ ਹੱਲ ਕਰਦਾ ਹੈ। ਨਿਯਮ:
 
-**ਕਨਕਰੰਸੀ-ਲਿਮਿਟ 429 ਬੈਕਆਫ਼ ਲੈਡਰ 'ਤੇ ਨਹੀਂ ਚੜ੍ਹਦੇ।** ਇੱਕ `429` ਜਿਸਦਾ ਬਾਡੀ ਕਨਕਰੰਸੀ ਲਿਮਿਟ
-("too many concurrent requests", "concurrency limit", "parallel request
-limit", GLM `并发数过高`) ਦਰਸਾਉਂਦਾ ਹੈ, ਦਾ ਅਰਥ ਹੈ ਕਿ ਖਾਤਾ ਸਿਹਤਮੰਦ ਪਰ ਵਿਅਸਤ ਹੈ।
-`checkFallbackError()` ਕਾਰਨ `concurrency_limited` ਵਾਪਸ ਕਰਦਾ ਹੈ: ਤੁਰੰਤ ਅਗਲੇ
-ਕਨੈਕਸ਼ਨ 'ਤੇ ਫੇਲਓਵਰ ਕਰੋ, ਇਸ ਕਨੈਕਸ਼ਨ ਨੂੰ ਇੱਕ ਨਿਸ਼ਚਿਤ `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) ਜਾਂ
-ਅੱਪਸਟ੍ਰੀਮ ਰੀਟ੍ਰਾਈ ਸੰਕੇਤ ਲਈ ਕੂਲ ਕਰੋ, `backoffLevel` ਨੂੰ ਬਦਲੇ ਬਿਨਾਂ ਰੱਖੋ, ਅਤੇ
-`skipProviderBreaker` ਸੈੱਟ ਕਰੋ। ਸਪਸ਼ਟ ਕੋਟਾ ਬਾਡੀ ਨੂੰ ਹਮੇਸ਼ਾ ਤਰਜੀਹ ਮਿਲਦੀ ਹੈ, ਇਸ ਲਈ ਜੋ ਬਾਡੀ ਕੋਟਾ ਪੈਟਰਨ ਨਾਲ ਵੀ
-ਮੇਲ ਖਾਂਦੀ ਹੋਵੇ, ਉਹ ਕੋਟਾ ਨਿਰਣਾ ਹੀ ਰਹਿੰਦੀ ਹੈ। ਪਛਾਣ: `src/shared/utils/classify429.ts` ਵਿੱਚ
-`looksLikeConcurrencyLimit()`; ਨਿਰਣਾ: `open-sse/services/accountFallback/concurrencyLimit429.ts`। `classify429()` (ਬ੍ਰੇਕਰ ਦਾ
-`FailureKind`) ਅਪਰਿਵਰਤਿਤ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਇਨ੍ਹਾਂ ਬਾਡੀਆਂ ਲਈ ਅਜੇ ਵੀ `rate_limit` ਪੜ੍ਹਦਾ ਹੈ।
+- ਸੈਟਿੰਗ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਤੋਂ ਬਾਅਦ ਬਣਾਈਆਂ ਗਈਆਂ ਉਡੀਕਾਂ ਨੂੰ ਹੀ ਸੀਪ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਪਹਿਲਾਂ ਹੀ ਸਟੋਰ ਕੀਤੇ ਕੂਲਡਾਊਨ ਆਪਣੇ ਅਸਲ ਸਮੇਂ 'ਤੇ ਖਤਮ ਹੋ ਜਾਂਦੇ ਹਨ।
+- ਸੀਲਿੰਗ ਸੈੱਟ ਦੇ ਨਾਲ, `Retry-After` ਸਖਤੀ ਨਾਲ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ: ਸਕਾਰਾਤਮਕ ਪੂਰੇ ਸਕਿੰਟ ਜਾਂ ਭਵਿੱਖ ਦੀ HTTP ਮਿਤੀ। `60junk`, `-1`, `0`, `1.5` ਅਤੇ ਮਿਆਦ ਪੁੱਗਣ ਵਾਲੀਆਂ ਤਾਰੀਖਾਂ ਨੂੰ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਵੈਧ `X-RateLimit-Reset` ਫਿਰ ਵੀ ਇਸਦੀ ਅਸਲ ਮਿਆਦ ਦੇ ਨਾਲ ਲਾਗੂ ਹੁੰਦਾ ਹੈ (ਇਸ ਨੂੰ ਕਦੇ ਵੀ ਸੀਪ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ)।
+- ਸਪੱਸ਼ਟ ਨਿਯਮ ਕੂਲਡਾਊਨ, ਰੋਜ਼ਾਨਾ (TPD), ਹਫ਼ਤਾਵਾਰੀ ਅਤੇ ਸੈਸ਼ਨ ਕੋਟਾ ਪਾਥ, ਬਾਡੀ/`RetryInfo` ਸੰਕੇਤ ਅਤੇ ਸਿੰਥੈਟਿਕ ਗੇਟਵੇ ਰੀਸਟੇਟਮੈਂਟ ਆਪਣੀ ਖੁਦ ਦੀ ਸਮਾਂ ਸੀਮਾ ਰੱਖਦੇ ਹਨ।
+- ਕਲਾਇੰਟਾਂ ਨੂੰ ਵਾਪਸ ਭੇਜੇ ਗਏ `Retry-After` ਨੂੰ ਇਸ ਸੈਟਿੰਗ ਦੁਆਰਾ, ਸਟ੍ਰੀਮਿੰਗ ਅਤੇ ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਗਲਤੀਆਂ ਵਿੱਚ, ਇੱਕ ਮੁੱਲ ਦੇ ਨਾਲ ਜਾਂ ਬਿਨਾਂ, ਇਸ ਸੈਟਿੰਗ ਦੁਆਰਾ ਸੀਮਿਤ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ: ਇਹ ਉਸੇ ਤਰ੍ਹਾਂ ਹੀ ਰਹਿੰਦਾ ਹੈ ਜਿਵੇਂ ਕਿ ਇਸਨੂੰ ਭੇਜਿਆ ਗਿਆ ਹੈ, ਸਿਰਫ `CLIENT_RETRY_AFTER_MAX_SECONDS` ਦੇ ਅਧੀਨ ਹੈ।
+- ਇੱਕ ਪ੍ਰਦਾਤਾ ਬਿਨਾਂ ਮੁੱਲ ਦੇ ਪਿਛਲੇ ਵਿਵਹਾਰ ਨੂੰ ਠੀਕ ਰੱਖਦਾ ਹੈ। ਕੋਈ ਵਿਸ਼ੇਸ਼ਤਾ ਫਲੈਗ ਨਹੀਂ ਹੈ।
 
-**ਸਟ੍ਰੀਮ ਕੰਟੈਂਟ ਸਟਾਲ ਖਾਤੇ ਨੂੰ ਕੂਲ ਨਹੀਂ ਕਰਦੇ।** ਜਦੋਂ ਕੰਟੈਂਟ-ਸਟਾਲ ਵਾਚਡੌਗ
-(`open-sse/utils/streamHandler.ts`) ਉਸ ਸਟ੍ਰੀਮ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ ਜਿਸ ਨੇ ਸਮੇਂ ਅੰਦਰ ਕੋਈ ਮਾਡਲ ਆਉਟਪੁੱਟ ਨਹੀਂ ਭੇਜੀ,
-ਤਾਂ `markAccountUnavailable()` ਕਨੈਕਸ਼ਨ 'ਤੇ ਗਲਤੀ ਦਰਜ ਕਰਦਾ ਹੈ ਪਰ ਕੋਈ ਕੂਲਡਾਊਨ ਸੈੱਟ ਨਹੀਂ ਕਰਦਾ: ਸਟਾਲ ਉਸ
-ਬੇਨਤੀ ਨਾਲ ਸੰਬੰਧਿਤ ਹੁੰਦਾ ਹੈ, ਆਮ ਤੌਰ 'ਤੇ ਇੱਕ ਲੰਬੇ reasoning turn ਨਾਲ ਜਿਸਦਾ ਆਉਟਪੁੱਟ ਹਾਲੇ ਨਹੀਂ ਆਇਆ ਹੁੰਦਾ। ਓਪਰੇਟਰ
-`resilienceSettings.streamStallCooldown.enabled` (ਡਿਫ਼ਾਲਟ `false`) ਰਾਹੀਂ ਇਸਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰ ਸਕਦੇ ਹਨ।
+**ਗਰਜ ਵਿਰੋਧੀ ਝੁੰਡ ਗਾਰਡ:** ਸਮਕਾਲੀ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਓਵਰ-ਐਕਸਟੇਡਿੰਗ ਕੂਲਡਾਊਨ ਜਾਂ ਡਬਲ-ਇੰਕਰੀਮੈਂਟ `backoffLevel` ਤੋਂ ਰੋਕਦਾ ਹੈ।
 
-**`p2c` ਖਾਤਾ ਚੋਣ ਲਈ ਆਪਟ-ਇਨ ਲੈਟੈਂਸੀ ਸਿਗਨਲ।** ਹਰ ਭੇਜੀ ਗਈ ਕੋਸ਼ਿਸ਼ ਹਰੇਕ ਕਨੈਕਸ਼ਨ
-(ਅਤੇ ਹਰੇਕ ਕਨੈਕਸ਼ਨ + ਮਾਡਲ) ਲਈ ਇਸਦੇ ਪਹਿਲੇ ਬਾਈਟ ਤੱਕ ਦਾ ਸਮਾਂ ਅਤੇ ਨਤੀਜਾ ਇਨ-ਮੈਮੋਰੀ ਰੋਲਿੰਗ ਵਿੰਡੋ ਵਿੱਚ ਦਰਜ ਕਰਦੀ ਹੈ:
-15 ਮਿੰਟਾਂ ਦੇ ਅੰਦਰਲੇ ਆਖ਼ਰੀ 20 ਸੈਂਪਲ
-(`open-sse/services/connectionLatencyTracker.ts`, `src/sse/handlers/chatHelpers.ts` ਵਿੱਚ
-`safeLogEvents()` ਤੋਂ ਦਰਜ ਕੀਤੇ ਜਾਂਦੇ ਹਨ)। ਜਦੋਂ `resilienceSettings.p2cLatency.weight` `0`
-ਤੋਂ ਵੱਧ ਹੋਵੇ (ਰੇਂਜ 0-20, ਡਿਫ਼ਾਲਟ `0` = ਬੰਦ), ਤਾਂ `src/sse/services/auth.ts` ਵਿੱਚ
-`compareP2CConnections()` ਜੋੜੀ ਦੇ ਹਰੇਕ ਉਮੀਦਵਾਰ ਨੂੰ ਵੱਧ ਤੋਂ ਵੱਧ `weight` ਅੰਕ ਦਿੰਦਾ ਹੈ। ਇਸਦਾ ਅੱਧਾ ਹਿੱਸਾ
-ਤੇਜ਼ ਉਮੀਦਵਾਰ ਦੇ ਮੁਕਾਬਲੇ ਅਨੁਪਾਤ ਵਜੋਂ ਲੈਟੈਂਸੀ ਤੋਂ ਆਉਂਦਾ ਹੈ (ਦੁੱਗਣੀ ਹੌਲੀ ਗਤੀ 'ਤੇ ਪੂਰਾ ਅੱਧਾ ਮਿਲਦਾ ਹੈ) ਅਤੇ
-ਅੱਧਾ ਰੋਲਿੰਗ ਗਲਤੀ ਦਰ ਤੋਂ। ਇਹ ਟਰਮ ਸਿਰਫ਼ ਉਦੋਂ ਲਾਗੂ ਹੁੰਦੀ ਹੈ ਜਦੋਂ ਦੋਵੇਂ ਉਮੀਦਵਾਰਾਂ ਕੋਲ ਘੱਟੋ-ਘੱਟ 3 ਸੈਂਪਲ ਹੋਣ,
-ਇਸ ਲਈ ਨਵੇਂ ਖਾਤਿਆਂ ਨੂੰ ਦੰਡਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ, ਅਤੇ ਇਸਦੀ ਸੀਮਾ ਕੋਟਾ-ਬਲੌਕ ਕੀਤੇ ਅਤੇ ਕੋਟਾ-ਸਮਾਪਤ ਦੰਡਾਂ ਤੋਂ ਹੇਠਾਂ ਰਹਿੰਦੀ ਹੈ।
-ਇਹ ਆਪਣਾ ਕੋਈ ਸਰਕਟ ਨਹੀਂ ਜੋੜਦਾ: ਅਸਫਲ ਖਾਤਿਆਂ ਨੂੰ ਕੂਲਡਾਊਨ, ਲੌਕਆਉਟ ਅਤੇ ਬ੍ਰੇਕਰ ਪਰਤਾਂ ਰਾਹੀਂ ਹੀ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ।
-ਇਸਨੂੰ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ਨਾਲ ਸੈੱਟ ਕਰੋ।
+**ਕਨਕਰੰਸੀ-ਸੀਮਾ 429 ਬੈਕਆਫ ਪੌੜੀ 'ਤੇ ਨਹੀਂ ਚੜ੍ਹਦੇ ਹਨ।** ਇੱਕ `429` ਜਿਸਦਾ ਸਰੀਰ ਇੱਕ ਸਮਕਾਲੀ ਸੀਮਾ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ ("ਬਹੁਤ ਸਾਰੀਆਂ ਸਮਕਾਲੀ ਬੇਨਤੀਆਂ", "ਸਮਾਂਤਰ ਬੇਨਤੀ ਸੀਮਾ", "ਸਮਾਂਤਰ ਬੇਨਤੀ ਸੀਮਾ", GLM `并发数过高`) ਦਾ ਮਤਲਬ ਹੈ ਖਾਤਾ ਸਿਹਤਮੰਦ ਪਰ ਵਿਅਸਤ ਹੈ। `checkFallbackError()` ਕਾਰਨ `concurrency_limited` ਵਾਪਸ ਕਰਦਾ ਹੈ : ਹੁਣ ਅਗਲੇ ਕੁਨੈਕਸ਼ਨ 'ਤੇ ਫੇਲ ਹੋਵੋ, ਇਸ ਨੂੰ ਇੱਕ ਨਿਸ਼ਚਿਤ `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) ਜਾਂ ਅੱਪਸਟ੍ਰੀਮ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਸੰਕੇਤ ਲਈ ਠੰਡਾ ਕਰੋ, `backoffLevel` ਬਦਲਿਆ ਨਾ ਰੱਖੋ, ਅਤੇ `skipProviderBreaker` ਸੈੱਟ ਕਰੋ। ਇੱਕ ਸਪਸ਼ਟ ਕੋਟਾ ਬਾਡੀ ਅਜੇ ਵੀ ਜਿੱਤਦੀ ਹੈ, ਇਸਲਈ ਇੱਕ ਬਾਡੀ ਜੋ ਕੋਟਾ ਪੈਟਰਨ ਨਾਲ ਵੀ ਮੇਲ ਖਾਂਦੀ ਹੈ ਇੱਕ ਕੋਟਾ ਫੈਸਲਾ ਬਣਿਆ ਰਹਿੰਦਾ ਹੈ। ਖੋਜ: `src/shared/utils/classify429.ts` ਵਿੱਚ `looksLikeConcurrencyLimit()` ; ਫੈਸਲਾ: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (ਤੋੜਨ ਵਾਲੇ ਦਾ `FailureKind`) ਬਦਲਿਆ ਨਹੀਂ ਹੈ ਅਤੇ ਅਜੇ ਵੀ ਇਹਨਾਂ ਬਾਡੀਜ਼ ਲਈ `rate_limit` ਪੜ੍ਹਦਾ ਹੈ।
 
-**ਰੀਜ਼ਨਿੰਗ ਫ੍ਰੇਮ ਕੰਟੈਂਟ-ਸਟਾਲ ਬਜਟ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦੇ ਹਨ।** ਕੋਈ ਰੀਜ਼ਨਿੰਗ ਮਾਡਲ ਆਪਣਾ ਪਹਿਲਾ ਦਿਖਾਈ ਦੇਣ ਵਾਲਾ
-ਟੋਕਨ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਮਿੰਟਾਂ ਤੱਕ ਸੋਚ ਸਕਦਾ ਹੈ: Claude `thinking_delta` ਫ੍ਰੇਮ ਸਟ੍ਰੀਮ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ
-thinking ਟੈਕਸਟ ਖਾਲੀ ਹੋ ਸਕਦਾ ਹੈ, ਅਤੇ Responses API ਇੱਕ ਤੋਂ ਬਾਅਦ ਇੱਕ ਰੀਜ਼ਨਿੰਗ ਆਈਟਮ ਸਟ੍ਰੀਮ ਕਰਦਾ ਹੈ।
-`isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ਇਨ੍ਹਾਂ ਫ੍ਰੇਮਾਂ ਨੂੰ ਪਛਾਣਦਾ ਹੈ, ਅਤੇ ਵਾਚਡੌਗ
-ਹਰ ਇੱਕ 'ਤੇ ਆਪਣਾ ਬਜਟ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਟਰਨ ਨੂੰ ਰੱਦ ਕਰਨ ਦੀ ਥਾਂ। ਇਹ ਅਜੇ ਵੀ ਮਾਡਲ ਆਉਟਪੁੱਟ ਨਹੀਂ ਹਨ, ਇਸ ਲਈ
-ਸਿਰਫ਼ ਰੀਜ਼ਨਿੰਗ ਨਾਲ ਸਮਾਪਤ ਹੋਣ ਵਾਲਾ ਟਰਨ ਅਜੇ ਵੀ ਖਾਲੀ ਵਜੋਂ ਰਿਪੋਰਟ ਹੁੰਦਾ ਹੈ, ਅਤੇ ਜੋ ਟਰਨ ਰੀਜ਼ਨਿੰਗ ਰੋਕ ਕੇ ਸਿਰਫ਼
-ਹਾਰਟਬੀਟ ਭੇਜਦਾ ਹੈ, ਉਹ ਅਜੇ ਵੀ ਵਾਚਡੌਗ ਨੂੰ ਟ੍ਰਿਗਰ ਕਰਦਾ ਹੈ।
+**ਸਟ੍ਰੀਮ ਸਮੱਗਰੀ ਦੇ ਸਟਾਲ ਖਾਤੇ ਨੂੰ ਠੰਡਾ ਨਹੀਂ ਕਰਦੇ.** ਜਦੋਂ ਸਮਗਰੀ-ਸਟਾਲ ਵਾਚਡੌਗ (`open-sse/utils/streamHandler.ts`) ਇੱਕ ਸਟ੍ਰੀਮ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ ਜਿਸ ਨੇ ਸਮੇਂ ਵਿੱਚ ਕੋਈ ਮਾਡਲ ਆਉਟਪੁੱਟ ਨਹੀਂ ਭੇਜੀ, `markAccountUnavailable()` ਕਨੈਕਸ਼ਨ 'ਤੇ ਗਲਤੀ ਨੂੰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਪਰ ਕੋਈ ਕੂਲਡਾਉਨ ਸੈਟ ਨਹੀਂ ਕਰਦਾ: ਸਟਾਲ ਉਸ ਬੇਨਤੀ ਨਾਲ ਸਬੰਧਤ ਹੈ, ਜ਼ਿਆਦਾਤਰ ਅਕਸਰ ਇੱਕ ਲੰਬੀ ਤਰਕ ਵਾਲੀ ਵਾਰੀ ਬਿਨਾਂ ਕਿਸੇ ਆਉਟਪੁੱਟ ਦੇ। ਆਪਰੇਟਰ `resilienceSettings.streamStallCooldown.enabled` (ਡਿਫਾਲਟ `false`) ਨਾਲ ਵਾਪਸ ਚੋਣ ਕਰ ਸਕਦੇ ਹਨ।
 
-Kiro ਦੇ ਬਾਈਨਰੀ `reasoningContentEvent` ਫ੍ਰੇਮ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਗੈਰ-ਖਾਲੀ ਸਿਗਨੇਚਰ ਹੁੰਦਾ ਹੈ, ਇਸ ਰੀਜ਼ਨਿੰਗ ਗਤੀਵਿਧੀ ਨੂੰ
-ਐਗਜ਼ਿਕਿਊਟਰ ਰਾਹੀਂ ਇੱਕ ਖਾਲੀ `reasoning_content` ਡੈਲਟਾ ਵਜੋਂ ਸੁਰੱਖਿਅਤ ਰੱਖਦੇ ਹਨ। ਸਿਗਨੇਚਰ
-ਫਾਰਵਰਡ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ। ਮੈਟਾਡਾਟਾ, ਅਧੂਰੇ ਫ੍ਰੇਮ ਅਤੇ ਖਾਲੀ ਸਿਗਨੇਚਰ ਕੰਟੈਂਟ ਬਜਟ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰਦੇ; ਸੁਤੰਤਰ
-ਐਕਟਿਵ-ਸਟ੍ਰੀਮ ਟਾਈਮਆਉਟ ਅਤੇ ਕਲਾਇੰਟ ਰੱਦਕਰਨ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦੇ ਹਨ
-(`open-sse/executors/kiro/reasoning.ts`)।
+**`p2c` ਖਾਤਾ ਚੋਣ ਲਈ ਆਪਟ-ਇਨ ਲੇਟੈਂਸੀ ਸਿਗਨਲ।** ਹਰੇਕ ਭੇਜੀ ਗਈ ਕੋਸ਼ਿਸ਼ ਇੱਕ ਇਨ-ਮੈਮੋਰੀ ਰੋਲਿੰਗ ਵਿੰਡੋ ਵਿੱਚ ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ (ਅਤੇ ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ + ਮਾਡਲ) ਪ੍ਰਤੀ ਸਮਾਂ-ਤੋਂ-ਪਹਿਲੀ-ਬਾਈਟ ਅਤੇ ਨਤੀਜਾ ਰਿਕਾਰਡ ਕਰਦੀ ਹੈ: ਆਖਰੀ 20 ਨਮੂਨੇ 15 ਮਿੰਟ ਦੇ ਅੰਦਰ (`open-sse/services/connectionLatencyTracker.ts`, `src/sse/handlers/chatHelpers.ts` ਵਿੱਚ `safeLogEvents()` ਤੋਂ ਰਿਕਾਰਡ ਕੀਤੇ ਗਏ)। ਜਦੋਂ `resilienceSettings.p2cLatency.weight` `0` ਤੋਂ ਉੱਪਰ ਹੁੰਦਾ ਹੈ (ਰੇਂਜ 0-20, ਡਿਫਾਲਟ `0` = ਬੰਦ), `src/sse/services/auth.ts` ਵਿੱਚ `compareP2CConnections()` ਜੋੜੀ ਦੇ ਹਰੇਕ ਉਮੀਦਵਾਰ ਲਈ `weight` ਪੁਆਇੰਟ ਤੱਕ ਜੋੜਦਾ ਹੈ। ਇਸ ਵਿੱਚੋਂ ਅੱਧਾ ਲੇਟੈਂਸੀ ਤੋਂ ਤੇਜ਼ ਉਮੀਦਵਾਰ ਦੇ ਅਨੁਪਾਤ ਦੇ ਰੂਪ ਵਿੱਚ ਆਉਂਦਾ ਹੈ (ਦੁੱਗਣਾ ਜਿੰਨਾ ਹੌਲੀ ਪੂਰੇ ਅੱਧ ਨੂੰ ਲੈਂਦਾ ਹੈ) ਅਤੇ ਅੱਧਾ ਰੋਲਿੰਗ ਗਲਤੀ ਦਰ ਤੋਂ ਆਉਂਦਾ ਹੈ। ਇਹ ਮਿਆਦ ਉਦੋਂ ਹੀ ਲਾਗੂ ਹੁੰਦੀ ਹੈ ਜਦੋਂ ਦੋਵਾਂ ਉਮੀਦਵਾਰਾਂ ਦੇ ਘੱਟੋ-ਘੱਟ 3 ਨਮੂਨੇ ਹੁੰਦੇ ਹਨ, ਇਸਲਈ ਨਵੇਂ ਖਾਤਿਆਂ 'ਤੇ ਜ਼ੁਰਮਾਨਾ ਨਹੀਂ ਲਗਾਇਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇਸਦੀ ਸੀਮਾ ਕੋਟਾ-ਬਲਾਕ ਅਤੇ ਕੋਟਾ-ਖਤਮ ਜੁਰਮਾਨੇ ਤੋਂ ਹੇਠਾਂ ਰਹਿੰਦੀ ਹੈ। ਇਸ ਨਿਯਮ ਦਾ ਮਤਲਬ ਹੈ ਕਿ ਇੱਕ ਹੌਲੀ ਖਾਤਾ ਉਸ ਦੇ ਵਿਰੁੱਧ ਜਿੱਤਣਾ ਜਾਰੀ ਰੱਖਦਾ ਹੈ ਜਿਸਦੀ ਕਦੇ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ ਕੀਤੀ ਗਈ ਹੈ, ਇਸਲਈ ਅਣਜਾਣ ਵਾਲੇ ਨੂੰ ਕਦੇ ਵੀ ਆਪਣਾ ਪਹਿਲਾ ਨਮੂਨਾ ਨਹੀਂ ਮਿਲਦਾ। `p2cLatency.oneSidedFloorMs` (ਰੇਂਜ 0-600000, ਪੂਰਵ-ਨਿਰਧਾਰਤ `0` = ਬੰਦ) ਇੱਕ-ਪਾਸੜ ਤੁਲਨਾ ਵਿੱਚ ਚੋਣ ਕਰਦਾ ਹੈ: ਜਦੋਂ ਸਿਰਫ਼ ਇੱਕ ਉਮੀਦਵਾਰ ਕੋਲ 3 ਨਮੂਨੇ ਹਨ, ਤਾਂ ਇਹ ਲੇਟੈਂਸੀ ਜੁਰਮਾਨਾ ਲੈਂਦਾ ਹੈ ਜੇਕਰ ਇਸਦਾ ਔਸਤ TTFB ਮੰਜ਼ਿਲ ਤੋਂ ਉੱਪਰ ਹੈ, ਫਲੋਰ ਦੇ ਵਿਰੁੱਧ ਮਾਪਿਆ ਜਾਂਦਾ ਹੈ (ਦੋ ਵਾਰ ਫਲੋਰ ਪੂਰਾ ਅੱਧਾ ਲੈਂਦੀ ਹੈ), ਨਾਲ ਹੀ ਇਸਦੀ ਗਲਤੀ-ਅੱਧੀ ਦਰ। ਅਣਚਾਹੇ ਉਮੀਦਵਾਰ ਨੂੰ ਕਦੇ ਵੀ ਸਜ਼ਾ ਨਹੀਂ ਦਿੱਤੀ ਜਾਂਦੀ। ਇਹ ਆਪਣਾ ਕੋਈ ਸਰਕਟ ਨਹੀਂ ਜੋੜਦਾ ਹੈ: ਅਸਫਲ ਖਾਤਿਆਂ ਨੂੰ ਅਜੇ ਵੀ ਕੂਲਡਾਉਨ, ਤਾਲਾਬੰਦੀ ਅਤੇ ਤੋੜਨ ਵਾਲੀਆਂ ਪਰਤਾਂ ਦੁਆਰਾ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ। ਇੱਕ-ਪਾਸੜ ਮੰਜ਼ਿਲ ਨੂੰ ਜੋੜਨ ਲਈ ਇਸਨੂੰ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, ਜਾਂ `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ਨਾਲ ਸੈੱਟ ਕਰੋ।
 
-**ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ (ਕੂਲਡਾਊਨ ਨਹੀਂ):**
+**ਤਰਕਸ਼ੀਲ ਫਰੇਮ ਸਮੱਗਰੀ-ਸਟਾਲ ਬਜਟ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਦੇ ਹਨ।** ਤਰਕ ਦਾ ਮਾਡਲ ਆਪਣੇ ਪਹਿਲੇ ਦ੍ਰਿਸ਼ਮਾਨ ਟੋਕਨ ਤੋਂ ਪਹਿਲਾਂ ਮਿੰਟਾਂ ਲਈ ਸੋਚ ਸਕਦਾ ਹੈ: Claude ਸਟ੍ਰੀਮਜ਼ `thinking_delta` ਫਰੇਮਾਂ ਜਿਨ੍ਹਾਂ ਦਾ ਸੋਚਣ ਵਾਲਾ ਟੈਕਸਟ ਖਾਲੀ ਹੋ ਸਕਦਾ ਹੈ, ਅਤੇ ਜਵਾਬ API ਇੱਕ ਤੋਂ ਬਾਅਦ ਇੱਕ ਤਰਕ ਆਈਟਮ ਨੂੰ ਸਟ੍ਰੀਮ ਕਰਦਾ ਹੈ। `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ਇਹਨਾਂ ਫਰੇਮਾਂ ਨੂੰ ਪਛਾਣਦਾ ਹੈ, ਅਤੇ ਵਾਚਡੌਗ ਵਾਰੀ ਨੂੰ ਰੱਦ ਕਰਨ ਦੀ ਬਜਾਏ ਹਰੇਕ 'ਤੇ ਆਪਣਾ ਬਜਟ ਮੁੜ ਚਾਲੂ ਕਰਦਾ ਹੈ। ਉਹ ਅਜੇ ਵੀ ਮਾਡਲ ਆਉਟਪੁੱਟ ਨਹੀਂ ਹਨ, ਇਸਲਈ ਇੱਕ ਮੋੜ ਜੋ ਸਿਰਫ ਤਰਕ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ ਅਜੇ ਵੀ ਖਾਲੀ ਵਜੋਂ ਰਿਪੋਰਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਮੋੜ ਜੋ ਤਰਕ ਨੂੰ ਰੋਕਦਾ ਹੈ ਅਤੇ ਸਿਰਫ ਦਿਲ ਦੀ ਧੜਕਣ ਭੇਜਦਾ ਹੈ ਅਜੇ ਵੀ ਵਾਚਡੌਗ ਨੂੰ ਟ੍ਰਿਪ ਕਰਦਾ ਹੈ।
 
-- `banned` — banned-keyword / ਖਾਤਾ-ਪਾਬੰਦੀ ਪਛਾਣ ਰਾਹੀਂ ਸੈੱਟ ਹੁੰਦੀ ਹੈ ([BAN_DETECTION](../security/BAN_DETECTION.md) ਵੇਖੋ)। ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਤੀ-ਬੇਨਤੀ ਇਨਕਾਰ (`request_rejected`, ਜਿਵੇਂ Anthropic OAuth 403 "Request not allowed") ਇਸਨੂੰ ਕਦੇ ਸੈੱਟ ਨਹੀਂ ਕਰਦੇ: ਇਹ ਪ੍ਰਤੀ ਕਨੈਕਸ਼ਨ ਅਤੇ ਮਾਡਲ ਗਿਣੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਵਧਦੇ ਕੂਲਡਾਊਨ ਨਾਲ ਉਸ ਮਾਡਲ ਨੂੰ ਰੋਟੇਸ਼ਨ ਤੋਂ ਬਾਹਰ ਕਰ ਦਿੰਦੇ ਹਨ, ਜੋ `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h) 'ਤੇ ਸੀਮਿਤ ਹੁੰਦਾ ਹੈ, ਜਾਂ ਜਦੋਂ ਕੋਈ ਮਾਡਲ ਪਤਾ ਨਾ ਹੋਵੇ ਤਾਂ ਕਨੈਕਸ਼ਨ ਨੂੰ ਕੂਲ ਕਰਦੇ ਹਨ — `open-sse/services/requestRejectedStreak.ts`
-- `expired` (ਸੀਮਿਤ ਰੀਟ੍ਰਾਈ ਤੋਂ ਬਾਅਦ ਟਰਮੀਨਲ ਵਿੱਚ ਬਦਲਦੀ ਹੈ — ਐਕਸਪੋਨੈਂਸ਼ੀਅਲ ਬੈਕਆਫ਼ ਨਾਲ `EXPIRED_RETRY_MAX = 3` — ਤਾਂ ਜੋ ਅਸਥਾਈ OAuth ਗਲਤੀਆਂ ਖਾਤੇ ਨੂੰ ਸਥਾਈ ਤੌਰ 'ਤੇ ਅਕਿਰਿਆਸ਼ੀਲ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਆਪ ਠੀਕ ਹੋ ਸਕਣ)
+ਇੱਕ ਗੈਰ-ਖਾਲੀ ਦਸਤਖਤ ਵਾਲੇKiro ਦੇ ਬਾਈਨਰੀ `reasoningContentEvent` ਫਰੇਮ ਇੱਕ ਖਾਲੀ `reasoning_content` ਡੈਲਟਾ ਦੇ ਰੂਪ ਵਿੱਚ ਐਗਜ਼ੀਕਿਊਟਰ ਦੁਆਰਾ ਇਸ ਤਰਕ ਦੀ ਗਤੀਵਿਧੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਦੇ ਹਨ। ਦਸਤਖਤ ਅੱਗੇ ਨਹੀਂ ਭੇਜੇ ਜਾਂਦੇ। ਮੈਟਾਡੇਟਾ, ਅਧੂਰੇ ਫ੍ਰੇਮ ਅਤੇ ਖਾਲੀ ਦਸਤਖਤ ਸਮੱਗਰੀ ਬਜਟ ਨੂੰ ਮੁੜ ਚਾਲੂ ਨਹੀਂ ਕਰਦੇ ਹਨ; ਸੁਤੰਤਰ ਐਕਟਿਵ-ਸਟ੍ਰੀਮ ਟਾਈਮਆਉਟ ਅਤੇ ਕਲਾਇੰਟ ਰੱਦ ਕਰਨਾ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ (`open-sse/executors/kiro/reasoning.ts`)।
+
+**ਟਰਮੀਨਲ ਸਟੇਟਸ (NOT cooldowns):**
+
+- `banned` — ਪਾਬੰਦੀਸ਼ੁਦਾ-ਕੀਵਰਡ / ਖਾਤਾ-ਬੈਨ ਖੋਜ ਦੁਆਰਾ ਸੈੱਟ ਕੀਤਾ ਗਿਆ ਹੈ (ਵੇਖੋ [BAN_DETECTION](../security/BAN_DETECTION.md) )। ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਤੀ ਬੇਨਤੀ ਇਨਕਾਰ (`request_rejected`, ਉਦਾਹਰਨ ਲਈ Anthropic OAuth 403 "ਬੇਨਤੀ ਨਹੀਂ") ਇਸਨੂੰ ਕਦੇ ਵੀ ਸੈੱਟ ਨਹੀਂ ਕਰਦੇ: ਉਹਨਾਂ ਨੂੰ ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ ਅਤੇ ਮਾਡਲ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h) 'ਤੇ ਕੈਪ ਕੀਤੇ ਵਧ ਰਹੇ ਕੂਲਡਾਉਨ ਦੇ ਨਾਲ ਉਸ ਮਾਡਲ ਨੂੰ ਰੋਟੇਸ਼ਨ ਤੋਂ ਬਾਹਰ ਲੈ ਜਾਂਦਾ ਹੈ, ਜਾਂ ਜਦੋਂ ਕੋਈ ਮਾਡਲ — `open-sse/services/requestRejectedStreak.ts` ਨਹੀਂ ਜਾਣਿਆ ਜਾਂਦਾ ਹੈ ਤਾਂ ਕਨੈਕਸ਼ਨ ਨੂੰ ਠੰਡਾ ਕਰੋ।
+- `expired` (ਬਾਉਂਡਡ ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ ਤੋਂ ਬਾਅਦ ਟਰਮੀਨਲ ਵਿੱਚ ਪਰਿਵਰਤਨ — `EXPIRED_RETRY_MAX = 3` ਐਕਸਪੋਨੈਂਸ਼ੀਅਲ ਬੈਕਆਫ — ਨਾਲ ਇਸ ਲਈ ਅਸਥਾਈ OAuth ਤਰੁਟੀਆਂ ਖਾਤੇ ਨੂੰ ਸਥਾਈ ਤੌਰ 'ਤੇ ਅਕਿਰਿਆਸ਼ੀਲ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਆਪ ਨੂੰ ਠੀਕ ਕਰ ਸਕਦੀਆਂ ਹਨ)
 - `credits_exhausted`
 
-ਇਹ ਉਦੋਂ ਤੱਕ ਜਾਰੀ ਰਹਿੰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ credentials ਨਹੀਂ ਬਦਲਦੇ ਜਾਂ ਕੋਈ operator ਇਨ੍ਹਾਂ ਨੂੰ reset ਨਹੀਂ ਕਰਦਾ। terminal states ਨੂੰ transient cooldown state ਨਾਲ overwrite ਨਾ ਕਰੋ।
+ਇਹ ਉਦੋਂ ਤੱਕ ਜਾਰੀ ਰਹਿੰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਨਹੀਂ ਬਦਲਦੇ ਜਾਂ ਕੋਈ ਓਪਰੇਟਰ ਉਹਨਾਂ ਨੂੰ ਰੀਸੈਟ ਨਹੀਂ ਕਰਦਾ। ਟਰਮੀਨਲ ਸਟੇਟਸ ਨੂੰ ਅਸਥਾਈ ਕੂਲਡਾਊਨ ਸਟੇਟ ਨਾਲ ਓਵਰਰਾਈਟ ਨਾ ਕਰੋ।
 
-**Lazy recovery:** ਜਦੋਂ `rateLimitedUntil` ਬੀਤ ਜਾਂਦਾ ਹੈ, ਤਾਂ connection ਮੁੜ eligible ਹੋ ਜਾਂਦਾ ਹੈ। ਸਫਲ ਵਰਤੋਂ ਤੋਂ ਬਾਅਦ, `clearAccountError()` ਸਾਰੇ error fields clear ਕਰ ਦਿੰਦਾ ਹੈ।
+**ਆਲਸੀ ਰਿਕਵਰੀ:** ਜਦੋਂ `rateLimitedUntil` ਬੀਤ ਜਾਂਦਾ ਹੈ, ਕੁਨੈਕਸ਼ਨ ਦੁਬਾਰਾ ਯੋਗ ਹੋ ਜਾਂਦਾ ਹੈ। ਸਫਲ ਵਰਤੋਂ 'ਤੇ, `clearAccountError()` ਸਾਰੇ ਗਲਤੀ ਖੇਤਰਾਂ ਨੂੰ ਸਾਫ਼ ਕਰਦਾ ਹੈ।
 
-### Claude OAuth usage wall: lower-priority lane + session-limit reset
+### ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ ਕੂਲਿੰਗ ਔਪਟ-ਆਊਟ (`disableCooling`, #2997)
 
-**Scope:** ਇੱਕ Claude subscription (OAuth) connection। ਦੋਵੇਂ features **opt-in per
-connection** ਹਨ (Edit connection → Claude section → `lowPriorityMode` / `autoLimitReset` in
-`providerSpecificData`, ਦੋਵੇਂ default ਰੂਪ ਵਿੱਚ off) ਅਤੇ Claude Code ਦੇ `/low-priority` ਅਤੇ
-`/limit-reset` commands ਦੀ ਨਕਲ ਕਰਦੇ ਹਨ (wire contract Claude Code 2.1.263 ਤੋਂ ਲਿਆ ਗਿਆ ਹੈ)।
+`providerSpecificData.disableCooling === true` ਹਰ ਅਸਥਾਈ ਅਸਫਲਤਾ ਦੇ ਦੌਰਾਨ ਇੱਕ ਕਨੈਕਸ਼ਨ ਨੂੰ ਰੂਟੇਬਲ ਰੱਖਦਾ ਹੈ। ਗਲਤੀ ਅਜੇ ਵੀ ਰਿਕਾਰਡ ਕੀਤੀ ਗਈ ਹੈ (`lastError`, `errorCode`), ਪਰ:
 
-**Implementation:**
+- ਸਥਿਰ ਕੂਲਿੰਗ ਕਦੇ ਨਹੀਂ ਚਿਪਕਦੀ ਹੈ: `src/lib/db/providers.ts` ਵਿੱਚ `buildMergedConnectionUpdate()` ਇੱਕ ਭਵਿੱਖ ਦੇ `rateLimitedUntil`, ਇੱਕ ਅਸਥਾਈ `testStatus` (`unavailable` / `rate_limited`) ਅਤੇ `backoffLevel` ਦੁਆਰਾ `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) ਨੂੰ ਛੱਡਦਾ ਹੈ, ਜੋ ਵੀ ਲੇਖਕ ਉਹਨਾਂ ਨੂੰ ਤਿਆਰ ਕਰਦਾ ਹੈ; `setConnectionRateLimitUntil()` ਇੱਕ ਨੋ-ਓਪ ਹੈ;
+- ਫਲੈਗ ਨੂੰ ਸਮਰੱਥ ਕਰਨ ਨਾਲ ਉਹ ਸਾਫ਼ ਹੋ ਜਾਂਦਾ ਹੈ ਜੋ ਪਹਿਲਾਂ ਹੀ ਬਰਕਰਾਰ ਸੀ, ਅਤੇ `clearCoolingForOptedOutConnections()` ਸ਼ੁਰੂਆਤੀ ਸਮੇਂ ਅਜਿਹੀਆਂ ਕਤਾਰਾਂ ਨੂੰ ਸਵੀਪ ਕਰਦਾ ਹੈ;
+- ਮਾਡਲ ਲਾਕਆਉਟਸ (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex ਚਾਈਲਡ (codex/spark) ਕੂਲਡਾਊਨ, ਕਨੈਕਸ਼ਨ-ਸਕੋਪਡ ਸਰਕਟ ਬ੍ਰੇਕਰ, ਕੰਬੋ ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ ਟਰੈਕਰ, ਖਾਤਾ ਸੇਮਾਫੋਰ ਬਲਾਕ ਅਤੇ ਦਰ-ਸੀਮਾ ਪ੍ਰਬੰਧਕ ਦੇ ਅੱਪਸਟ੍ਰੀਮ ਵਿਰਾਮ ਸਾਰੇ ਪੜ੍ਹਦੇ ਹਨ `isConnectionCoolingDisabled()` `src/lib/db/providers/rateLimit.ts`।
 
-- State machine + response classification: `open-sse/services/claudeLowPriority.ts`
-- Reset status/claim client: `open-sse/services/claudeLimitReset.ts`
-- Executor hook (header injection + same-account retry): `open-sse/executors/base.ts::execute()`
-- Opt-in persistence: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ (`banned`, `expired`, `credits_exhausted`, `deactivated`) ਅਜੇ ਵੀ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਬਾਹਰ ਕੱਢਦੀਆਂ ਹਨ, ਅਤੇ ਇਸੇ ਤਰ੍ਹਾਂ Claude "ਬਲੌਕ ਵਾਧੂ ਵਰਤੋਂ" ਖਰਚ ਗਾਰਡ (`lastErrorSource: "extra_usage"`) ਕਰਦਾ ਹੈ, ਜੋ ਕਿ ਕੂਲਿੰਗ ਦੀ ਬਜਾਏ ਆਪਰੇਟਰ ਨੀਤੀ ਹੈ। ਪ੍ਰੋਵਾਈਡਰ-ਵਾਈਡ ਮਕੈਨਿਜ਼ਮ (ਪ੍ਰਦਾਤਾ ਸਰਕਟ ਬ੍ਰੇਕਰ, ਪ੍ਰਦਾਤਾ ਕੂਲਡਾਊਨ ਵਿੰਡੋ) ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਹੁੰਦੇ ਹਨ।
 
-**Trigger:** 5-ਘੰਟਿਆਂ ਦੀ usage wall — ਇੱਕ `429`, ਜਿਸ ਦੇ headers ਵਿੱਚ
-`anthropic-ratelimit-unified-status: rejected` ਅਤੇ, ਜਦੋਂ account eligible ਹੋਵੇ,
-`anthropic-ratelimit-unified-slow-offer: treatment` ਹੋਵੇ। ਉਸ ਪਹਿਲੀ wall
-429 ਤੋਂ ਪਹਿਲਾਂ ਕੁਝ ਵੀ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ; unified headers ਤੋਂ ਬਿਨਾਂ ਆਉਣ ਵਾਲਾ burst 429 ਆਮ cooldown path ਰਾਹੀਂ ਜਾਂਦਾ ਹੈ।
+### Claude OAuth ਵਰਤੋਂ ਕੰਧ: ਹੇਠਲੀ-ਪ੍ਰਾਥਮਿਕਤਾ ਵਾਲੀ ਲੇਨ + ਸੈਸ਼ਨ-ਸੀਮਾ ਰੀਸੈੱਟ
 
-**Lower-priority lane** (`lowPriorityMode`):
+**ਸਕੋਪ:** ਇੱਕ Claude ਸਬਸਕ੍ਰਿਪਸ਼ਨ (OAuth) ਕੁਨੈਕਸ਼ਨ। ਦੋਵੇਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਹਨ** ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ ਚੁਣੋ** ( `providerSpecificData` ਵਿੱਚ → Claude ਭਾਗ → `lowPriorityMode` / `autoLimitReset` ਨੂੰ ਸੰਪਾਦਿਤ ਕਰੋ, ਦੋਵੇਂ ਡਿਫੌਲਟ ਬੰਦ) ਅਤੇ ਮਿਰਰ Claude ਕੋਡ ਦੇ `/low-priority` ਅਤੇ `/limit-reset` ਕਮਾਂਡਾਂ (ਤਾਰ ਦਾ ਇਕਰਾਰਨਾਮਾ Claude ਕੋਡ 2.1.263 ਤੋਂ ਕੈਪਚਰ ਕੀਤਾ ਗਿਆ)।
 
-- wall 429 ਉੱਤੇ executor offer ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਤੁਰੰਤ ਉਸੇ
-  account ਨੂੰ `anthropic-usage-limit: slow` ਨਾਲ retry ਕਰਦਾ ਹੈ; lane ਐਲਾਨੇ ਗਏ
-  `anthropic-ratelimit-unified-reset` (+60s grace) ਤੱਕ active ਰਹਿੰਦੀ ਹੈ ਅਤੇ ਉਸ window ਵਿੱਚ ਹਰ request
-  ਇਹ header ਭੇਜਦੀ ਹੈ। Intercept ਕੀਤਾ ਗਿਆ 429 ਕਦੇ ਵੀ `handleChatCore` ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦਾ, ਇਸ ਲਈ connection ਨੂੰ
-  cooldown ਵਿੱਚ ਨਹੀਂ ਪਾਇਆ ਜਾਂਦਾ ਅਤੇ ਨਾ ਹੀ ਇਸ ਤੋਂ rotate ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
-- ਬਾਅਦ ਦੇ responses ਵਿੱਚ `anthropic-ratelimit-unified-slow-status`: `active` / `not_needed`
-  lane ਨੂੰ ਜਾਰੀ ਰੱਖਦੇ ਹਨ; `slot_busy` (429) ਜਾਂ `529` server ਦੇ
-  `anthropic-ratelimit-unified-slow-retry-after` (default 20s, clamp 5–600s, ±30% jitter)
-  ਦੀ ਉਡੀਕ ਕਰਕੇ retry ਕਰਦੇ ਹਨ, ਜੋ `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp
-  1 min–6 h) ਨਾਲ bounded ਹੁੰਦਾ ਹੈ — ਇਸ ਤੋਂ ਬਾਅਦ lane ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ ਅਤੇ 10-ਮਿੰਟ ਦਾ cool-off ਮੁੜ-ਸਵੀਕ੍ਰਿਤੀ ਨੂੰ ਰੋਕਦਾ ਹੈ। ਇਹ
-  wait request ਦੇ ਆਪਣੇ upstream-start timeout
-  (`resolveFetchStartTimeout`, default 10 min) ਵਿੱਚ ਬਚੇ ਸਮੇਂ ਨਾਲ ਵੀ capped ਹੁੰਦਾ ਹੈ,
-  ਜਿਸ ਵਿੱਚੋਂ 5 s margin ਘਟਾਇਆ ਜਾਂਦਾ ਹੈ: ਇਸ cap ਤੋਂ ਬਿਨਾਂ default 20-minute max-wait request ਤੋਂ ਵੱਧ ਸਮੇਂ ਤੱਕ ਚੱਲ ਜਾਂਦਾ
-  ਅਤੇ sleep ਵਿਚਕਾਰ abort ਹੋ ਜਾਂਦੀ, ਜਿਸ ਨਾਲ graceful `max_wait` end + cool-off ਦੀ ਥਾਂ `TimeoutError` ਸਾਹਮਣੇ ਆਉਂਦਾ।
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5h-window rollover, ਜਾਂ
-  `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (ਜੋ ਇਸਨੂੰ ਕਿਸੇ ਵੀ status ਉੱਤੇ
-  `extra_usage` ਵਜੋਂ ਖਤਮ ਕਰਦਾ ਹੈ, ਕਿਉਂਕਿ paid overage ਹੁਣ wall ਨੂੰ cover ਕਰਦਾ ਹੈ) lane ਨੂੰ ਖਤਮ ਕਰਦੇ ਹਨ; response
-  ਫਿਰ normal cooldown path ਵਿੱਚ ਜਾਂਦਾ ਹੈ। `budget_exhausted` ਨੂੰ ਐਲਾਨੇ ਗਏ budget reset (≤ 8 days) ਤੱਕ ਯਾਦ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ।
-- wall check executor ਦੀਆਂ ਆਪਣੀਆਂ 400-driven intra-attempt retries (context
-  editing, thinking/effort clamps, param auto-learn) ਤੋਂ ਬਾਅਦ ਚੱਲਦਾ ਹੈ, ਇਸ ਲਈ ਉਨ੍ਹਾਂ retries ਵਿੱਚੋਂ ਕਿਸੇ ਇੱਕ ਉੱਤੇ ਸਾਹਮਣੇ ਆਉਣ ਵਾਲਾ wall 429 ਵੀ cooldown path ਤੱਕ ਪਹੁੰਚਣ ਦੀ ਥਾਂ intercept ਹੋ ਜਾਂਦਾ ਹੈ।
-- State ਹਰ connection ਲਈ memory ਵਿੱਚ ਹੁੰਦੀ ਹੈ (restart ਹੋਣ ਉੱਤੇ ਮੁੜ-ਸਵੀਕਾਰ ਕਰਨ ਲਈ ਇੱਕ ਵਾਧੂ wall 429 ਲੱਗਦਾ ਹੈ)।
+**ਲਾਗੂ ਕਰਨਾ:**
 
-**Session-limit reset** (`autoLimitReset`, ਜਦੋਂ ਦੋਵੇਂ on ਹੋਣ ਤਾਂ lane ਤੋਂ ਪਹਿਲਾਂ ਅਜ਼ਮਾਇਆ ਜਾਂਦਾ ਹੈ):
+- ਸਟੇਟ ਮਸ਼ੀਨ + ਜਵਾਬ ਵਰਗੀਕਰਣ: `open-sse/services/claudeLowPriority.ts`
+- status/claim ਕਲਾਇੰਟ ਰੀਸੈਟ ਕਰੋ: `open-sse/services/claudeLimitReset.ts`
+- ਐਗਜ਼ੀਕਿਊਟਰ ਹੁੱਕ (ਸਿਰਲੇਖ ਇੰਜੈਕਸ਼ਨ + ਸਮਾਨ-ਖਾਤਾ ਮੁੜ ਕੋਸ਼ਿਸ਼): `open-sse/executors/base.ts::execute()`
+- ਔਪਟ-ਇਨ ਸਥਿਰਤਾ: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`
-  block; ਜਦੋਂ `arm: "reset"` ਅਤੇ `available: true` ਹੋਣ,
-  `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` ਨਾਲ
-  `{ "program": "juniper_tide" }` (organization UUID `providerSpecificData.organizationUUID` ਤੋਂ, bootstrap fallback)।
-- `result: reset|not_limited` → request ਨੂੰ full speed ਉੱਤੇ retry ਕੀਤਾ ਜਾਂਦਾ ਹੈ (slow header ਤੋਂ ਬਿਨਾਂ)।
-  `already_used` / `not_offered` `next_available_at` ਨੂੰ memoise ਕਰਦੇ ਹਨ (default one week); ਕੋਈ ਵੀ
-  failure 15 ਮਿੰਟ ਲਈ back off ਕਰਦਾ ਹੈ। Reset ਹਫ਼ਤੇ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹੁੰਦਾ ਹੈ ਅਤੇ weekly limit ਵਿੱਚ ਫਿਰ ਵੀ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ।
+**ਟਰਿੱਗਰ:** 5-ਘੰਟੇ ਦੀ ਵਰਤੋਂ ਵਾਲੀ ਕੰਧ — a `429` ਜਿਸ ਦੇ ਸਿਰਲੇਖਾਂ ਵਿੱਚ `anthropic-ratelimit-unified-status: rejected` ਹੁੰਦੇ ਹਨ ਅਤੇ, ਜਦੋਂ ਖਾਤਾ ਯੋਗ ਹੁੰਦਾ ਹੈ, `anthropic-ratelimit-unified-slow-offer: treatment`। ਉਸ ਪਹਿਲੀ ਕੰਧ ਤੋਂ ਪਹਿਲਾਂ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ 429; ਇੱਕ ਬਰਸਟ 429 ਬਿਨਾਂ ਯੂਨੀਫਾਈਡ ਹੈਡਰ ਦੇ ਸਧਾਰਣ ਕੂਲਡਾਉਨ ਮਾਰਗ ਵਿੱਚੋਂ ਲੰਘਦਾ ਹੈ।
 
-Regression guards: `tests/unit/claude-low-priority-mode.test.ts`,
-`tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
+**ਹੇਠਲੀ ਤਰਜੀਹ ਵਾਲੀ ਲੇਨ** (`lowPriorityMode`):
 
-### Session affinity (#7274)
+- ਕੰਧ 429 'ਤੇ ਐਗਜ਼ੀਕਿਊਟਰ ਪੇਸ਼ਕਸ਼ ਨੂੰ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਤੁਰੰਤ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਹੈ** ਸਮਾਨ** `anthropic-usage-limit: slow` ਨਾਲ ਖਾਤਾ; ਲੇਨ ਉਦੋਂ ਤੱਕ ਸਰਗਰਮ ਰਹਿੰਦੀ ਹੈ ਜਦੋਂ ਤੱਕ `anthropic-ratelimit-unified-reset` (+ 60s ਗ੍ਰੇਸ) ਦਾ ਐਲਾਨ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਅਤੇ ਉਸ ਵਿੰਡੋ ਵਿੱਚ ਹਰ ਬੇਨਤੀ ਸਿਰਲੇਖ ਨੂੰ ਲੈ ਕੇ ਜਾਂਦੀ ਹੈ। ਰੋਕਿਆ ਗਿਆ 429 ਕਦੇ ਵੀ `handleChatCore` ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦਾ, ਇਸਲਈ ਕੁਨੈਕਸ਼ਨ ਹੈ** ਨਹੀਂ** ਕੂਲਡਾਉਨ ਵਿੱਚ ਪਾਓ ਅਤੇ ਘੁੰਮਾਇਆ ਨਹੀਂ ਜਾਂਦਾ ਹੈ।
+- ਬਾਅਦ ਦੇ ਜਵਾਬਾਂ 'ਤੇ`anthropic-ratelimit-unified-slow-status` : `active` / `not_needed` ਲੇਨ ਰੱਖੋ; `slot_busy` (429) ਜਾਂ ਇੱਕ `529` ਸਰਵਰ ਦੇ `anthropic-ratelimit-unified-slow-retry-after` (ਡਿਫਾਲਟ 20s, ਕਲੈਂਪ 5–600s, ± 30% jitter) ਦੀ ਉਡੀਕ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, `anthropic-ratelimit-unified-slow-max-wait` ਦੁਆਰਾ ਬੰਨ੍ਹੇ ਹੋਏ (ਡਿਫਾਲਟ 20 ਮਿੰਟ, ਕਲੈਂਪ 1 ਮਿੰਟ–6 h) — ਬੀਤ ਗਿਆ ਅਤੇ ਇੱਕ ਮਿੰਟ ਦੇ ਅੰਤ ਵਿੱਚ ਠੰਡਾ ਹੋ ਗਿਆ। ਮੁੜ-ਸਵੀਕ੍ਰਿਤੀ. ਉਡੀਕ ਨੂੰ ਬੇਨਤੀ ਦੇ ਆਪਣੇ ਅੱਪਸਟ੍ਰੀਮ-ਸਟਾਰਟ ਟਾਈਮਆਉਟ (`resolveFetchStartTimeout`, 10 ਮਿੰਟ ਮੂਲ ਰੂਪ ਵਿੱਚ) ਘਟਾਓ 5 ਸਕਿੰਟ ਮਾਰਜਿਨ ਦੁਆਰਾ ਵੀ ਸੀਮਿਤ ਕੀਤਾ ਗਿਆ ਹੈ: ਇਸ ਕੈਪ ਤੋਂ ਬਿਨਾਂ 20-ਮਿੰਟ ਦੀ ਡਿਫੌਲਟ ਅਧਿਕਤਮ-ਉਡੀਕ ਬੇਨਤੀ ਨੂੰ ਖਤਮ ਕਰ ਦੇਵੇਗੀ ਅਤੇ + ਅੱਧ-ਉਡੀਕ ਨੂੰ ਅਧੂਰੀ ਛੱਡ ਦਿੱਤੀ ਜਾਵੇਗੀ, ਇਸ ਦੀ ਬਜਾਏ ਇੱਕ `TimeoutError` endful `max_wait` ਸਰਫੇਸਿੰਗ.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, ਇੱਕ 5h-ਵਿੰਡੋ ਰੋਲਓਵਰ, ਜਾਂ `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (ਜੋ ਇਸਨੂੰ ਕਿਸੇ ਵੀ ਸਥਿਤੀ 'ਤੇ `extra_usage` ਵਜੋਂ ਖਤਮ ਕਰਦਾ ਹੈ, ਕਿਉਂਕਿ ਅਦਾਇਗੀ ਓਵਰੇਜ ਹੁਣ ਕੰਧ ਨੂੰ ਕਵਰ ਕਰਦੀ ਹੈ) ਲੇਨ ਨੂੰ ਖਤਮ ਕਰੋ; ਜਵਾਬ ਫਿਰ ਆਮ ਕੂਲਡਾਉਨ ਮਾਰਗ 'ਤੇ ਵਹਿੰਦਾ ਹੈ। `budget_exhausted` ਨੂੰ ਉਦੋਂ ਤੱਕ ਯਾਦ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਐਲਾਨ ਕੀਤਾ ਬਜਟ ਰੀਸੈਟ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ (≤ 8 ਦਿਨ)।
+- ਕੰਧ ਦੀ ਜਾਂਚ ਐਗਜ਼ੀਕਿਊਟਰ ਦੀਆਂ ਆਪਣੀਆਂ 400-ਚਲਾਏ ਇੰਟਰਾ-ਟੈਮਪਟ ਰੀਟਰੀਆਂ (ਸੰਦਰਭ ਸੰਪਾਦਨ, thinking/effort ਕਲੈਂਪਸ, ਪਰਮ ਆਟੋ-ਲਰਨ) ਤੋਂ ਬਾਅਦ ਚਲਦੀ ਹੈ, ਇਸਲਈ ਇੱਕ ਕੰਧ 429 ਜੋ ਕਿ ਉਹਨਾਂ ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ ਵਿੱਚੋਂ ਇੱਕ 'ਤੇ ਹੀ ਦਿਖਾਈ ਦਿੰਦੀ ਹੈ, ਅਜੇ ਵੀ ਕੂਲਡਾਊਨ ਮਾਰਗ ਤੱਕ ਪਹੁੰਚਣ ਦੀ ਬਜਾਏ ਰੋਕੀ ਜਾਂਦੀ ਹੈ।
+- ਸਟੇਟ ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ ਪ੍ਰਤੀ ਮੈਮੋਰੀ ਵਿੱਚ ਹੈ (ਮੁੜ-ਸਵੀਕਾਰ ਕਰਨ ਲਈ ਇੱਕ ਵਾਧੂ ਕੰਧ 429 ਦੀ ਲਾਗਤ ਆਉਂਦੀ ਹੈ)।
 
-**Scope:** ਇੱਕ client session (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` header)
-ਕਿਸੇ ਇੱਕ connection ਨਾਲ pinned ਹੁੰਦਾ ਹੈ, **ਕਿਸੇ ਵੀ** provider ਲਈ।
+**ਸੈਸ਼ਨ-ਸੀਮਾ ਰੀਸੈੱਟ** (`autoLimitReset`, ਲੇਨ ਤੋਂ ਪਹਿਲਾਂ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਜਦੋਂ ਦੋਵੇਂ ਚਾਲੂ ਹਨ):
 
-**Purpose:** ਇੱਕ multi-turn agent (Claude Code, aider, custom agents) ਨੂੰ requests ਦੇ ਦਰਮਿਆਨ ਉਸੇ account ਉੱਤੇ ਰੱਖਣਾ, ਤਾਂ ਜੋ per-account session state ਵਾਲੇ providers ਉੱਤੇ cross-account context loss ਅਤੇ ਵਾਰ-ਵਾਰ ਹੋਣ ਵਾਲੇ cold-start 429s ਘੱਟ ਕੀਤੇ ਜਾ ਸਕਣ।
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` ਬਲਾਕ; ਜਦੋਂ `arm: "reset"` ਅਤੇ `available: true`, `{ "program": "juniper_tide" }` ਨਾਲ `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` (ਸੰਗਠਨ UUID ਤੋਂ `providerSpecificData.organizationUUID`, ਬੂਟਸਟਰੈਪ ਫਾਲਬੈਕ)।
+- `result: reset|not_limited` → ਬੇਨਤੀ ਪੂਰੀ ਗਤੀ 'ਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ (ਕੋਈ ਹੌਲੀ ਸਿਰਲੇਖ ਨਹੀਂ)। `already_used` / `not_offered` memoise `next_available_at` (ਡਿਫਾਲਟ ਇੱਕ ਹਫ਼ਤਾ); ਕੋਈ ਵੀ ਅਸਫਲਤਾ 15 ਮਿੰਟਾਂ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦੀ ਹੈ। ਰੀਸੈਟ ਹਫ਼ਤੇ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹੁੰਦਾ ਹੈ ਅਤੇ ਅਜੇ ਵੀ ਹਫ਼ਤਾਵਾਰੀ ਸੀਮਾ ਵਿੱਚ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ।
 
-**Implementation:**
+ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
-- TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
-- Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
-- Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Codex-only
-  `codexSessionAffinityTtlMs` ਤੋਂ migration `124_generic_session_affinity_ttl.sql` ਰਾਹੀਂ rename ਕੀਤਾ ਗਿਆ ਹੈ, ਜੋ ਪਹਿਲਾਂ configure ਕੀਤਾ ਗਿਆ Codex TTL ਨਵੇਂ default ਵਜੋਂ ਅੱਗੇ ਲੈ ਜਾਂਦੀ ਹੈ।
+### ਬੈਂਕਡ ਰੀਸੈੱਟਾਂ ਨੂੰ ਆਟੋ-ਲਾਗੂ ਕਰੋ
 
-#7274 ਤੋਂ ਪਹਿਲਾਂ, `resolveSessionAffinityTtlMs()` ਨੇ `codex` ਤੋਂ ਇਲਾਵਾ ਹਰ provider ਲਈ hard-bail ਕਰਕੇ `0` ਵਾਪਸ ਕੀਤਾ ਸੀ, ਇਸ ਲਈ TTL setting (ਅਤੇ session headers) ਹੋਰ ਕਿਤੇ ਵੀ ਪ੍ਰਭਾਵਸ਼ਾਲੀ ਨਹੀਂ ਸਨ, ਭਾਵੇਂ pinning mechanism ਅਤੇ header extraction ਪਹਿਲਾਂ ਹੀ provider-agnostic ਸਨ। Fix ਨੇ ਉਹ early-return ਹਟਾ ਦਿੱਤਾ; ਹੁਣ TTL ਵਿਸ਼ਵ ਪੱਧਰ ਉੱਤੇ `0` ਤੋਂ ਵੱਧ set ਹੋਣ ਉੱਤੇ ਹਰ provider ਲਈ ਇਕਸਾਰ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।
+**ਸਕੋਪ:** Codex ਅਤੇ Claude ਸਬਸਕ੍ਰਿਪਸ਼ਨ (OAuth) ਕੁਨੈਕਸ਼ਨ।** ਆਪਟ-ਇਨ ਕਰੋ** : `bankedResetAutoApply` ਸੈਟਿੰਗ ਬੰਦ ਹੈ ਅਤੇ ਮੂਲ ਰੂਪ ਵਿੱਚ `dry-run` ਮੋਡ ਵਿੱਚ ਹੈ (ਸੈਟਿੰਗਾਂ → AI → ਆਟੋ-ਲਾਗੂ ਬੈਂਕਡ ਰੀਸੈਟਸ)।
 
-ਤਿੰਨ session-affinity headers ਕਦੇ ਵੀ upstream forward ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ — executors client headers ਨੂੰ pass through ਕਰਨ ਦੀ ਥਾਂ ਆਪਣੇ upstream headers scratch ਤੋਂ ਬਣਾਉਂਦੇ ਹਨ, ਇਸ ਲਈ ਇਹ ਸਿਰਫ਼ ਇੱਕ internal correlation id ਰਹਿੰਦਾ ਹੈ।
+**ਉਦੇਸ਼:** ਪ੍ਰਦਾਤਾ ਸੀਮਾਵਾਂ ਪੰਨੇ 'ਤੇ "ਰਿਡੀਮ" ਨੂੰ ਦਬਾਉਣ ਲਈ ਕਿਸੇ ਓਪਰੇਟਰ ਦੀ ਉਡੀਕ ਕਰਨ ਦੀ ਬਜਾਏ, ਜਦੋਂ ਕੋਈ ਖਾਤਾ ਵਰਤੋਂ ਦੀ ਕੰਧ ਨਾਲ ਟਕਰਾ ਜਾਂਦਾ ਹੈ ਤਾਂ ਬੈਂਕ ਕੀਤੇ ਰੀਸੈਟ ਆਪਣੇ ਆਪ ਖਰਚ ਕਰੋ।
 
-### Exclusive managed session connection leases
+| ਕ੍ਰੈਡਿਟ ਕਿਸਮ (`creditTypes`) | ਕੀ ਛੁਡਾਇਆ ਹੈ                            | ਜਿੱਥੇ ਇਹ ਚੱਲਦਾ ਹੈ                                      |
+| ---------------------------- | --------------------------------------- | ------------------------------------------------------ |
+| `codexCredits`               | Codex ਰੀਸੈਟ ਕ੍ਰੈਡਿਟ                     | ਪਿਛੋਕੜ ਦੀ ਨੌਕਰੀ, ਹਰ 60 ਸਕਿੰਟ                           |
+| `claudeCredits`              | Claude ਬੈਂਕਡ ਗ੍ਰਾਂਟਾਂ (`GRANT` ਕ੍ਰੈਡਿਟ) | ਪਿਛੋਕੜ ਦੀ ਨੌਕਰੀ, ਹਰ 60 ਸਕਿੰਟ                           |
+| `claudeSessionReset`         | Claude ਹਫ਼ਤਾਵਾਰ ਸੈਸ਼ਨ-ਸੀਮਾ ਰੀਸੈਟ (ਉੱਪਰ) | ਬੇਨਤੀ ਮਾਰਗ, ਪ੍ਰਤੀ-ਖਾਤਾ ਟੌਗਲ ਦੇ ਰੂਪ ਵਿੱਚ ਉਸੇ ਨੀਤੀ ਰਾਹੀਂ |
 
-**ਦਾਇਰਾ:** ਇੱਕ ਸਰਗਰਮ managed HTTP client/session ਇੱਕ ਯੋਗ OmniRoute connection ਦਾ ਮਾਲਕ ਹੁੰਦਾ ਹੈ।
+**ਲਾਗੂ ਕਰਨਾ:**
 
-**ਉਦੇਸ਼:** ਉਹਨਾਂ clients ਲਈ ਟਿਕਾਊ ਵਿਸ਼ੇਸ਼ connection ownership ਪ੍ਰਦਾਨ ਕਰਨਾ ਜਿਨ੍ਹਾਂ ਨੂੰ requests ਦੇ ਪਾਰ ਇੱਕ ਸਖ਼ਤ routing
-fence ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ। ਇਹ session affinity ਤੋਂ ਵੱਖਰਾ ਹੈ, ਜੋ ਇੱਕ ਨਰਮ continuity preference ਹੈ:
-ਇੱਕ exclusive lease lifecycle state ਨੂੰ SQLite ਵਿੱਚ ਕਾਇਮ ਰੱਖਦੀ ਹੈ, global active-owner ਅਤੇ
-active-connection uniqueness ਲਾਗੂ ਕਰਦੀ ਹੈ, ਅਤੇ provider dispatch ਤੋਂ ਪਹਿਲਾਂ stale generation ਨੂੰ
-ਅਸਵੀਕਾਰ ਕਰਦੀ ਹੈ।
+- ਸ਼ੁੱਧ ਫੈਸਲਾ (ਦੋਵੇਂ ਮਾਰਗਾਂ ਲਈ ਇੱਕ ਨਿਯਮ ਨਿਰਧਾਰਤ ਕੀਤਾ ਗਿਆ ਹੈ): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
+- ਬੈਕਗ੍ਰਾਊਂਡ ਜੌਬ: `src/lib/services/bankedResetAutoApply.ts` ( `src/instrumentation-node.ts` ਵਿੱਚ ਸ਼ੁਰੂ ਹੋਇਆ)
+- Claude ਬੇਨਤੀ-ਪਾਥ ਗੇਟ: `src/lib/usage/claudeSessionResetPolicy.ts`, `open-sse/services/claudeLimitReset.ts` ਵਿੱਚ `setClaudeLimitResetPolicy()` ਰਾਹੀਂ ਰਜਿਸਟਰ ਕੀਤਾ ਗਿਆ
+- ਇਤਿਹਾਸ, ਕੈਪਸ ਅਤੇ ਵੈਬਹੁੱਕ: `src/lib/usage/bankedResetAudit.ts`
+- ਇਤਿਹਾਸ API: `GET /api/settings/banked-reset-auto/history?limit=50` (ਪ੍ਰਬੰਧਨ ਪ੍ਰਮਾਣਿਕਤਾ)
 
-ਇਹ ਵਿਸ਼ੇਸ਼ਤਾ ਪ੍ਰਤੀ API key opt-in ਹੈ। ਇੱਕ managed key ਕੋਲ `lease:exclusive` scope ਅਤੇ ਇੱਕ
-ਸਪਸ਼ਟ, non-empty `allowedConnections` list ਹੋਣੀ ਲਾਜ਼ਮੀ ਹੈ। ਕੋਈ ਵੀ HTTP client lifecycle endpoint ਵਰਤ ਸਕਦਾ ਹੈ;
-ਕਿਸੇ client name, user-agent, provider, OAuth method, ਜਾਂ model ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ। Lease ਇੱਕ connection ਦੀ
-ਮਾਲਕੀ ਕਰਦੀ ਹੈ, model ਦੀ ਨਹੀਂ, ਇਸ ਲਈ model ਬਦਲਣ ਨਾਲ binding ਕਾਇਮ ਰਹਿੰਦੀ ਹੈ ਜਦੋਂ ਤੱਕ connection ਆਮ ਤੌਰ 'ਤੇ
-ਯੋਗ ਰਹਿੰਦੀ ਹੈ। ਆਮ model, quota, health, cooldown, ਅਤੇ allowlist ਨਿਯਮ ਅਧਿਕਾਰਤ ਰਹਿੰਦੇ ਹਨ ਅਤੇ ਉਸੇ generation ਨੂੰ
-ਕਿਸੇ ਹੋਰ ਖਾਲੀ ਯੋਗ connection ਵਿੱਚ ਤਬਦੀਲ ਕਰ ਸਕਦੇ ਹਨ।
+**ਫੈਸਲੇ ਦਾ ਆਦੇਸ਼** (ਪਹਿਲਾ ਅਸਫਲ ਨਿਯਮ ਦਰਜ ਕੀਤਾ ਗਿਆ ਕਾਰਨ ਹੈ):
 
-Lifecycle `POST /api/v1/session-leases` ਹੈ, ਜਿਸ ਵਿੱਚ JSON actions `acquire`, `renew`, ਅਤੇ `release` ਹੁੰਦੇ ਹਨ।
-Managed inference requests opaque `X-OmniRoute-Lease-Owner` value ਅਤੇ ਬਿਲਕੁਲ ਸਹੀ
-`X-OmniRoute-Lease-Generation` ਪੇਸ਼ ਕਰਦੀਆਂ ਹਨ। Owner `vlo_` ਤੋਂ ਬਾਅਦ 43 base64url characters ਵਰਤਦਾ ਹੈ; ਸਿਰਫ਼
-ਇਸ ਦਾ SHA-256 hash ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਹਰ final dispatch fence authenticated API key ID ਅਤੇ active connection ID ਨਾਲ ਵੀ
-ਬੱਝੀ ਹੁੰਦੀ ਹੈ। Lease control headers ਨੂੰ logs, retained request snapshots, ਅਤੇ upstream executor headers ਵਿੱਚੋਂ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
+1. ਵਿਸ਼ੇਸ਼ਤਾ ਬੰਦ, ਕ੍ਰੈਡਿਟ ਕਿਸਮ ਬੰਦ, ਜਾਂ ਖਾਤਾ ਦਾਇਰੇ ਤੋਂ ਬਾਹਰ (`accountScope` `all` / `selected` ਪਲੱਸ ਪ੍ਰਤੀ-ਖਾਤਾ `connections` ਨਕਸ਼ਾ)।
+2. ਵਿਕਲਪਿਕ UTC ਅਨੁਸੂਚੀ ਤੋਂ ਬਾਹਰ (`startHourUtc` > `endHourUtc` ਅੱਧੀ ਰਾਤ ਨੂੰ ਪਾਰ ਕਰਦਾ ਹੈ)।
+3. ਪਿਛਲੇ 24 ਘੰਟਿਆਂ ਵਿੱਚ ਕੈਪਸ: `maxPerAccountPerDay` (1), `maxPerDay` (3), ਅਤੇ `minSpacingMinutes` (30) ਕਿਸੇ ਵੀ ਦੋ ਰਿਡੀਮਸ਼ਨਾਂ ਵਿਚਕਾਰ।
+4. ਟ੍ਰਿਗਰ: ਇੱਕ ਕੰਧ ਵਾਲੀ `session` ਜਾਂ `weekly` ਵਿੰਡੋ ( `getQuotaWindowStatus().reachedThreshold` ਤੋਂ ਪੜ੍ਹੋ, `isAccountQuotaExhausted()` ਨਹੀਂ, ਜੋ ਸਿਰਫ ਖਰਚੀ ਗਈ ਹਰ ਵਿੰਡੋ ਦੇ ਨਾਲ ਇੱਕ ਖਾਤੇ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ), ਜਾਂ ਇੱਕ ਖਾਤੇ 'ਤੇ `expiringCreditHours` (24) ਦੇ ਅੰਦਰ ਖਤਮ ਹੋਣ ਵਾਲਾ ਕ੍ਰੈਡਿਟ ਜਿਸਨੇ ਘੱਟੋ-ਘੱਟ `expiringCreditMinUsedPercent` (50) ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਹੈ।
+5. ਕੁਦਰਤੀ-ਰੀਸੈਟ ਗਾਰਡ: ਜਦੋਂ ਕੰਧ ਵਾਲੀ 5-ਘੰਟੇ ਦੀ ਵਿੰਡੋ `sessionResetGuardMinutes` (90) ਦੇ ਅੰਦਰ ਰੀਸੈਟ ਹੁੰਦੀ ਹੈ, ਜਾਂ `weeklyResetGuardHours` (12) ਦੇ ਅੰਦਰ ਦੀਵਾਰ ਵਾਲੀ ਹਫਤਾਵਾਰੀ ਵਿੰਡੋ ਰੀਸੈਟ ਹੁੰਦੀ ਹੈ ਤਾਂ ਛੱਡੋ।
+6. ਹਫ਼ਤਾਵਾਰੀ ਮੰਜ਼ਿਲ: ਜਦੋਂ ਹਫ਼ਤਾਵਾਰ ਬਾਕੀ `weeklyFloorPercent` (10) ਤੋਂ ਘੱਟ ਹੋਵੇ ਤਾਂ 5-ਘੰਟੇ ਦੇ ਰੀਸੈਟ ਨੂੰ ਛੱਡੋ।
+7. `last-resort` ਮੋਡ: ਛੱਡੋ ਜਦੋਂ ਕਿ ਉਸੇ ਪ੍ਰਦਾਤਾ ਦੇ ਇੱਕ ਹੋਰ ਇਨ-ਸਕੋਪ ਖਾਤੇ ਵਿੱਚ ਦੋਵਾਂ ਵਿੰਡੋਜ਼ ਵਿੱਚ ਘੱਟੋ-ਘੱਟ `poolHeadroomPercent` (10) ਬਚੇ ਹਨ। ਮਿਆਦ ਪੁੱਗਣ ਵਾਲੇ ਕ੍ਰੈਡਿਟ ਟ੍ਰਿਗਰਸ ਇਸ ਨੂੰ ਬਾਈਪਾਸ ਕਰਦੇ ਹਨ।
+8. `dry-run` ਇੱਕ ਕਤਾਰ ਨੂੰ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਅਤੇ ਕੁਝ ਵੀ ਨਹੀਂ ਰਿਡੀਮ ਕਰਦਾ ਹੈ; `last-resort` ਅਤੇ `eager` ਰੀਡੀਮ ਕਰੋ।
 
-ਜੇ ਆਮ routing ਕੋਲ ਯੋਗ managed candidates ਮੌਜੂਦ ਹਨ ਪਰ ਹਰ ਖਾਲੀ candidate ਕਿਸੇ foreign active lease ਦੇ ਕਬਜ਼ੇ ਹੇਠ ਹੈ,
-ਤਾਂ OmniRoute HTTP `429`, lease-capacity-unavailable code, waiting-for-capacity state, ਅਤੇ ਸਭ ਤੋਂ ਪਹਿਲੀ ਸੰਬੰਧਿਤ
-expiry ਤੋਂ ਨਿਕਲਿਆ bounded `Retry-After` ਵਾਪਸ ਕਰਦਾ ਹੈ। ਆਮ empty eligibility lease contention ਨਹੀਂ ਹੈ ਅਤੇ ਇਸ ਦੀਆਂ ਮੌਜੂਦਾ
-routing error semantics ਕਾਇਮ ਰਹਿੰਦੀਆਂ ਹਨ।
+ਗੁੰਮ ਕੋਟਾ ਡੇਟਾ ਕਦੇ ਵੀ ਰੀਡੈਂਪਸ਼ਨ ਨੂੰ ਅਨਲੌਕ ਨਹੀਂ ਕਰਦਾ: ਇੱਕ ਅਣਜਾਣ ਰੀਸੈਟ ਸਮਾਂ ਜਾਂ ਹਫਤਾਵਾਰੀ ਵਰਤੋਂ ਛੱਡ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।
 
-ਸੰਬੰਧਿਤ mechanisms ਵੱਖਰੇ ਰਹਿੰਦੇ ਹਨ:
+**Claude ਸੈਸ਼ਨ ਰੀਸੈੱਟ:** ਵਿਸ਼ੇਸ਼ਤਾ ਬੰਦ, ਜਾਂ `claudeSessionReset` ਬੰਦ ਦੇ ਨਾਲ, ਪ੍ਰਤੀ-ਖਾਤਾ `autoLimitReset` ਟੌਗਲ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਫੈਸਲਾ ਕਰਦਾ ਹੈ। ਦੋਵਾਂ ਦੇ ਚਾਲੂ ਹੋਣ ਦੇ ਨਾਲ, ਵਿਸ਼ੇਸ਼ਤਾ ਪ੍ਰਤੀ-ਖਾਤਾ ਟੌਗਲਾਂ ਨੂੰ ਬਦਲ ਦਿੰਦੀ ਹੈ: ਇੱਕ ਇਨ-ਸਕੋਪ ਖਾਤਾ ਉਦੋਂ ਹੀ ਦਾਅਵਾ ਕਰ ਸਕਦਾ ਹੈ ਜਦੋਂ ਨੀਤੀ ਇਸਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੀ ਹੈ, ਅਤੇ `dry-run` ਮੋਡ ਵਿੱਚ ਕੋਈ ਦਾਅਵਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
 
-- OAuth session occupancy OAuth accounts ਲਈ process-local soft distribution ਹੈ।
-- Account semaphores request-concurrency permits ਦਿੰਦੀਆਂ ਹਨ ਅਤੇ request ਪੂਰੀ ਹੋਣ 'ਤੇ ਖਤਮ ਹੋ ਜਾਂਦੀਆਂ ਹਨ।
-- Exclusive managed session leases durable lifecycle ownership ਹਨ ਅਤੇ generation fence ਲਾਗੂ ਕਰਦੀਆਂ ਹਨ।
+**ਸੁਰੱਖਿਆ:** ਨੌਕਰੀ ਪ੍ਰਤੀ ਟਿੱਕ 'ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਇੱਕ ਕ੍ਰੈਡਿਟ ਰੀਡੀਮ ਕਰਦੀ ਹੈ, ਕ੍ਰੈਡਿਟ ਸੂਚੀਬੱਧ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਫੈਸਲਾ ਕਰਦੀ ਹੈ (ਇੱਕ ਛੱਡਿਆ ਖਾਤਾ ਕਦੇ ਸੂਚੀਬੱਧ ਨਹੀਂ ਹੁੰਦਾ), idempotency ਕੁੰਜੀਆਂ `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਅਸਫਲ ਸੂਚੀ ਜਾਂ ਰੀਡੈਂਪਸ਼ਨ ਤੋਂ ਬਾਅਦ 1 ਘੰਟੇ ਲਈ ਖਾਤੇ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ। ਹਰ ਛੁਟਕਾਰਾ, ਅਸਫਲਤਾ ਅਤੇ ਡਰਾਈ-ਰਨ ਫੈਸਲੇ `audit_log` (`action: "bankedReset.redeem"`, ਕੋਈ ਟੋਕਨ ਜਾਂ ਕ੍ਰੈਡਿਟ ਆਈਡੀ ਨਹੀਂ) ਨੂੰ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ; ਕੈਪਸ ਉਹਨਾਂ ਕਤਾਰਾਂ ਵਿੱਚੋਂ ਗਿਣੇ ਜਾਂਦੇ ਹਨ, ਇਸਲਈ ਉਹ ਮੁੜ ਚਾਲੂ ਹੋਣ ਤੋਂ ਬਚ ਜਾਂਦੇ ਹਨ। ਸਫਲ ਛੁਟਕਾਰਾ `provider.reset_redeemed` ਵੈਬਹੁੱਕ ਨੂੰ ਵੀ ਅੱਗ ਲਗਾ ਦਿੰਦਾ ਹੈ।
+
+ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
+
+### ਸੈਸ਼ਨ ਸਬੰਧ (#7274)
+
+**ਸਕੋਪ:** ਇੱਕ ਕਲਾਇੰਟ ਸੈਸ਼ਨ (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ਸਿਰਲੇਖ) ਇੱਕ ਕੁਨੈਕਸ਼ਨ ਨਾਲ ਪਿੰਨ ਕੀਤਾ ਗਿਆ, ਲਈ** ਕੋਈ ਵੀ** ਪ੍ਰਦਾਤਾ
+
+**ਉਦੇਸ਼:** ਬੇਨਤੀਆਂ ਵਿੱਚ ਇੱਕੋ ਖਾਤੇ 'ਤੇ ਮਲਟੀ-ਟਰਨ ਏਜੰਟ (Claude ਕੋਡ, ਏਡਰ, ਕਸਟਮ ਏਜੰਟ) ਰੱਖੋ, ਪ੍ਰਤੀ-ਖਾਤਾ ਸੈਸ਼ਨ ਸਥਿਤੀ ਵਾਲੇ ਪ੍ਰਦਾਤਾਵਾਂ 'ਤੇ ਕਰਾਸ-ਖਾਤਾ ਸੰਦਰਭ ਨੁਕਸਾਨ ਅਤੇ ਵਾਰ-ਵਾਰ ਕੋਲਡ-ਸਟਾਰਟ 429s ਨੂੰ ਘਟਾਉਂਦੇ ਹੋਏ।
+
+**ਲਾਗੂ ਕਰਨਾ:**
+
+- TTL ਮਤਾ: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
+- ਪਿੰਨ selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- ਨਵੇਂ ਪਿੰਨ: `fill-first`, `priority` ਅਤੇ `cost-optimized` ਇੱਕ ਨਵੇਂ ਸੈਸ਼ਨ ਨੂੰ ਤਰਜੀਹ ਕ੍ਰਮ ਵਿੱਚ ਪਹਿਲੇ ਯੋਗ ਖਾਤੇ ਵਿੱਚ ਪਿੰਨ ਕਰਦੇ ਹਨ (ਉਨ੍ਹਾਂ ਦੀ ਸਮਕਾਲੀ ਕੈਪ 'ਤੇ ਖਾਤਿਆਂ ਨੂੰ ਛੱਡਣਾ), ਇਸਲਈ ਘੱਟ ਤਰਜੀਹਾਂ ਸਿਰਫ਼ ਫੇਲ-ਓਵਰ ਰਹਿੰਦੀਆਂ ਹਨ। ਹੋਰ ਖਾਤਾ ਰਣਨੀਤੀਆਂ ਇਸ ਨੂੰ ਸਭ ਤੋਂ ਘੱਟ ਹਾਲ ਹੀ ਵਿੱਚ ਵਰਤੇ ਗਏ ਖਾਤੇ (`startsNewSessionsOnLru()`) ਵਿੱਚ ਪਿੰਨ ਕਰਦੀਆਂ ਹਨ।
+- ਸਿਰਲੇਖ ਕੱਢਣ (ਆਮ, ਕੋਈ ਵੀ ਪ੍ਰਦਾਤਾ): `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- ਸਥਿਰ ਪਿੰਨ ਟੇਬਲ: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
+- ਸੈਟਿੰਗ: `sessionAffinityTtlMs` (ms ਵਿੱਚ ਗਲੋਬਲ TTL, `0` ਅਯੋਗ ਕਰਦਾ ਹੈ) — `src/lib/db/settings.ts`। ਮਾਈਗ੍ਰੇਸ਼ਨ `124_generic_session_affinity_ttl.sql` ਦੁਆਰਾ ਕੋਡੈਕਸ-ਓਨਲੀ `codexSessionAffinityTtlMs` ਤੋਂ ਨਾਮ ਬਦਲਿਆ ਗਿਆ ਹੈ, ਜੋ ਕਿ ਕਿਸੇ ਵੀ ਪਹਿਲਾਂ-ਸੰਰਚਿਤ Codex TTL ਨਵੇਂ ਡਿਫੌਲਟ ਦੇ ਤੌਰ 'ਤੇ ਰੱਖਦਾ ਹੈ।
+
+#7274 ਤੋਂ ਪਹਿਲਾਂ, `codex` ਛੱਡ ਕੇ ਹਰ ਪ੍ਰਦਾਤਾ ਲਈ `resolveSessionAffinityTtlMs()` `0` ਨੂੰ ਹਾਰਡ-ਬੇਲ ਕੀਤਾ ਸੀ, ਇਸਲਈ TTL ਸੈਟਿੰਗ (ਅਤੇ ਸੈਸ਼ਨ ਸਿਰਲੇਖ) ਦਾ ਕਿਤੇ ਵੀ ਕੋਈ ਪ੍ਰਭਾਵ ਨਹੀਂ ਸੀ ਭਾਵੇਂ ਪਿਨਿੰਗ ਵਿਧੀ ਅਤੇ ਸਿਰਲੇਖ ਕੱਢਣਾ ਪਹਿਲਾਂ ਹੀ ਪ੍ਰਦਾਤਾ-ਅਗਿਆਨਵਾਦੀ ਸਨ। ਫਿਕਸ ਨੇ ਉਸ ਛੇਤੀ-ਵਾਪਸੀ ਨੂੰ ਹਟਾ ਦਿੱਤਾ; TTL ਹੁਣ ਇੱਕ ਵਾਰ `0` ਤੋਂ ਉੱਪਰ ਗਲੋਬਲ ਤੌਰ 'ਤੇ ਸੈੱਟ ਕੀਤੇ ਹਰ ਪ੍ਰਦਾਤਾ 'ਤੇ ਇਕਸਾਰ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।
+
+ਤਿੰਨ ਸੈਸ਼ਨ-ਐਫੀਨਿਟੀ ਸਿਰਲੇਖਾਂ ਨੂੰ ਕਦੇ ਵੀ ਅੱਗੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ — ਐਗਜ਼ੀਕਿਊਟਰ ਕਲਾਇੰਟ ਸਿਰਲੇਖਾਂ ਨੂੰ ਪਾਸ ਕਰਨ ਦੀ ਬਜਾਏ ਸਕ੍ਰੈਚ ਤੋਂ ਆਪਣੇ ਅਪਸਟ੍ਰੀਮ ਹੈਡਰ ਬਣਾਉਂਦੇ ਹਨ, ਇਸਲਈ ਇਹ ਸਿਰਫ ਇੱਕ ਅੰਦਰੂਨੀ ਸਬੰਧ ਆਈਡੀ ਰਹਿੰਦਾ ਹੈ।
+
+### ਰੱਦ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰ (`revokedCredentialFailover`) ਤੋਂ ਬਾਅਦ ਫੇਲਓਵਰ
+
+**ਸਕੋਪ:** ਇੱਕ ਕਲਾਇੰਟ ਬੇਨਤੀ (ਇੱਕ ਕੰਬੋ ਬੇਨਤੀ ਦਾ ਹਰ ਟੀਚਾ ਇਸਨੂੰ ਸਾਂਝਾ ਕਰਦਾ ਹੈ)। ਆਪਟ-ਇਨ; ਗੈਰਹਾਜ਼ਰ ਜਾਂ `any-account` ਡਿਫਾਲਟ ਫੇਲਓਵਰ ਰੱਖਦਾ ਹੈ।
+
+**ਉਦੇਸ਼:** ਜਦੋਂ ਕੋਈ ਖਾਤਾ ਰੱਦ-ਕਲਾਸ 401 (`token_invalidated`, `token_revoked`, ਇੱਕ ਰੱਦ ਰਿਫਰੈਸ਼ ਟੋਕਨ, ਇੱਕ ਅਕਿਰਿਆਸ਼ੀਲ ਖਾਤਾ) ਨਾਲ ਜਵਾਬ ਦਿੰਦਾ ਹੈ, ਤਾਂ ਡਿਫੌਲਟ ਰਾਊਟਰ ਅਗਲੇ ਖਾਤੇ 'ਤੇ ਬੇਨਤੀ ਨੂੰ ਮੁੜ-ਪਲੇਅ ਕਰਦਾ ਹੈ। OAuth ਸੀਟਾਂ ਲਈ ਜੋ ਇੱਕ ਅੱਪਸਟ੍ਰੀਮ ਵਰਕਸਪੇਸ (ਉਦਾਹਰਨ ਲਈ ਕਈ ChatGPT Business/Team ਸੀਟਾਂ) ਨੂੰ ਸਾਂਝਾ ਕਰਦੀਆਂ ਹਨ, ਜੋ ਉਸੇ ਵਰਕਸਪੇਸ ਦੀ ਇੱਕ ਭੈਣ-ਭਰਾ ਦੀ ਸੀਟ 'ਤੇ ਰੱਦ ਕੀਤੀ ਗਈ ਸੀਟ 'ਤੇ ਸ਼ੁਰੂ ਹੋਈ ਗੱਲਬਾਤ ਨੂੰ ਦੁਬਾਰਾ ਚਲਾਉਂਦੀ ਹੈ। ਓਪਰੇਟਰ ਜੋ 401 ਨੂੰ ਦਰਸਾਉਣ ਦੀ ਬਜਾਏ ਉਸ ਫੇਲਓਵਰ ਨੂੰ ਸੀਮਤ ਜਾਂ ਬੰਦ ਕਰ ਸਕਦੇ ਹਨ।
+
+- ਸੈਟਿੰਗ: `revokedCredentialFailover: { mode, providers }` — `mode` `any-account` (ਡਿਫੌਲਟ), `other-workspace` (ਉਸੇ `providerSpecificData.workspaceId` ਵਾਲੇ ਖਾਤਿਆਂ ਨੂੰ ਛੱਡੋ, ਮੁੱਲ Codex `chatgpt-account-id` ਵਜੋਂ ਭੇਜਦਾ ਹੈ) ਜਾਂ `none` (ਪ੍ਰਦਾਤਾ ਦਾ ਕੋਈ ਹੋਰ ਖਾਤਾ ਨਹੀਂ; ਗਾਹਕ ਨੂੰ 401 ਮਿਲਦਾ ਹੈ)। `providers` `mode` ਪ੍ਰਤੀ ਪ੍ਰਦਾਤਾ id ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ। ਸਕੀਮਾ: `src/shared/validation/settingsSchemas.ts`; ਰੈਜ਼ੋਲਿਊਸ਼ਨ: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`
+- ਲਾਗੂ ਕਰਨਾ: `src/sse/handlers/chat/revokedCredentialFailover.ts` (ਕਲਾਸਫਾਇਰ ਅਤੇ ਬੇਨਤੀ-ਸਕੋਪਡ ਗਾਰਡ), `src/sse/handlers/chat.ts` ਵਿੱਚ `handleSingleModelChat` ਵਿੱਚ ਵਾਇਰਡ। ਗਾਰਡ ਬਲਾਕਾਂ ਦੇ ਇੱਕ ਕੰਬੋ ਟਾਰਗੇਟ ਦਾ ਜਵਾਬ ਸਥਾਨਕ ਤੌਰ 'ਤੇ `revoked_credential_failover_blocked`, ਇੱਕ ਬੇਨਤੀ-ਸਕੋਪ ਕੋਡ ਨਾਲ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ, ਇਸਲਈ ਜਿਸ ਖਾਤੇ ਨੂੰ ਇਸ ਨੇ ਕਦੇ ਡਾਇਲ ਨਹੀਂ ਕੀਤਾ, ਉਸ ਨੂੰ ਠੰਡਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+- ਸਿਰਫ਼ ਇਨ-ਬੇਨਤੀ ਫੇਲਓਵਰ ਬਦਲਦਾ ਹੈ। ਰੱਦ ਕੀਤਾ ਗਿਆ ਖਾਤਾ ਅਜੇ ਵੀ ਪਹਿਲਾਂ ਵਾਂਗ `markAccountUnavailable` ਅਤੇ ਰਿਫ੍ਰੈਸ਼ ਮਾਰਗ ਦੁਆਰਾ ਚਿੰਨ੍ਹਿਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਬਾਅਦ ਦੀ ਬੇਨਤੀ ਨੂੰ ਆਮ ਤੌਰ 'ਤੇ ਰੂਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਵਰਕਸਪੇਸ ਆਈਡੀ ਤੋਂ ਬਿਨਾਂ ਖਾਤਿਆਂ ਨੂੰ ਕਦੇ ਵੀ ਸਾਂਝਾ ਕਰਨ ਵਾਲਾ ਨਹੀਂ ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ; `none` ਦੀ ਵਰਤੋਂ ਕਰੋ ਜਦੋਂ ਇਹ ਬਹੁਤ ਮਨਜ਼ੂਰ ਹੈ।
+
+ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/unit/revoked-credential-failover.test.ts`.
+
+### ਵਿਸ਼ੇਸ਼ ਪ੍ਰਬੰਧਿਤ ਸੈਸ਼ਨ ਕਨੈਕਸ਼ਨ ਲੀਜ਼
+
+**ਸਕੋਪ:** ਇੱਕ ਸਰਗਰਮ ਪ੍ਰਬੰਧਿਤ HTTP client/session ਕੋਲ ਇੱਕ ਯੋਗ OmniRoute ਕਨੈਕਸ਼ਨ ਹੈ।
+
+**ਉਦੇਸ਼:** ਉਹਨਾਂ ਗਾਹਕਾਂ ਲਈ ਟਿਕਾਊ ਵਿਸ਼ੇਸ਼ ਕੁਨੈਕਸ਼ਨ ਮਲਕੀਅਤ ਪ੍ਰਦਾਨ ਕਰੋ ਜਿਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀਆਂ ਦੇ ਵਿਚਕਾਰ ਸਖ਼ਤ ਰੂਟਿੰਗ ਵਾੜ ਦੀ ਲੋੜ ਹੈ। ਇਹ ਸੈਸ਼ਨ ਐਫੀਨਿਟੀ ਤੋਂ ਵੱਖਰਾ ਹੈ, ਜੋ ਕਿ ਇੱਕ ਨਰਮ ਨਿਰੰਤਰਤਾ ਤਰਜੀਹ ਹੈ: ਇੱਕ ਨਿਵੇਕਲਾ ਲੀਜ਼ SQLite ਵਿੱਚ ਜੀਵਨ-ਚੱਕਰ ਸਥਿਤੀ ਨੂੰ ਕਾਇਮ ਰੱਖਦਾ ਹੈ, ਗਲੋਬਲ ਸਰਗਰਮ-ਮਾਲਕ ਅਤੇ ਕਿਰਿਆਸ਼ੀਲ-ਕੁਨੈਕਸ਼ਨ ਵਿਲੱਖਣਤਾ ਨੂੰ ਲਾਗੂ ਕਰਦਾ ਹੈ, ਅਤੇ ਪ੍ਰਦਾਤਾ ਡਿਸਪੈਚ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਪੁਰਾਣੀ ਪੀੜ੍ਹੀ ਨੂੰ ਰੱਦ ਕਰਦਾ ਹੈ।
+
+ਵਿਸ਼ੇਸ਼ਤਾ ਪ੍ਰਤੀ API ਕੁੰਜੀ ਨੂੰ ਚੁਣਨਾ ਹੈ। ਇੱਕ ਪ੍ਰਬੰਧਿਤ ਕੁੰਜੀ ਵਿੱਚ `lease:exclusive` ਸਕੋਪ ਅਤੇ ਇੱਕ ਸਪਸ਼ਟ ਗੈਰ-ਖਾਲੀ `allowedConnections` ਸੂਚੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ। ਕੋਈ ਵੀ HTTP ਕਲਾਇੰਟ ਲਾਈਫਸਾਈਕਲ ਐਂਡਪੁਆਇੰਟ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕਦਾ ਹੈ; ਕੋਈ ਕਲਾਇੰਟ ਨਾਮ, ਉਪਭੋਗਤਾ-ਏਜੰਟ, ਪ੍ਰਦਾਤਾ, OAuth ਵਿਧੀ, ਜਾਂ ਮਾਡਲ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ। ਲੀਜ਼ ਇੱਕ ਕਨੈਕਸ਼ਨ ਦਾ ਮਾਲਕ ਹੈ, ਇੱਕ ਮਾਡਲ ਨਹੀਂ, ਇਸਲਈ ਇੱਕ ਮਾਡਲ ਤਬਦੀਲੀ ਬਾਈਡਿੰਗ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੀ ਹੈ ਜਦੋਂ ਕਿ ਕੁਨੈਕਸ਼ਨ ਆਮ ਤੌਰ 'ਤੇ ਯੋਗ ਰਹਿੰਦਾ ਹੈ। ਸਧਾਰਣ ਮਾਡਲ, ਕੋਟਾ, ਸਿਹਤ, ਕੂਲਡਾਊਨ, ਅਤੇ ਅਨੁਮਤੀ ਸੂਚੀ ਦੇ ਨਿਯਮ ਅਧਿਕਾਰਤ ਰਹਿੰਦੇ ਹਨ ਅਤੇ ਉਸੇ ਪੀੜ੍ਹੀ ਨੂੰ ਕਿਸੇ ਹੋਰ ਮੁਫ਼ਤ ਯੋਗ ਕਨੈਕਸ਼ਨ ਵਿੱਚ ਤਬਦੀਲ ਕਰ ਸਕਦੇ ਹਨ।
+
+ਜੀਵਨ ਚੱਕਰ `POST /api/v1/session-leases` ਹੈ JSON ਕਿਰਿਆਵਾਂ `acquire`, `renew`, ਅਤੇ `release`. ਪ੍ਰਬੰਧਿਤ ਅਨੁਮਾਨ ਬੇਨਤੀਆਂ ਅਪਾਰਦਰਸ਼ੀ `X-OmniRoute-Lease-Owner` ਮੁੱਲ ਅਤੇ ਸਹੀ `X-OmniRoute-Lease-Generation` ਪੇਸ਼ ਕਰਦੀਆਂ ਹਨ। ਮਾਲਕ 43 base64url ਅੱਖਰ ਦੇ ਬਾਅਦ `vlo_` ਵਰਤੋਂ ਕਰਦਾ ਹੈ; ਸਿਰਫ਼ ਇਸਦਾ SHA-256 ਹੈਸ਼ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਹਰ ਅੰਤਮ ਡਿਸਪੈਚ ਵਾੜ ਪ੍ਰਮਾਣਿਤ API ਕੁੰਜੀ ID ਅਤੇ ਕਿਰਿਆਸ਼ੀਲ ਕੁਨੈਕਸ਼ਨ ID ਵੀ ਬੰਨ੍ਹਦੀ ਹੈ। ਲੀਜ਼ ਕੰਟਰੋਲ ਸਿਰਲੇਖ ਲੌਗਸ, ਬਰਕਰਾਰ ਬੇਨਤੀ ਸਨੈਪਸ਼ਾਟ, ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ ਐਗਜ਼ੀਕਿਊਟਰ ਸਿਰਲੇਖਾਂ ਤੋਂ ਹਟਾ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।
+
+ਜੇਕਰ ਸਾਧਾਰਨ ਰੂਟਿੰਗ ਵਿੱਚ ਯੋਗ ਪ੍ਰਬੰਧਿਤ ਉਮੀਦਵਾਰ ਹਨ ਪਰ ਹਰੇਕ ਆਜ਼ਾਦ ਉਮੀਦਵਾਰ ਇੱਕ ਵਿਦੇਸ਼ੀ ਸਰਗਰਮ ਲੀਜ਼ ਦੁਆਰਾ ਕਬਜ਼ਾ ਕਰ ਲਿਆ ਗਿਆ ਹੈ, OmniRoute HTTP `429`, ਲੀਜ਼-ਸਮਰੱਥਾ-ਅਣਉਪਲਬਧ ਕੋਡ, ਇੱਕ ਉਡੀਕ-ਸਮਰੱਥਾ ਸਥਿਤੀ, ਅਤੇ ਇੱਕ ਸੀਮਾਬੱਧ `Retry-After` ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਸੰਬੰਧਿਤ ਮਿਆਦ ਤੋਂ ਲਿਆ ਗਿਆ ਹੈ। ਸਧਾਰਣ ਖਾਲੀ ਯੋਗਤਾ ਲੀਜ਼ ਵਿਵਾਦ ਨਹੀਂ ਹੈ ਅਤੇ ਇਸਦੀ ਮੌਜੂਦਾ ਰੂਟਿੰਗ ਗਲਤੀ ਅਰਥ-ਵਿਗਿਆਨ ਨੂੰ ਰੱਖਦੀ ਹੈ।
+
+ਸੰਬੰਧਿਤ ਮਕੈਨਿਜ਼ਮ ਵੱਖਰੇ ਰਹਿੰਦੇ ਹਨ:
+
+- OAuth ਸੈਸ਼ਨ ਆਕੂਪੈਂਸੀ OAuth ਖਾਤਿਆਂ ਲਈ ਪ੍ਰਕਿਰਿਆ-ਸਥਾਨਕ ਨਰਮ ਵੰਡ ਹੈ।
+- ਖਾਤਾ ਸੇਮਾਫੋਰਸ ਬੇਨਤੀ-ਸਮਕਾਲੀ ਪਰਮਿਟ ਪ੍ਰਦਾਨ ਕਰਦੇ ਹਨ ਅਤੇ ਬੇਨਤੀ ਪੂਰੀ ਹੋਣ 'ਤੇ ਸਮਾਪਤ ਹੋ ਜਾਂਦੇ ਹਨ।
+- ਵਿਸ਼ੇਸ਼ ਪ੍ਰਬੰਧਿਤ ਸੈਸ਼ਨ ਲੀਜ਼ ਇੱਕ ਪੀੜ੍ਹੀ ਦੀ ਵਾੜ ਦੇ ਨਾਲ ਟਿਕਾਊ ਜੀਵਨ ਚੱਕਰ ਦੀ ਮਲਕੀਅਤ ਹਨ।
 
 ---
 
-## 3. ਮਾਡਲ ਲੌਕਆਉਟ
+## 3. ਮਾਡਲ ਲਾਕਆਉਟ
 
-**ਦਾਇਰਾ:** ਪ੍ਰਦਾਤਾ + ਕਨੈਕਸ਼ਨ + ਮਾਡਲ ਤ੍ਰਿਯਾ।
+**ਸਕੋਪ:** ਪ੍ਰਦਾਤਾ + ਕਨੈਕਸ਼ਨ + ਮਾਡਲ ਟ੍ਰਿਪਲ।
 
-**ਸਥਿਤੀ ਅਨੁਸਾਰ ਮੁੱਖ ਦਾਇਰਾ:** ਅਸਫਲ ਸਥਿਤੀ ਇਹ ਨਿਰਧਾਰਤ ਕਰਦੀ ਹੈ ਕਿ ਲੌਕਆਉਟ ਕਿਸ ਕੁੰਜੀ ਵਿੱਚ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ
-(`resolveLockoutScope()` in `open-sse/services/accountFallback/exactModelLock.ts`):
+**ਸਥਿਤੀ ਦੁਆਰਾ ਮੁੱਖ ਦਾਇਰੇ:** ਅਸਫਲ ਸਥਿਤੀ ਇਹ ਫੈਸਲਾ ਕਰਦੀ ਹੈ ਕਿ ਲਾਕਆਉਟ ਕਿਹੜੀ ਕੁੰਜੀ ਨੂੰ ਲਿਖਦਾ ਹੈ (`resolveLockoutScope()` ਵਿੱਚ `open-sse/services/accountFallback/exactModelLock.ts`):
 
-- `429` / `403` / `402` — ਕੋਟਾ ਜਾਂ ਅਧਿਕਾਰਤਾ ਸੰਕੇਤ — **ਕੋਟਾ ਪਰਿਵਾਰ** ਨੂੰ ਲੌਕ ਕਰੋ:
-  codex ਲਈ ਪੂਰਾ `codex` / `spark` ਦਾਇਰਾ (ਕਨੈਕਸ਼ਨ ਦੇ ਹਰੇਕ `gpt-5*` ਮਾਡਲ ਲਈ), ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ `getQuotaScopedModelForProvider()`।
-- `404` ਬੇਸ ਮਾਡਲ ਨੂੰ ਲੌਕ ਕਰਦਾ ਹੈ (`getModelLockKey()` `not_found` ਨੂੰ ਹੋਰ ਸੀਮਿਤ ਕਰਦਾ ਹੈ)।
-- ਕੋਈ ਹੋਰ ਸਥਿਤੀ — `5xx` ਟ੍ਰਾਂਸਪੋਰਟ/ਸਰਵਰ ਅਸਫਲਤਾਵਾਂ ਅਤੇ ਗੁਣਵੱਤਾ ਜਾਂਚ ਤੋਂ OmniRoute ਦਾ ਖੁਦ ਬਣਾਇਆ `502` — ਸਿਰਫ਼ **ਸਟੀਕ**
-  ਪ੍ਰਦਾਤਾ/ਕਨੈਕਸ਼ਨ/ਮਾਡਲ ਤ੍ਰਿਯਾ ਨੂੰ ਲੌਕ ਕਰਦੀ ਹੈ। ਇੱਕ ਮਾਡਲ ਉੱਤੇ ਖ਼ਰਾਬ ਸਟ੍ਰੀਮ ਖਾਤੇ ਦੇ ਕੋਟੇ ਬਾਰੇ ਸਬੂਤ ਨਹੀਂ ਹੈ; ਇਸ ਨਿਯਮ ਤੋਂ ਪਹਿਲਾਂ
-  `codex/gpt-5.6-luna` ਉੱਤੇ ਇੱਕ ਖਾਲੀ ਜਵਾਬ ਨੇ ਉਸ ਕਨੈਕਸ਼ਨ ਦੇ ਹਰੇਕ `gpt-5*` ਮਾਡਲ ਨੂੰ 2–30 ਮਿੰਟਾਂ ਲਈ (ਵੱਧਦੇ ਹੋਏ)
-  ਰੂਟਿੰਗ ਤੋਂ ਹਟਾ ਦਿੱਤਾ ਸੀ, ਜਦਕਿ ਇਸ ਦਾ ਕੋਟਾ ਅਛੁੱਤਾ ਰਿਹਾ।
-- ਕਾਲਰ ਦਾ ਸਪਸ਼ਟ `scope` ਵਿਕਲਪ ਹਮੇਸ਼ਾ ਪਹਿਲ ਦੇਂਦਾ ਹੈ (Antigravity `"exact"` ਪਾਸ ਕਰਦਾ ਹੈ)।
+- `429` / `403` / `402` — ਇੱਕ ਕੋਟਾ ਜਾਂ ਇੰਟਾਈਟਲਮੈਂਟ ਸਿਗਨਲ — ਲਾਕ** ਕੋਟਾ ਪਰਿਵਾਰ** : ਕੋਡੈਕਸ ਲਈ ਪੂਰੇ `codex` / `spark` ਸਕੋਪ (ਕੁਨੈਕਸ਼ਨ ਦਾ ਹਰ `gpt-5*` ਮਾਡਲ), ਹੋਰ ਪ੍ਰਦਾਤਾ `getQuotaScopedModelForProvider()` ਲਈ।
+- `404` ਨੰਗੇ ਮਾਡਲ ਨੂੰ ਲਾਕ ਕਰਦਾ ਹੈ (`getModelLockKey()` `not_found` ਨੂੰ ਸੰਕੁਚਿਤ ਕਰਦਾ ਹੈ)।
+- ਕੋਈ ਵੀ ਹੋਰ ਸਥਿਤੀ — `5xx` transport/server ਅਸਫਲਤਾਵਾਂ ਅਤੇ ਗੁਣਵੱਤਾ ਪ੍ਰਮਾਣਿਕਤਾ ਤੋਂ OmniRoute ਦਾ ਆਪਣਾ ਸੰਸ਼ਲੇਸ਼ਿਤ `502` — ਨੂੰ ਲਾਕ ਕਰਦਾ ਹੈ** ਸਹੀ** ਸਿਰਫ਼ provider/connection/model tuple. ਇੱਕ ਮਾਡਲ 'ਤੇ ਇੱਕ ਖਰਾਬ ਸਟ੍ਰੀਮ ਖਾਤੇ ਦੇ ਕੋਟੇ ਬਾਰੇ ਸਬੂਤ ਨਹੀਂ ਹੈ; ਇਸ ਨਿਯਮ ਤੋਂ ਪਹਿਲਾਂ `codex/gpt-5.6-luna` 'ਤੇ ਇੱਕ ਖਾਲੀ ਜਵਾਬ ਨੇ ਉਸ ਕੁਨੈਕਸ਼ਨ ਦੇ ਹਰੇਕ `gpt-5*` ਮਾਡਲ ਨੂੰ 2-30 ਮਿੰਟ (ਵਧਦੇ) ਲਈ ਰੂਟਿੰਗ ਤੋਂ ਹਟਾ ਦਿੱਤਾ ਜਦੋਂ ਕਿ ਇਸਦਾ ਕੋਟਾ ਅਛੂਤ ਸੀ।
+- ਇੱਕ ਕਾਲਰ ਦਾ ਸਪੱਸ਼ਟ `scope` ਵਿਕਲਪ ਹਮੇਸ਼ਾ ਜਿੱਤਦਾ ਹੈ (Antigravity ਪਾਸ ਕਰਦਾ ਹੈ `"exact"`)।
 
-**ਉਦੇਸ਼:** ਜਦੋਂ ਸਿਰਫ਼ ਇੱਕ ਮਾਡਲ ਉਪਲਬਧ ਨਾ ਹੋਵੇ ਜਾਂ ਕੋਟਾ-ਸੀਮਿਤ ਹੋਵੇ, ਤਾਂ ਪੂਰੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਅਸਮਰੱਥ ਕਰਨ ਤੋਂ ਬਚਣਾ।
+**ਉਦੇਸ਼:** ਜਦੋਂ ਸਿਰਫ਼ ਇੱਕ ਮਾਡਲ ਉਪਲਬਧ ਨਾ ਹੋਵੇ ਜਾਂ ਕੋਟਾ-ਸੀਮਤ ਹੋਵੇ ਤਾਂ ਪੂਰੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਅਯੋਗ ਕਰਨ ਤੋਂ ਬਚੋ।
 
 **ਉਦਾਹਰਨਾਂ:**
 
-- 429 ਵਾਪਸ ਕਰਨ ਵਾਲੇ ਪ੍ਰਤੀ-ਮਾਡਲ ਕੋਟਾ ਪ੍ਰਦਾਤਾ
-- ਇੱਕ ਗੁੰਮ ਮਾਡਲ ਲਈ 404 ਵਾਪਸ ਕਰਨ ਵਾਲੇ ਸਥਾਨਕ ਪ੍ਰਦਾਤਾ
-- ਪ੍ਰਦਾਤਾ-ਵਿਸ਼ੇਸ਼ ਮੋਡ/ਮਾਡਲ ਅਨੁਮਤੀ ਅਸਫਲਤਾਵਾਂ (ਜਿਵੇਂ Grok ਮੋਡ)
+- ਪ੍ਰਤੀ-ਮਾਡਲ ਕੋਟਾ ਪ੍ਰਦਾਤਾ 429 ਵਾਪਸ ਕਰ ਰਹੇ ਹਨ
+- ਇੱਕ ਗੁੰਮ ਹੋਏ ਮਾਡਲ ਲਈ 404 ਵਾਪਸ ਕਰਨ ਵਾਲੇ ਸਥਾਨਕ ਪ੍ਰਦਾਤਾ
+- ਪ੍ਰਦਾਤਾ-ਵਿਸ਼ੇਸ਼ mode/model ਅਨੁਮਤੀ ਅਸਫਲਤਾਵਾਂ (ਉਦਾਹਰਨ ਲਈ, Grok ਮੋਡ)
 
-**ਲਾਗੂਕਰਨ:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`।
+**ਲਾਗੂ ਕਰਨਾ:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
 ### ਮਾਡਲ ਕੂਲਡਾਊਨ ਡੈਸ਼ਬੋਰਡ (v3.8.0)
 
-UI: Settings → Model Cooldowns (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: ਸੈਟਿੰਗਾਂ → ਮਾਡਲ ਕੂਲਡਾਊਨ (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-ਸਰਗਰਮ ਲੌਕਆਉਟਾਂ ਦੀ ਸੂਚੀ ਇਨ੍ਹਾਂ ਸਮੇਤ ਦਿੰਦਾ ਹੈ: ਪ੍ਰਦਾਤਾ, ਕਨੈਕਸ਼ਨ, ਮਾਡਲ, ਕਾਰਨ, expiresAt। ਓਪਰੇਟਰ ਕਾਰਡ ਵਿੱਚੋਂ ਕਿਸੇ ਮਾਡਲ ਨੂੰ ਹੱਥੋਂ ਮੁੜ-ਸਮਰੱਥ ਕਰ ਸਕਦੇ ਹਨ।
+ਇਸ ਨਾਲ ਕਿਰਿਆਸ਼ੀਲ ਤਾਲਾਬੰਦੀਆਂ ਦੀ ਸੂਚੀ: ਪ੍ਰਦਾਤਾ, ਕਨੈਕਸ਼ਨ, ਮਾਡਲ, ਕਾਰਨ, expiresAt। ਆਪਰੇਟਰ ਕਾਰਡ ਤੋਂ ਇੱਕ ਮਾਡਲ ਨੂੰ ਹੱਥੀਂ ਮੁੜ-ਯੋਗ ਕਰ ਸਕਦੇ ਹਨ।
 
 **REST API:**
 
-- `GET /api/resilience/model-cooldowns` — ਸਰਗਰਮ ਲੌਕਆਉਟਾਂ ਦੀ ਸੂਚੀ
-- `DELETE /api/resilience/model-cooldowns` — ਹੱਥੋਂ ਮੁੜ-ਸਮਰੱਥ ਕਰਨਾ। ਬਾਡੀ: `{provider, connection, model}`। Auth: management.
+- `GET /api/resilience/model-cooldowns` — ਸੂਚੀ ਕਿਰਿਆਸ਼ੀਲ ਤਾਲਾਬੰਦੀਆਂ
+- `DELETE /api/resilience/model-cooldowns` — ਮੈਨੂਅਲ ਮੁੜ-ਯੋਗ ਕਰੋ। ਸਰੀਰ: `{provider, connection, model}`. ਪ੍ਰਮਾਣ: ਪ੍ਰਬੰਧਨ।
 
-### ਕੂਲਡਾਊਨ ਮੈਨੇਜਰ
+### ਕੂਲਡਾਉਨ ਮੈਨੇਜਰ
 
-UI: Monitoring → Cooldown Manager (`src/app/(dashboard)/dashboard/resilience/cooldowns/`)।
+UI: ਨਿਗਰਾਨੀ → ਕੂਲਡਾਉਨ ਮੈਨੇਜਰ (`src/app/(dashboard)/dashboard/resilience/cooldowns/`)।
 
-ਹਰੇਕ ਅਜਿਹੇ ਕਨੈਕਸ਼ਨ ਲਈ ਇੱਕ ਪੰਨਾ ਜੋ ਅਸਥਾਈ ਕਾਰਨ ਕਰਕੇ ਰੂਟਿੰਗ ਤੋਂ ਬਾਹਰ ਹੈ, ਇਸ ਦੀ ਬਜਾਏ ਕਿ ਹਰੇਕ ਪ੍ਰਦਾਤਾ ਪੰਨਾ ਖੋਲ੍ਹਿਆ ਜਾਵੇ। ਇਹ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ, ਮਾਡਲ ਲੌਕਆਉਟ ਅਤੇ ਟਰਮੀਨਲ
-ਸਥਿਤੀਆਂ ਦੀ ਸੂਚੀ ਦਿੰਦਾ ਹੈ; ਇਨ੍ਹਾਂ ਨੂੰ ਪ੍ਰਤੀ ਕਨੈਕਸ਼ਨ, ਚੋਣ ਲਈ, ਜਾਂ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਦੇ ਸਾਰੇ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਸਾਫ਼ ਕਰਦਾ ਹੈ; ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ ਟਿਊਨ ਕੀਤੇ ਕੂਲਡਾਊਨ ਨਿਯਮਾਂ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ: `streamStallCooldown.enabled` ਅਤੇ OAuth / API-key
-`connectionCooldown` ਦਾ ਬੇਸ ਕੂਲਡਾਊਨ ਅਤੇ ਅਧਿਕਤਮ ਬੈਕਆਫ਼ ਪੜਾਅ (ਇਹ `PATCH /api/resilience` ਰਾਹੀਂ ਸੁਰੱਖਿਅਤ ਹੁੰਦੇ ਹਨ)। ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ (`banned`, `expired`, `credits_exhausted`) ਦੀ
-ਸੂਚੀ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ, ਪਰ ਇੱਥੇ ਕਦੇ ਸਾਫ਼ ਨਹੀਂ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ।
+ਹਰੇਕ ਪ੍ਰਦਾਤਾ ਪੰਨੇ ਨੂੰ ਖੋਲ੍ਹਣ ਦੀ ਬਜਾਏ, ਕਿਸੇ ਅਸਥਾਈ ਕਾਰਨ ਕਰਕੇ ਰੂਟਿੰਗ ਤੋਂ ਬਾਹਰ ਹੋਣ ਵਾਲੇ ਹਰੇਕ ਕਨੈਕਸ਼ਨ ਲਈ ਇੱਕ ਪੰਨਾ। ਇਹ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ, ਮਾਡਲ ਲਾਕਆਉਟਸ ਅਤੇ ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ ਨੂੰ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ, ਉਹਨਾਂ ਨੂੰ ਪ੍ਰਤੀ ਕੁਨੈਕਸ਼ਨ, ਇੱਕ ਚੋਣ ਲਈ, ਜਾਂ ਇੱਕ ਪ੍ਰਦਾਤਾ ਦੇ ਸਾਰੇ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਸਾਫ਼ ਕਰਦਾ ਹੈ, ਅਤੇ ਸਭ ਤੋਂ ਵੱਧ-ਟਿਊਨਡ ਕੂਲਡਾਉਨ ਨਿਯਮਾਂ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ: `streamStallCooldown.enabled` ਅਤੇ OAuth / API-ਕੁੰਜੀ `connectionCooldown` ਬੇਸ ਕੂਲਡਾਉਨ ਅਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਬੈਕਆਫ ਸਟੈਪਸ ( `PATCH /api/resilience` ਦੁਆਰਾ ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਗਏ)। ਟਰਮੀਨਲ ਅਵਸਥਾਵਾਂ (`banned`, `expired`, `credits_exhausted`) ਸੂਚੀਬੱਧ ਹਨ ਪਰ ਇੱਥੇ ਕਦੇ ਵੀ ਸਾਫ਼ ਨਹੀਂ ਕੀਤੀਆਂ ਗਈਆਂ।
 
-ਇਸੇ ਪੰਨੇ ਉੱਤੇ **Error cooldown rules** ਕਾਰਡ ਓਪਰੇਟਰ ਗਲਤੀ ਨਿਯਮਾਂ (`settings.providerErrorRules`) ਅਤੇ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ catch-all ਡਿਫ਼ਾਲਟਾਂ
-(`settings.providerErrorDefaults`) ਨੂੰ `PATCH /api/settings` ਰਾਹੀਂ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ — ਇਹ ਦੇਖਣ ਲਈ ਕਿ ਇਹ ਕਿਵੇਂ ਮਿਲਦੇ ਹਨ, §7 ਅਧੀਨ "Operator-declared
-rules" ਵੇਖੋ। ਮਿਆਦਾਂ Default (ਕੋਈ ਸਪਸ਼ਟ ਕੂਲਡਾਊਨ ਨਹੀਂ), 30 min,
-1 h, 5 h, 24 h, ਜਾਂ 1 ਤੋਂ 43,200 ਮਿੰਟਾਂ (30 ਦਿਨ) ਦੀ ਕਸਟਮ ਮਿਆਦ ਹੋ ਸਕਦੀਆਂ ਹਨ।
+ਦ** ਕੂਲਡਾਊਨ ਨਿਯਮਾਂ ਵਿੱਚ ਗੜਬੜ** ਉਸੇ ਪੰਨੇ 'ਤੇ ਕਾਰਡ ਓਪਰੇਟਰ ਗਲਤੀ ਨਿਯਮਾਂ (`settings.providerErrorRules`) ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ ਅਤੇ `PATCH /api/settings` — ਦੁਆਰਾ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਕੈਚ-ਆਲ ਡਿਫਾਲਟ (`settings.providerErrorDefaults`) ਨੂੰ §7 ਦੇ ਹੇਠਾਂ "ਓਪਰੇਟਰ ਦੁਆਰਾ ਘੋਸ਼ਿਤ ਨਿਯਮ" ਦੇਖੋ ਕਿ ਉਹ ਕਿਵੇਂ ਮੇਲ ਖਾਂਦੇ ਹਨ। ਮਿਆਦਾਂ ਪੂਰਵ-ਨਿਰਧਾਰਤ ਹਨ (ਕੋਈ ਸਪੱਸ਼ਟ ਕੂਲਡਾਊਨ ਨਹੀਂ), 30 ਮਿੰਟ, 1 ਘੰਟੇ, 5 ਘੰਟੇ, 24 ਘੰਟੇ, ਜਾਂ ਇੱਕ ਕਸਟਮ 1 ਤੋਂ 43,200 ਮਿੰਟ (30 ਦਿਨ)।
 
-**REST API** (`src/lib/resilience/cooldownManager.ts`, auth: management):
+**REST API** (`src/lib/resilience/cooldownManager.ts`, auth: ਪ੍ਰਬੰਧਨ):
 
-- `GET /api/resilience/cooldowns[?provider=]` — ਸਥਿਤੀ, ਬਾਕੀ ਕੂਲਡਾਊਨ,
-  ਬੈਕਆਫ਼ ਪੱਧਰ, ਆਖ਼ਰੀ ਗਲਤੀ ਕਿਸਮ ਅਤੇ ਮਾਡਲ ਲੌਕਆਉਟਾਂ ਵਾਲੇ ਕਨੈਕਸ਼ਨ (ਕੋਈ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਨਹੀਂ)
-- `POST /api/resilience/cooldowns` — ਬਾਡੀ `{connectionIds: string[]}` ਜਾਂ
-  `{all: true, provider?}`; ਵਾਪਸ ਕਰਦਾ ਹੈ `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
+- ਸਥਿਤੀ ਦੇ ਨਾਲ `GET /api/resilience/cooldowns[?provider=]` — ਕਨੈਕਸ਼ਨ, ਬਾਕੀ ਕੂਲਡਾਉਨ, ਬੈਕਆਫ ਪੱਧਰ, ਆਖਰੀ ਗਲਤੀ ਕਿਸਮ ਅਤੇ ਮਾਡਲ ਲਾਕਆਉਟਸ (ਕੋਈ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨਹੀਂ)
+- `POST /api/resilience/cooldowns` — ਸਰੀਰ `{connectionIds: string[]}` ਜਾਂ `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}` ਵਾਪਸ ਕਰਦਾ ਹੈ
 
-### ਲੌਕਆਉਟ ਸੈਟਿੰਗਾਂ UI + ਸਫਲਤਾ-ਘਟਾਅ ਰਿਕਵਰੀ (v3.8.23)
+### ਲੌਕਆਊਟ ਸੈਟਿੰਗਜ਼ UI + ਸਫਲਤਾ-ਸੜਨ ਰਿਕਵਰੀ (v3.8.23)
 
-ਮਾਡਲ ਲੌਕਆਉਟ ਹਮੇਸ਼ਾ-ਚਾਲੂ ਹਾਰਡਕੋਡ ਕੀਤੇ ਵਿਹਾਰ ਤੋਂ ਇੱਕ ਪੂਰੀ ਤਰ੍ਹਾਂ ਸੰਰਚਨਾਯੋਗ,
-ਆਪਟ-ਇਨ ਵਿਸ਼ੇਸ਼ਤਾ ਵਿੱਚ ਬਦਲ ਗਿਆ ਹੈ, ਜਿਸਦਾ ਆਪਣਾ ਸੈਟਿੰਗ ਕਾਰਡ ਅਤੇ ਆਪਣੇ ਆਪ ਠੀਕ ਹੋਣ ਵਾਲਾ ਰਿਕਵਰੀ ਮਾਰਗ ਹੈ।
+ਮਾਡਲ ਲਾਕਆਉਟ ਹਮੇਸ਼ਾ-ਚਾਲੂ ਹਾਰਡਕੋਡ ਵਾਲੇ ਵਿਵਹਾਰ ਤੋਂ ਇੱਕ ਪੂਰੀ ਤਰ੍ਹਾਂ ਸੰਰਚਨਾਯੋਗ, ਔਪਟ-ਇਨ ਵਿਸ਼ੇਸ਼ਤਾ ਦੇ ਨਾਲ ਇਸਦੇ ਆਪਣੇ ਸੈਟਿੰਗ ਕਾਰਡ ਅਤੇ ਇੱਕ ਸਵੈ-ਇਲਾਜ ਰਿਕਵਰੀ ਮਾਰਗ ਤੱਕ ਚਲਾ ਗਿਆ।
 
-**ਸੈਟਿੰਗ ਕਾਰਡ:** Settings → Model Lockout
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`)।
-ਇਹ ਉੱਪਰਲੇ ਸਿਰਫ਼-ਪੜ੍ਹਨਯੋਗ `ModelCooldownsCard` ਤੋਂ **ਵੱਖਰਾ** ਹੈ (ਜੋ ਸਿਰਫ਼ ਸਰਗਰਮ ਲੌਕਆਉਟਾਂ
-ਦੀ _ਸੂਚੀ ਬਣਾਉਂਦਾ ਹੈ_) — ਨਵਾਂ ਕਾਰਡ _ਪੈਰਾਮੀਟਰ ਸੰਰਚਿਤ ਕਰਦਾ ਹੈ_। ਡਿਫ਼ਾਲਟ
-`DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`) ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ:
+**ਸੈਟਿੰਗ ਕਾਰਡ:** ਸੈਟਿੰਗਾਂ → ਮਾਡਲ ਲਾਕਆਉਟ (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`)। ਇਹ ਹੈ** ਵੱਖਰਾ** ਉੱਪਰ ਦਿੱਤੇ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਲਈ `ModelCooldownsCard` ਤੋਂ (ਜੋ ਸਿਰਫ਼ _lists_ ਸਰਗਰਮ ਲਾਕਆਉਟ ਹਨ) — ਨਵਾਂ ਕਾਰਡ _ਪੈਰਾਮੀਟਰਾਂ ਨੂੰ ਸੰਰਚਿਤ ਕਰਦਾ ਹੈ_। ਡਿਫਾਲਟ `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`) ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ :
 
-| ਸੈਟਿੰਗ                  | ਡਿਫ਼ਾਲਟ                          | ਅਰਥ                                                            |
-| ----------------------- | -------------------------------- | -------------------------------------------------------------- |
-| `enabled`               | `false`                          | ਮੁੱਖ ਟੌਗਲ — ਮਾਡਲ ਲੌਕਆਉਟ **ਡਿਫ਼ਾਲਟ ਰੂਪ ਵਿੱਚ ਬੰਦ** ਹੈ।           |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | ਅੱਪਸਟ੍ਰੀਮ ਸਥਿਤੀਆਂ ਜੋ ਮਾਡਲ-ਦਾਇਰੇ ਵਾਲੀ ਅਸਫਲਤਾ ਮੰਨੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। |
-| `baseCooldownMs`        | `120_000` (120 s)                | ਪਹਿਲੀ ਅਸਫਲਤਾ ਲਈ ਸ਼ੁਰੂਆਤੀ ਲੌਕਆਉਟ ਮਿਆਦ।                          |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | ਵਧਾਏ ਗਏ ਕੂਲਡਾਊਨ ਦੀ ਸੀਮਾ।                                       |
-| `maxBackoffSteps`       | `10`                             | ਘਾਤੀ-ਬੈਕਆਫ਼ ਵਾਧੇ ਦੇ ਅਧਿਕਤਮ ਪੜਾਅ।                               |
-| `useExponentialBackoff` | `true`                           | ਕੀ ਦੁਹਰਾਈਆਂ ਅਸਫਲਤਾਵਾਂ ਕੂਲਡਾਊਨ ਨੂੰ ਘਾਤੀ ਰੂਪ ਵਿੱਚ ਵਧਾਉਣ।         |
+| ਸੈਟਿੰਗ                  | ਡਿਫਾਲਟ                           | ਭਾਵ                                                                |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| `enabled`               | `false`                          | ਮਾਸਟਰ ਟੌਗਲ — ਮਾਡਲ ਲਾਕਆਉਟ ਹੈ** ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ** .                 |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | ਅੱਪਸਟ੍ਰੀਮ ਸਥਿਤੀਆਂ ਜੋ ਇੱਕ ਮਾਡਲ-ਸਕੋਪਡ ਅਸਫਲਤਾ ਵਜੋਂ ਗਿਣੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। |
+| `baseCooldownMs`        | `120_000` (120 ਸਕਿੰਟ)            | ਪਹਿਲੀ ਅਸਫਲਤਾ ਲਈ ਸ਼ੁਰੂਆਤੀ ਤਾਲਾਬੰਦੀ ਦੀ ਮਿਆਦ।                         |
+| `maxCooldownMs`         | `1_800_000` (30 ਮਿੰਟ)            | ਵਧੇ ਹੋਏ ਕੂਲਡਾਊਨ 'ਤੇ ਕੈਪ ਲਗਾਓ।                                      |
+| `maxBackoffSteps`       | `10`                             | ਅਧਿਕਤਮ ਘਾਤਕ-ਬੈਕਆਫ ਐਸਕੇਲੇਸ਼ਨ ਪੜਾਅ।                                  |
+| `useExponentialBackoff` | `true`                           | ਕੀ ਵਾਰ-ਵਾਰ ਅਸਫਲਤਾਵਾਂ ਕੂਲਡਾਊਨ ਨੂੰ ਤੇਜ਼ੀ ਨਾਲ ਵਧਾਉਂਦੀਆਂ ਹਨ।           |
 
-ਸੈਟਿੰਗਾਂ ਆਮ ਸੈਟਿੰਗ ਸਟੋਰ ਰਾਹੀਂ ਸਥਿਰ ਰਹਿੰਦੀਆਂ ਹਨ ਅਤੇ resilience ਸੈਟਿੰਗਾਂ ਸਕੀਮਾ ਰਾਹੀਂ ਪ੍ਰਮਾਣਿਤ ਹੁੰਦੀਆਂ ਹਨ; ਕਾਰਡ
-`baseCooldownMs`/`maxCooldownMs`
-(ਜਿਸ ਵਿੱਚ `maxCooldownMs ≥ baseCooldownMs` ਹੋਵੇ) ਅਤੇ `maxBackoffSteps` ਦੀ ਸੀਮਾ ਲਗਾਉਂਦਾ ਹੈ।
+ਸੈਟਿੰਗਾਂ ਸਧਾਰਣ ਸੈਟਿੰਗਾਂ ਸਟੋਰ ਦੁਆਰਾ ਜਾਰੀ ਰਹਿੰਦੀਆਂ ਹਨ ਅਤੇ ਲਚਕੀਲੇਪਨ ਸੈਟਿੰਗ ਸਕੀਮਾ ਦੁਆਰਾ ਪ੍ਰਮਾਣਿਤ ਹੁੰਦੀਆਂ ਹਨ; ਕਾਰਡ `baseCooldownMs`/`maxCooldownMs` ( `maxCooldownMs ≥ baseCooldownMs` ਦੇ ਨਾਲ) ਅਤੇ `maxBackoffSteps` ਕਲੈਂਪ ਕਰਦਾ ਹੈ।
 
-**ਸਫਲਤਾ-ਘਟਾਅ ਰਿਕਵਰੀ:** ਰਿਕਵਰੀ **ਸਿਰਫ਼** ਟਾਈਮਰ ਦੀ ਮਿਆਦ ਪੂਰੀ ਹੋਣ ਨਾਲ ਨਹੀਂ ਹੁੰਦੀ। ਇੱਕ ਸਿਹਤਮੰਦ
-ਜਵਾਬ ਮਾਡਲ ਦੀ ਅਸਫਲਤਾ ਗਿਣਤੀ ਨੂੰ ਹੌਲੀ-ਹੌਲੀ ਘਟਾਉਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਮੱਧ-ਵਿੰਡੋ ਵਿੱਚ ਠੀਕ ਹੋਇਆ ਮਾਡਲ
-ਵਧਣਾ ਬੰਦ ਕਰ ਦੇਵੇ (ਅਤੇ ਲੌਕ ਸਾਫ਼ ਹੋ ਜਾਵੇ) ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਕਿ ਇਸਦਾ ਟਾਈਮਰ ਪੂਰਾ ਹੋਵੇ। ਸਫਲ ਕੰਬੋ ਟਾਰਗੇਟ ਉੱਤੇ,
-`open-sse/services/combo.ts` `decayModelFailureCount()`
-(`open-sse/services/accountFallback.ts`) ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ, ਜੋ ਸਟੋਰ ਕੀਤੀ
-`failureCount` ਨੂੰ ਅੱਧਾ ਕਰਦਾ ਹੈ (`Math.floor(failureCount / 2)`); ਜਦੋਂ ਇਹ `0` ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ ਤਾਂ ਲੌਕਆਉਟ
-ਐਂਟਰੀ ਪੂਰੀ ਤਰ੍ਹਾਂ ਮਿਟਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਇਸਦੇ ਉਲਟ
-`recordModelLockoutFailure()` ਵਾਧੇ ਵਾਲੀ ਵਿੰਡੋ ਅੰਦਰ ਅਸਫਲਤਾਵਾਂ ਉੱਤੇ ਗਿਣਤੀ ਵਧਾਉਂਦਾ ਹੈ (ਅਤੇ ਕੂਲਡਾਊਨ ਵਧਾਉਂਦਾ ਹੈ)। ਇਹ ਸਫਲਤਾ-ਘਟਾਅ ਸਧਾਰਣ ਟਾਈਮਰ ਮਿਆਦ-ਪੂਰੀ ਹੋਣ ਤੋਂ ਇਲਾਵਾ ਹੈ —
-ਦੋਵਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਰਸਤਾ ਮਾਡਲ ਨੂੰ ਮੁੜ-ਸਮਰੱਥ ਕਰ ਸਕਦਾ ਹੈ।
+**ਸਫਲਤਾ-ਸੜਨ ਰਿਕਵਰੀ:** ਰਿਕਵਰੀ ਹੈ** ਨਹੀਂ** ਸ਼ੁੱਧ ਤੌਰ 'ਤੇ ਟਾਈਮਰ ਦੀ ਮਿਆਦ ਸਮਾਪਤੀ. ਇੱਕ ਸਿਹਤਮੰਦ ਹੁੰਗਾਰਾ ਮਾਡਲ ਦੀ ਅਸਫਲਤਾ ਦੀ ਗਿਣਤੀ ਨੂੰ ਵਾਪਸ ਲਿਆਉਂਦਾ ਹੈ ਇਸ ਲਈ ਇੱਕ ਮਾਡਲ ਜੋ ਮਿਡ-ਵਿੰਡੋ ਨੂੰ ਮੁੜ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ, ਇਸਦੇ ਟਾਈਮਰ ਤੋਂ ਪਹਿਲਾਂ ਵਧਣਾ (ਅਤੇ ਸਾਫ਼ ਹੋ ਜਾਂਦਾ ਹੈ) ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਸਫਲ ਕੰਬੋ ਟੀਚੇ 'ਤੇ, `open-sse/services/combo.ts` `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`) ਨੂੰ ਕਾਲ ਕਰਦਾ ਹੈ, ਜੋ** ਅੱਧੇ** ਸਟੋਰ ਕੀਤਾ `failureCount` (`Math.floor(failureCount / 2)`); ਜਦੋਂ ਇਹ `0` ਤੇ ਪਹੁੰਚਦਾ ਹੈ ਤਾਂ ਤਾਲਾਬੰਦ ਐਂਟਰੀ ਪੂਰੀ ਤਰ੍ਹਾਂ ਮਿਟਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਕਾਊਂਟਰਪਾਰਟ `recordModelLockoutFailure()` ਏਸਕੇਲੇਸ਼ਨ ਵਿੰਡੋ ਦੇ ਅੰਦਰ ਅਸਫਲਤਾਵਾਂ 'ਤੇ ਗਿਣਤੀ ਨੂੰ ਵਧਾਉਂਦਾ ਹੈ (ਅਤੇ ਠੰਢ ਨੂੰ ਵਧਾਉਂਦਾ ਹੈ)। ਇਹ ਸਫਲਤਾ-ਸੜਨ ਸਾਦੇ ਟਾਈਮਰ ਦੀ ਮਿਆਦ — ਤੋਂ ਇਲਾਵਾ ਹੈ, ਕੋਈ ਵੀ ਮਾਰਗ ਇੱਕ ਮਾਡਲ ਨੂੰ ਮੁੜ-ਯੋਗ ਕਰ ਸਕਦਾ ਹੈ।
 
-**ਸਥਿਤੀ:** ਲੌਕਆਉਟ **ਮੈਮੋਰੀ ਵਿੱਚ** ਰੱਖੇ ਜਾਂਦੇ ਹਨ (ਹਰੇਕ ਪ੍ਰੋਸੈਸ ਲਈ `ModelLockoutEntry` ਦੀਆਂ `Map`s, ਜਿਨ੍ਹਾਂ ਦੀ ਕੁੰਜੀ
-`provider:connectionId:model` ਹੁੰਦੀ ਹੈ; exact-scope ਲੌਕਾਂ ਲਈ
-`provider:connectionId:exact:model`), ਅਤੇ DB ਵਿੱਚ ਸਥਾਈ ਤੌਰ ’ਤੇ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ — ਰੀਸਟਾਰਟ ਹੋਣ ’ਤੇ ਇਹ ਖਤਮ ਹੋ ਜਾਂਦੇ ਹਨ। _ਸੈਟਿੰਗਾਂ_ ਸਥਾਈ ਤੌਰ ’ਤੇ ਸੁਰੱਖਿਅਤ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ; ਸਰਗਰਮ ਲੌਕਆਉਟ _ਸਥਿਤੀ_ ਅਸਥਾਈ ਹੁੰਦੀ ਹੈ।
+### ਕ੍ਰਾਸ-ਕੀ ਮਾਡਲ ਕੂਲਡਾਉਨ (ਔਪਟ-ਇਨ, ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ)
+
+**ਸਕੋਪ:** ਪ੍ਰਦਾਤਾ + ਮਾਡਲ, ਉਸ ਪ੍ਰਦਾਤਾ ਦੇ ਹਰੇਕ connection/key ਵਿੱਚ।
+
+**ਉਦੇਸ਼:** ਇੱਕ ਸਿੰਗਲ ਅਸਥਾਈ ਅੱਪਸਟ੍ਰੀਮ ਆਊਟੇਜ ਨੂੰ ਕੁੰਜੀ ਪੂਲ ਦੇ ਆਕਾਰ ਨਾਲ ਗੁਣਾ ਕਰਨ ਤੋਂ ਰੋਕੋ। ਜਦੋਂ ਇੱਕ ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਕਈ ਵੱਖਰੀਆਂ ਕੁੰਜੀਆਂ ਇੱਕ ਅਸਥਾਈ ਸਰਵਰ ਗਲਤੀ ਨਾਲ ਇੱਕੋ ਮਾਡਲ ਦਾ ਜਵਾਬ ਦਿੰਦੀਆਂ ਹਨ, ਤਾਂ ਬਾਕੀ ਕੁੰਜੀਆਂ ਵਿੱਚ ਘੁੰਮਣਾ ਉਸੇ ਅਸਫਲਤਾ 'ਤੇ ਹਰ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਸਾੜ ਦਿੰਦਾ ਹੈ। ਇੱਕ ਵਾਰ ਜਦੋਂ ਗਾਰਡ ਟ੍ਰਿਪ ਕਰਦਾ ਹੈ ਤਾਂ ਇਹ ਮਾਡਲ ਨੂੰ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ ALL ਕੁੰਜੀਆਂ 'ਤੇ ਠੰਡਾ ਕਰ ਦਿੰਦਾ ਹੈ ਤਾਂ ਜੋ ਕਿਸੇ ਭੈਣ-ਭਰਾ ਦੇ ਮਾਡਲ ਜਾਂ ਨਿਸ਼ਾਨੇ 'ਤੇ ਤੁਰੰਤ ਰੂਟਿੰਗ ਕੀਤੀ ਜਾ ਸਕੇ; ਉਸੇ ਪ੍ਰਦਾਤਾ 'ਤੇ ਹੋਰ ਮਾਡਲ ਯੋਗ ਰਹਿੰਦੇ ਹਨ।
+
+**ਲਾਗੂ ਕਰਨਾ:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), `src/sse/services/auth.ts` ਵਿੱਚ `markAccountUnavailable()` ਤੋਂ ਰਿਕਾਰਡ ਕੀਤਾ ਗਿਆ, `open-sse/services/accountFallback.ts` ਵਿੱਚ `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` ਦੁਆਰਾ ਸਲਾਹ-ਮਸ਼ਵਰਾ ਕੀਤਾ ਗਿਆ, ਅਤੇ `clearModelLock()`, `decayModelFailureCount()` (ਸਿਹਤਮੰਦ ਜਵਾਬ) ਅਤੇ `clearAllModelLockouts()` ਦੁਆਰਾ ਸਾਫ਼ ਕੀਤਾ ਗਿਆ। `scanTransientModelLock()` ਅਤੇ ਕੰਬੋ ਕੂਲਡਾਉਨ ਸਹਾਇਕ ਛੋਟੇ ਕੰਬੋ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਉਡੀਕਾਂ ਲਈ `cross_key_model_cooldown` ਅਸਥਾਈ ਵਜੋਂ ਸ਼੍ਰੇਣੀਬੱਧ ਕਰਦੇ ਹਨ।
+
+**ਅਪਵਿੱਤਰ:**
+
+- ਬੰਦ ਜਦ ਤੱਕ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (ਡਿਫਾਲਟ `false`)।
+- > = `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (ਡਿਫਾਲਟ `2`) ਤੋਂ ਬਾਅਦ ਹੀ ਯਾਤਰਾਵਾਂ** ਵੱਖਰਾ** `connectionId` s ਉਸੇ `(provider, model)` `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (ਡਿਫਾਲਟ `120000`) ਦੇ ਅੰਦਰ ਯੋਗਤਾ ਸਥਿਤੀ ਦੇ ਨਾਲ ਫੇਲ ਕਰਦਾ ਹੈ।
+- ਇੱਕ ਕੁੰਜੀ ਦਾ ਵਾਰ-ਵਾਰ ਅਸਫਲ ਹੋਣਾ ਕਦੇ ਵੀ ਇਸ ਨੂੰ ਨਹੀਂ ਛੱਡਦਾ; ਫੇਲ ਵਿੰਡੋ ਰੀਸੈੱਟ ਹੋ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਕੂਲਡਾਊਨ ਟ੍ਰਿਪ ਹੁੰਦਾ ਹੈ।
+- `429` ਕਦੇ ਵੀ ਗਿਣਿਆ ਨਹੀਂ ਜਾਂਦਾ, ਭਾਵੇਂ ਸੂਚੀਬੱਧ ਹੋਵੇ; ਸਿਰਫ਼ ਅਸਥਾਈ 5xx ਕੋਡ ਸਵੀਕਾਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ (ਡਿਫਾਲਟ `502,503,504`)।
+- ਕੂਲਡਾਊਨ ਮਿਆਦ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ਹੈ (ਡਿਫਾਲਟ `45000`); ਐਕਸਪਾਇਰੀ ਆਲਸੀ ਹੈ ਅਤੇ ਫਾਲਤੂ failures/entries ਇੱਕ ਸੀਮਾਬੱਧ ਨਕਸ਼ੇ ਦੇ ਨਾਲ, ਪੜ੍ਹਨ ਅਤੇ ਲਿਖਣ 'ਤੇ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ ਤਾਂ ਕਿ ਸਟੇਟ ਮੈਮੋਰੀ ਨੂੰ ਲੀਕ ਨਾ ਕਰ ਸਕੇ।
+- ਵਿਕਲਪਿਕ ਪ੍ਰਦਾਤਾ ਫਿਲਟਰ: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (ਕੌਮੇ ਨਾਲ ਵੱਖ ਕੀਤੇ ਕੈਨੋਨੀਕਲ ਆਈਡੀ, ਸਾਰੇ ਪ੍ਰਦਾਤਾ = ਨੂੰ ਅਣਸੈੱਟ ਕਰੋ)।
+
+ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**ਰਾਜ:** ਤਾਲਾਬੰਦੀਆਂ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ** ਮੈਮੋਰੀ ਵਿੱਚ** ( `provider:connectionId:model` ਦੁਆਰਾ `ModelLockoutEntry` ਦੀ ਪ੍ਰਤੀ-ਪ੍ਰਕਿਰਿਆ `Map` s, `provider:connectionId:exact:model` ਦੁਆਰਾ ਸਟੀਕ-ਸਕੋਪ ਲਾਕ), DB — ਤੱਕ ਕਾਇਮ ਨਹੀਂ ਰਹਿੰਦੀਆਂ ਉਹ ਮੁੜ ਚਾਲੂ ਹੋਣ 'ਤੇ ਗੁਆਚ ਜਾਂਦੀਆਂ ਹਨ। ਸੈਟਿੰਗਾਂ_ ਕਾਇਮ ਹਨ; ਕਿਰਿਆਸ਼ੀਲ ਤਾਲਾਬੰਦੀ _state_ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ ਹੈ।
 
 ---
 
-## 4. Quota-Share ਸਮਕਾਲੀਤਾ ਨਿਯੰਤਰਣ (v3.8.36)
+## 4. ਕੋਟਾ-ਸ਼ੇਅਰ ਕਰੰਸੀ ਕੰਟਰੋਲ (v3.8.36)
 
-ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਖਾਤੇ (GLM, MiniMax ਆਦਿ) ਅਕਸਰ ਸਿਰਫ਼ ~1–3 ਸਮਕਾਲੀ
-ਬੇਨਤੀਆਂ ਹੀ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ; ਇਸ ਤੋਂ ਵੱਧ ਹੋਣ 'ਤੇ 429s ਅਤੇ cooldowns ਟ੍ਰਿਗਰ ਹੁੰਦੇ ਹਨ। ਇਹ
-**quota-share** (`qtSd/…`) ਕੰਬੋਜ਼ ਵਿੱਚ ਖਾਸ ਤੌਰ 'ਤੇ ਗੰਭੀਰ ਹੁੰਦਾ ਹੈ, ਜਿੱਥੇ ਕਈ API ਕੁੰਜੀਆਂ
-ਇੱਕੋ upstream ਖਾਤਾ ਸਾਂਝਾ ਕਰਦੀਆਂ ਹਨ। ਤਿੰਨ ਪੱਧਰ ਸਾਂਝੇ ਖਾਤੇ ਨੂੰ ਹੜ੍ਹ ਤੋਂ ਬਚਾਉਂਦੇ ਹਨ।
+ਗਾਹਕੀ ਖਾਤੇ (GLM, MiniMax, ਆਦਿ) ਅਕਸਰ ਸਿਰਫ਼ ~ 1–3 ਸਮਕਾਲੀ ਬੇਨਤੀਆਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ; ਇਸ ਤੋਂ ਵੱਧ ਜਾਣਾ 429 ਅਤੇ ਕੂਲਡਾਊਨ ਨੂੰ ਚਾਲੂ ਕਰਦਾ ਹੈ। ਇਹ ਹੇਠ ਗੰਭੀਰ ਹੈ** ਕੋਟਾ-ਸ਼ੇਅਰ** (`qtSd/…`) ਕੰਬੋਜ਼, ਜਿੱਥੇ ਕਈ API ਕੁੰਜੀਆਂ ਇੱਕ ਅੱਪਸਟਰੀਮ ਖਾਤੇ ਨੂੰ ਸਾਂਝਾ ਕਰਦੀਆਂ ਹਨ। ਤਿੰਨ ਪਰਤਾਂ ਇੱਕ ਸਾਂਝੇ ਖਾਤੇ ਨੂੰ ਹੜ੍ਹਾਂ ਤੋਂ ਬਚਾਉਂਦੀਆਂ ਹਨ।
 
-### ਪ੍ਰਤੀ-ਕਨੈਕਸ਼ਨ ਸਮਕਾਲੀਤਾ ਸੀਮਾ (`max_concurrent`)
+### ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ ਸਮਕਾਲੀ ਕੈਪ (`max_concurrent`)
 
-ਹਰੇਕ provider connection ਇੱਕ `max_concurrent` ਸੀਮਾ ਘੋਸ਼ਿਤ ਕਰ ਸਕਦਾ ਹੈ
-(`provider_connections.max_concurrent`, ਜੋ connection modal / API / DB ਵਿੱਚ ਸੈੱਟ ਕੀਤੀ ਜਾਂਦੀ ਹੈ)।
-ਕੋਈ ਸੀਮਾ ਨਾ ਹੋਣ ਲਈ ਇਸਨੂੰ ਖਾਲੀ ਛੱਡੋ। ਇਹ ਹੇਠਾਂ ਦਿੱਤੀ serialization
-ਪਰਤ ਨੂੰ ਚਲਾਉਣ ਵਾਲਾ ਇਕੋ knob ਹੈ — ਇਸਨੂੰ ਖਾਤੇ ਦੀ ਅਸਲ ਸਮਕਾਲੀਤਾ 'ਤੇ ਸੈੱਟ ਕਰੋ
-(ਜਿਵੇਂ GLM ~1, MiniMax ~2)।
+ਹਰੇਕ ਪ੍ਰਦਾਤਾ ਕਨੈਕਸ਼ਨ ਇੱਕ `max_concurrent` ਸੀਲਿੰਗ (`provider_connections.max_concurrent`, ਕਨੈਕਸ਼ਨ ਮਾਡਲ / API / DB ਵਿੱਚ ਸੈੱਟ) ਘੋਸ਼ਿਤ ਕਰ ਸਕਦਾ ਹੈ। ਇਸ ਨੂੰ ਬਿਨਾਂ ਕਿਸੇ ਸੀਮਾ ਦੇ ਖਾਲੀ ਛੱਡੋ। ਇਹ ਉਹ ਸਿੰਗਲ ਨੋਬ ਹੈ ਜੋ — ਦੇ ਹੇਠਾਂ ਸੀਰੀਅਲਾਈਜ਼ੇਸ਼ਨ ਲੇਅਰ ਨੂੰ ਚਲਾਉਂਦਾ ਹੈ ਅਤੇ ਇਸਨੂੰ ਖਾਤੇ ਦੀ ਅਸਲ ਸਮਰੂਪਤਾ (ਜਿਵੇਂ ਕਿ GLM ~ 1, MiniMax ~ 2) 'ਤੇ ਸੈੱਟ ਕਰਦਾ ਹੈ।
 
-### ਪ੍ਰਤੀ-ਮਾਡਲ ਸਮਕਾਲੀਤਾ ਸੀਮਾਵਾਂ (`modelConcurrency`)
+### ਪ੍ਰਤੀ-ਮਾਡਲ ਸਮਕਾਲੀ ਕੈਪਸ (`modelConcurrency`)
 
-ਇੱਕ connection ਆਪਣੇ `rateLimitOverrides` map ਵਿੱਚ ਸਹੀ ਪ੍ਰਤੀ-ਮਾਡਲ ਸਮਕਾਲੀਤਾ ਸੀਮਾਵਾਂ
-ਵੀ ਘੋਸ਼ਿਤ ਕਰ ਸਕਦਾ ਹੈ:
+ਇੱਕ ਕੁਨੈਕਸ਼ਨ ਇਸਦੇ `rateLimitOverrides` ਨਕਸ਼ੇ ਦੇ ਅੰਦਰ ਪ੍ਰਤੀ-ਮਾਡਲ ਕਨਕਰੰਸੀ ਸੀਲਿੰਗ ਨੂੰ ਵੀ ਘੋਸ਼ਿਤ ਕਰ ਸਕਦਾ ਹੈ:
 
 ```json
 {
@@ -397,81 +355,32 @@ rules" ਵੇਖੋ। ਮਿਆਦਾਂ Default (ਕੋਈ ਸਪਸ਼ਟ ਕ
 }
 ```
 
-ਇਸਨੂੰ connection modal (**Rate limit overrides → Per-model
-concurrency caps**, ਹਰ ਲਾਈਨ ਵਿੱਚ ਇੱਕ `model=cap`) ਜਾਂ
-`PATCH /api/providers/[id]` ਰਾਹੀਂ ਉਸੇ JSON ਆਕਾਰ ਨਾਲ ਸੈੱਟ ਕਰੋ। ਮੁੱਖ ਅਰਥ:
+ਇਸਨੂੰ ਕੁਨੈਕਸ਼ਨ ਮੋਡਲ ਵਿੱਚ ਸੈੱਟ ਕਰੋ (** ਦਰ ਸੀਮਾ → ਪ੍ਰਤੀ-ਮਾਡਲ ਸਮਕਾਲੀ ਕੈਪਸ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦੀ ਹੈ** , ਇੱਕ `model=cap` ਪ੍ਰਤੀ ਲਾਈਨ) ਜਾਂ ਉਸੇ JSON ਆਕਾਰ ਦੇ ਨਾਲ `PATCH /api/providers/[id]` ਰਾਹੀਂ। ਮੁੱਖ ਅਰਥ ਵਿਗਿਆਨ:
 
-- **Connection-wide ਬਨਾਮ model-specific:** `maxConcurrent` ਸਾਂਝੀ
-  connection-wide ਸੀਮਾ ਹੀ ਰਹਿੰਦੀ ਹੈ। ਜਦੋਂ ਦੋਵੇਂ ਲਾਗੂ ਹੁੰਦੇ ਹਨ, ਤਾਂ ਦੋਵੇਂ gates
-  ਇੱਕੋ composite gate
-  (`global → provider → account → model`) ਵਿੱਚ ਪਰਮਾਣੂ ਢੰਗ ਨਾਲ ਹਾਸਲ ਕੀਤੇ ਜਾਂਦੇ ਹਨ;
-  ਪ੍ਰਭਾਵੀ ਵਿਹਾਰ ਲਾਗੂ ਹੋਣ ਵਾਲੀ ਵਧੇਰੇ ਸਖ਼ਤ ਸੀਮਾ ਦੇ ਅਨੁਸਾਰ ਹੁੰਦਾ ਹੈ।
-- **Exact model-key match:** key ਉਹ model string ਹੈ ਜੋ routing resolution ਤੋਂ ਬਾਅਦ
-  executor ਨੂੰ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ — ਆਮ ਤੌਰ 'ਤੇ bare upstream model id
-  (`glm-5`), ਨਾ ਕਿ client-side `provider/model` alias (`zai/glm-5`, `glm-5` ਨਾਲ
-  match ਨਹੀਂ ਕਰਦਾ)। ਮੁੱਲ positive-integer ਸਮਕਾਲੀ-ਬੇਨਤੀ ਸੀਮਾਵਾਂ ਹੁੰਦੇ ਹਨ।
-- **Local queueing, no discovery:** ਵਾਧੂ ਬੇਨਤੀਆਂ ਮੌਜੂਦਾ queue/timeout semantics ਨਾਲ
-  ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਕਤਾਰ ਵਿੱਚ ਲੱਗਦੀਆਂ ਹਨ (typed `SEMAPHORE_TIMEOUT` /
-  `SEMAPHORE_QUEUE_FULL` admission errors)। OmniRoute upstream policy ਨੂੰ discover
-  ਜਾਂ infer ਨਹੀਂ ਕਰਦਾ — ਇਹ operator ਵੱਲੋਂ configure ਕੀਤੀਆਂ ਸਹੀ ਸੀਮਾਵਾਂ ਲਾਗੂ ਕਰਦਾ ਹੈ।
-  Saturated model gate ਕਦੇ ਵੀ provider ਨੂੰ disable ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਨਾ ਹੀ ਕੋਈ ਸਥਾਈ
-  model lockout ਬਣਾਉਂਦਾ ਹੈ; upstream 429/cooldown/fallback ਵਿਹਾਰ error backstop ਵਜੋਂ
-  ਜਾਰੀ ਰਹਿੰਦਾ ਹੈ।
-- **Per-connection, per-process scope:** caps ਪ੍ਰਤੀ database connection ਹੁੰਦੀਆਂ ਹਨ
-  ਅਤੇ memory ਵਿੱਚ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਇਸ ਲਈ ਇੱਕੋ upstream API key ਨੂੰ ਦੁਬਾਰਾ ਵਰਤਣ ਵਾਲੇ
-  ਦੋ connections ਇੱਕ-ਦੂਜੇ ਨਾਲ coordination ਨਹੀਂ ਕਰਦੇ।
-- **Unconfigured means unchanged:** map ਨੂੰ ਛੱਡ ਦੇਣ ਨਾਲ (ਜਾਂ dashboard field ਖਾਲੀ
-  ਛੱਡਣ ਨਾਲ) ਕੋਈ model gate ਨਹੀਂ ਜੋੜਿਆ ਜਾਂਦਾ। ਕਿਸੇ universal provider limit ਦਾ ਦਾਅਵਾ
-  ਕੀਤੇ ਬਿਨਾਂ configuration ਦੀ ਉਦਾਹਰਨ:
+- **ਕਨੈਕਸ਼ਨ-ਵਿਆਪਕ ਬਨਾਮ ਮਾਡਲ-ਵਿਸ਼ੇਸ਼:** `maxConcurrent` ਸਾਂਝਾ ਕੁਨੈਕਸ਼ਨ-ਵਿਆਪਕ ਛੱਤ ਬਣਿਆ ਹੋਇਆ ਹੈ। ਜਦੋਂ ਦੋਵੇਂ ਲਾਗੂ ਹੁੰਦੇ ਹਨ, ਦੋਵੇਂ ਗੇਟ ਇੱਕੋ ਸੰਯੁਕਤ ਗੇਟ (`global → provider → account → model`) ਵਿੱਚ ਪ੍ਰਮਾਣੂ ਰੂਪ ਵਿੱਚ ਪ੍ਰਾਪਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ; ਪ੍ਰਭਾਵੀ ਵਿਵਹਾਰ ਸਖਤ ਲਾਗੂ ਸੀਮਾ ਹੈ।
+- **ਸਟੀਕ ਮਾਡਲ-ਕੁੰਜੀ ਮੇਲ:** ਕੁੰਜੀ ਉਹ ਮਾਡਲ ਸਤਰ ਹੈ ਜੋ ਐਗਜ਼ੀਕਿਊਟਰ ਨੂੰ ਰੈਜ਼ੋਲਿਊਸ਼ਨ — ਨੂੰ ਰਾਊਟਿੰਗ ਕਰਨ ਤੋਂ ਬਾਅਦ ਪਾਸ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਆਮ ਤੌਰ 'ਤੇ ਬੇਅਰ ਅੱਪਸਟ੍ਰੀਮ ਮਾਡਲ ਆਈ.ਡੀ. (`glm-5`), ਕਲਾਇੰਟ-ਸਾਈਡ `provider/model` ਉਰਫ (`zai/glm-5` `glm-5` ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ)। ਮੁੱਲ ਸਕਾਰਾਤਮਕ-ਪੂਰਨ ਅੰਕ ਸਮਕਾਲੀ-ਬੇਨਤੀ ਸੀਲਿੰਗ ਹਨ।
+- **ਸਥਾਨਕ ਕਤਾਰਬੰਦੀ, ਕੋਈ ਖੋਜ ਨਹੀਂ:** ਮੌਜੂਦਾ queue/timeout ਸਿਮੈਂਟਿਕਸ (ਟਾਈਪ ਕੀਤੀਆਂ `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` ਦਾਖਲਾ ਗਲਤੀਆਂ) ਨਾਲ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਵਾਧੂ ਬੇਨਤੀਆਂ ਦੀ ਕਤਾਰ ਹੈ। OmniRoute ਅਪਸਟ੍ਰੀਮ ਨੀਤੀ ਦੀ ਖੋਜ ਜਾਂ ਅਨੁਮਾਨ ਨਹੀਂ ਲਗਾਉਂਦਾ — ਇਹ ਓਪਰੇਟਰ ਦੁਆਰਾ ਕੌਂਫਿਗਰ ਕੀਤੀ ਗਈ ਸਹੀ ਸੀਲਿੰਗ ਨੂੰ ਲਾਗੂ ਕਰਦਾ ਹੈ। ਇੱਕ ਸੰਤ੍ਰਿਪਤ ਮਾਡਲ ਗੇਟ ਕਦੇ ਵੀ ਪ੍ਰਦਾਤਾ ਨੂੰ ਅਯੋਗ ਨਹੀਂ ਕਰਦਾ ਅਤੇ ਕਦੇ ਵੀ ਸਥਾਈ ਮਾਡਲ ਲਾਕਆਉਟ ਨਹੀਂ ਬਣਾਉਂਦਾ; ਅੱਪਸਟ੍ਰੀਮ 429/cooldown/fallback ਵਿਵਹਾਰ ਗਲਤੀ ਬੈਕਸਟੌਪ ਰਹਿੰਦਾ ਹੈ।
+- **ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ, ਪ੍ਰਤੀ-ਪ੍ਰਕਿਰਿਆ ਦਾ ਘੇਰਾ:** ਕੈਪਸ ਪ੍ਰਤੀ ਡਾਟਾਬੇਸ ਕੁਨੈਕਸ਼ਨ ਹੁੰਦੇ ਹਨ ਅਤੇ ਮੈਮੋਰੀ ਵਿੱਚ ਰੱਖੇ ਜਾਂਦੇ ਹਨ, ਇਸਲਈ ਇੱਕੋ ਅੱਪਸਟ੍ਰੀਮ API ਕੁੰਜੀ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਨ ਵਾਲੇ ਦੋ ਕੁਨੈਕਸ਼ਨ ਇੱਕ ਦੂਜੇ ਨਾਲ ਤਾਲਮੇਲ ਨਹੀਂ ਕਰਦੇ।
+- **ਗੈਰ-ਸੰਰਚਨਾ ਦਾ ਮਤਲਬ ਬਦਲਿਆ ਨਹੀਂ ਹੈ:** ਨਕਸ਼ੇ ਨੂੰ ਛੱਡਣਾ (ਜਾਂ ਡੈਸ਼ਬੋਰਡ ਖੇਤਰ ਨੂੰ ਖਾਲੀ ਛੱਡਣਾ) ਕੋਈ ਮਾਡਲ ਗੇਟ ਨਹੀਂ ਜੋੜਦਾ ਹੈ। ਕਿਸੇ ਵੀ ਯੂਨੀਵਰਸਲ ਪ੍ਰਦਾਤਾ ਦੀ ਸੀਮਾ ਦਾ ਦਾਅਵਾ ਕੀਤੇ ਬਿਨਾਂ ਉਦਾਹਰਨ ਕੌਂਫਿਗਰੇਸ਼ਨ:
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
 
-### Quota-share ਬੇਨਤੀ serialization
+### ਕੋਟਾ-ਸ਼ੇਅਰ ਬੇਨਤੀ ਸੀਰੀਅਲਾਈਜ਼ੇਸ਼ਨ
 
-ਜਦੋਂ quota-share dispatch ਕਿਸੇ ਅਜਿਹੇ connection ਨੂੰ target ਕਰਦਾ ਹੈ ਜੋ positive
-`max_concurrent` ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਤਾਂ ਉਸ **account** ਲਈ ਸਮਕਾਲੀ ਬੇਨਤੀਆਂ ਨੂੰ
-ਪ੍ਰਤੀ-connection semaphore (key `qsconn:<connectionId>`) ਰਾਹੀਂ serialize ਕੀਤਾ ਜਾਂਦਾ ਹੈ:
-ਵਾਧੂ ਬੇਨਤੀਆਂ account 'ਤੇ ਹੜ੍ਹ ਪਾਉਣ ਦੀ ਬਜਾਏ **queue ਵਿੱਚ ਉਡੀਕ ਕਰਦੀਆਂ ਹਨ**। ਇਹ
-**fail-open** ਹੈ — saturated queue ਜਾਂ timeout ਹੋਣ 'ਤੇ slot ਤੋਂ ਬਿਨਾਂ ਅੱਗੇ ਵਧਿਆ ਜਾਂਦਾ ਹੈ,
-ਕਿਸੇ dispatchable ਬੇਨਤੀ ਨੂੰ ਕਦੇ reject ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ। ਇਸਨੂੰ **Settings → Resilience → Quota-share per-connection
-concurrency** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, default
-on) ਵਿੱਚ toggle ਕਰੋ। `max_concurrent` cap ਤੋਂ ਬਿਨਾਂ ਵਿਹਾਰ ਅਪਰਿਵਰਤਿਤ ਰਹਿੰਦਾ ਹੈ।
+ਜਦੋਂ ਇੱਕ ਕੋਟਾ-ਸ਼ੇਅਰ ਡਿਸਪੈਚ ਇੱਕ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ ਜੋ ਇੱਕ ਸਕਾਰਾਤਮਕ `max_concurrent` ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਉਸ ਲਈ ਸਮਕਾਲੀ ਬੇਨਤੀਆਂ** ਖਾਤਾ** ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ ਸੈਮਾਫੋਰ (ਕੁੰਜੀ `qsconn:<connectionId>`) ਦੁਆਰਾ ਲੜੀਬੱਧ ਕੀਤੇ ਜਾਂਦੇ ਹਨ: ਵਾਧੂ ਬੇਨਤੀਆਂ** ਕਤਾਰ ਵਿੱਚ ਉਡੀਕ ਕਰੋ** ਖਾਤੇ ਨੂੰ ਭਰਨ ਦੀ ਬਜਾਏ. ਇਹ ਹੈ** ਫੇਲ-ਓਪਨ** — ਇੱਕ ਸੰਤ੍ਰਿਪਤ ਕਤਾਰ ਜਾਂ ਸਮਾਂ ਸਮਾਪਤੀ ਇੱਕ ਸਲਾਟ ਦੇ ਬਿਨਾਂ ਅੱਗੇ ਵਧਦੀ ਹੈ ਨਾ ਕਿ ਕਿਸੇ ਡਿਸਪੈਚ ਕਰਨ ਯੋਗ ਬੇਨਤੀ ਨੂੰ ਰੱਦ ਕਰਨ ਦੀ ਬਜਾਏ। ਵਿੱਚ ਟੌਗਲ ਕਰੋ** ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲਾਪਨ → ਕੋਟਾ-ਸ਼ੇਅਰ ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ ਸਮਰੂਪਤਾ** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, ਡਿਫਾਲਟ ਚਾਲੂ)। `max_concurrent` ਕੈਪ ਤੋਂ ਬਿਨਾਂ ਵਿਵਹਾਰ ਬਦਲਿਆ ਨਹੀਂ ਹੈ।
 
-> Quota-share routing gate (`selectQuotaShareTarget`, DRR + P2C) ਖੁਦ
-> fail-open ਹੈ ਅਤੇ at-cap connection ਨੂੰ ਸਿਰਫ਼ _deprioritize_ ਕਰਦਾ ਹੈ — ਇੱਕ
-> single-connection pool ਨਾਲ ਇਹ hard-limit ਨਹੀਂ ਲਗਾ ਸਕਦਾ, ਇਸ ਲਈ ਇਹ semaphore ਹੀ ਅਸਲ ਵਿੱਚ
-> ਹੜ੍ਹ ਨੂੰ ਰੋਕਦਾ ਹੈ।
+> ਕੋਟਾ-ਸ਼ੇਅਰ ਰੂਟਿੰਗ ਗੇਟ (`selectQuotaShareTarget`, DRR + P2C) ਆਪਣੇ ਆਪ ਵਿੱਚ ਫੇਲ-ਓਪਨ ਹੈ ਅਤੇ ਸਿਰਫ _deprioritizes_ ਇੱਕ ਐਟ-ਕੈਪ ਕੁਨੈਕਸ਼ਨ — ਇੱਕ ਸਿੰਗਲ-ਕੁਨੈਕਸ਼ਨ ਪੂਲ ਦੇ ਨਾਲ ਇਹ ਸਖ਼ਤ-ਸੀਮਾ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਇਸਲਈ ਇਹ ਸੈਮਾਫੋਰ ਉਹ ਹੈ ਜਿਸ ਵਿੱਚ ਅਸਲ ਵਿੱਚ ਹੜ੍ਹ ਸ਼ਾਮਲ ਹੈ।
 
-### Combo cooldown-aware retry
+### ਕੰਬੋ ਕੂਲਡਡਾਊਨ-ਜਾਗਰੂਕ ਮੁੜ-ਕੋਸ਼ਿਸ਼
 
-ਹਰੇਕ combo strategy ਲਈ (ਜਦੋਂ enabled ਹੋਵੇ), ਜੇ ਕੋਈ ਬੇਨਤੀ SHORT transient cooldown
-ਲਈ 429 ਪੈਦਾ ਕਰਨ ਵਾਲੀ ਹੋਵੇ, ਤਾਂ 429 ਵਾਪਸ ਕਰਨ ਦੀ ਬਜਾਏ cooldown ਪੂਰਾ ਹੋਣ ਤੱਕ ਉਡੀਕ ਕਰਦੀ ਹੈ
-ਅਤੇ ਮੁੜ dispatch ਹੁੰਦੀ ਹੈ — ਇਹ multi-model combos ਵਿੱਚ Gemini-class TPM/RPM windows
-(~60s retry-after) ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ, ਜਿਵੇਂ 2-model combo ਦੇ ਦੋਵੇਂ targets ਕਿਸੇ
-per-model rate limit ਨੂੰ hit ਕਰਨ। ਇਹ `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
-`budgetMs`) ਦੁਆਰਾ ਸੀਮਿਤ ਹੈ, ਜੋ **Settings → Resilience** ਵਿੱਚ ਹੈ। ਇਹ ਕਦੇ ਵੀ
-`quota_exhausted` (ਅੱਧੀ ਰਾਤ ਤੱਕ locked) ਜਾਂ auth/not-found ਕਾਰਨਾਂ ਲਈ ਉਡੀਕ ਨਹੀਂ ਕਰਦਾ।
+ਹਰੇਕ ਕੰਬੋ ਰਣਨੀਤੀ ਲਈ (ਜਦੋਂ ਸਮਰਥਿਤ ਹੋਵੇ), ਇੱਕ ਬੇਨਤੀ ਜੋ ਇੱਕ SHORT ਅਸਥਾਈ ਕੂਲਡਾਉਨ ਲਈ ਇੱਕ 429 ਨੂੰ ਕ੍ਰਿਸਟਲਾਈਜ਼ ਕਰੇਗੀ, ਇਸਦਾ ਇੰਤਜ਼ਾਰ ਕਰਦੀ ਹੈ ਅਤੇ 429 — ਵਾਪਸ ਕਰਨ ਦੀ ਬਜਾਏ ਦੁਬਾਰਾ ਡਿਸਪੈਚ ਕਰਦੀ ਹੈ ਇਸ ਵਿੱਚ ਜੈਮਿਨੀ-ਕਲਾਸ TPM/RPM ਵਿੰਡੋਜ਼ (~ 60s retry-after) ਇੱਕ ਮਲਟੀ-ਮਾਡਲ ਦੋਨੋ ਟਾਰਗੇਟ combos, combos 2 'ਤੇ ਕਵਰ ਕਰਦਾ ਹੈ। ਪ੍ਰਤੀ-ਮਾਡਲ ਦਰ ਸੀਮਾ। ਵਿੱਚ `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) ਦੁਆਰਾ ਘਿਰਿਆ ਹੋਇਆ** ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲਾਪਨ** . ਇਹ ਕਦੇ ਵੀ `quota_exhausted` (ਅੱਧੀ ਰਾਤ ਤੱਕ ਲਾਕ) ਜਾਂ auth/not-found ਕਾਰਨਾਂ 'ਤੇ ਇੰਤਜ਼ਾਰ ਨਹੀਂ ਕਰਦਾ। `comboTimeoutMs` ਸੈੱਟ ਦੇ ਨਾਲ, ਇੱਕ ਉਡੀਕ ਜੋ ਉਸ ਅੰਤਮ ਤਾਰੀਖ ਤੋਂ ਪਹਿਲਾਂ ਖਤਮ ਨਹੀਂ ਹੋ ਸਕਦੀ ਹੈ ਸ਼ੁਰੂ ਨਹੀਂ ਹੁੰਦੀ (#18998): ਕੰਬੋ ਇੱਕ `COMBO_TIMEOUT` 504 ਦੀ ਬਜਾਏ ਇਸਦੇ ਟਰਮੀਨਲ ਜਵਾਬ ਦੇ ਨਾਲ ਇੱਕ ਵਾਰ ਜਵਾਬ ਦਿੰਦਾ ਹੈ।
 
-ਇੱਕ combo `config.comboCooldownWaitEnabled: false` ਨਾਲ opt out ਕਰ ਸਕਦਾ ਹੈ। ਕੇਵਲ literal
-`false` ਹੀ ਇਨ੍ਹਾਂ shared combo waits (post-dispatch cooldown ਅਤੇ pre-dispatch
-circuit-open/model-lock waits) ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ wait-budget timeout-floor extension ਨੂੰ
-disable ਕਰਦਾ ਹੈ। Missing ਜਾਂ `true` global policy ਨੂੰ ਕਾਇਮ ਰੱਖਦਾ ਹੈ; `true` globally
-disabled waiting ਨੂੰ enable ਨਹੀਂ ਕਰ ਸਕਦਾ। Explicit `targetTimeoutMs` ਦੀ ਤਰਜੀਹ ਫਿਰ ਵੀ
-ਕਾਇਮ ਰਹਿੰਦੀ ਹੈ। ਇਹ opt-out ਵੱਖਰੇ native-Codex turn-pin pre-dispatch wait ਨੂੰ
-ਨਹੀਂ ਬਦਲਦਾ।
+ਇੱਕ ਕੰਬੋ `config.comboCooldownWaitEnabled: false` ਨਾਲ ਚੋਣ ਕਰ ਸਕਦਾ ਹੈ। ਸਿਰਫ਼ ਸ਼ਾਬਦਿਕ `false` ਇਹਨਾਂ ਸ਼ੇਅਰਡ ਕੰਬੋ ਉਡੀਕਾਂ (ਪੋਸਟ-ਡਿਸਪੈਚ ਕੂਲਡਾਉਨ ਅਤੇ ਪ੍ਰੀ-ਡਿਸਪੈਚ circuit-open/model-lock ਉਡੀਕਾਂ) ਅਤੇ ਉਹਨਾਂ ਦੀ ਉਡੀਕ-ਬਜਟ ਟਾਈਮਆਊਟ-ਫਲੋਰ ਐਕਸਟੈਂਸ਼ਨ ਨੂੰ ਅਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ। ਗੁੰਮ ਜਾਂ `true` ਗਲੋਬਲ ਨੀਤੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਦਾ ਹੈ; `true` ਵਿਸ਼ਵ ਪੱਧਰ 'ਤੇ ਅਯੋਗ ਉਡੀਕ ਨੂੰ ਸਮਰੱਥ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ। ਇੱਕ ਸਪੱਸ਼ਟ `targetTimeoutMs` ਅਜੇ ਵੀ ਜਿੱਤਦਾ ਹੈ. ਇਹ ਔਪਟ-ਆਊਟ ਵੱਖਰੇ ਮੂਲ-ਕੋਡੈਕਸ ਟਰਨ-ਪਿੰਨ ਪ੍ਰੀ-ਡਿਸਪੈਚ ਉਡੀਕ ਨੂੰ ਨਹੀਂ ਬਦਲਦਾ।
 
-ਇਹੀ gate pre-dispatch ਮਾਮਲੇ (#16319) ਨੂੰ ਵੀ ਕਵਰ ਕਰਦਾ ਹੈ: ਜਦੋਂ ਕਿਸੇ ਵੀ attempt ਤੋਂ
-ਪਹਿਲਾਂ combo ਦਾ ਹਰ target skip ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਕਿਉਂਕਿ ਉਸਦਾ model short transient
-lockout ਵਿੱਚ ਹੈ, ਤਾਂ zero-attempt path ਉਸੇ ceilings ਹੇਠ lockout ਖਤਮ ਹੋਣ ਤੱਕ ਉਡੀਕ ਕਰਦਾ ਹੈ
-ਅਤੇ ਮੁੜ dispatch ਹੁੰਦਾ ਹੈ, ਨਾ ਕਿ hint-ਰਹਿਤ
-`503 ALL_TARGETS_SKIPPED` ਦਾ ਜਵਾਬ ਦਿੰਦਾ ਹੈ। ਜਦੋਂ ਕੋਈ ਉਡੀਕ ਮਨਜ਼ੂਰ ਨਹੀਂ (ceiling, attempt ਜਾਂ budget
-ਖਤਮ ਹੋ ਚੁੱਕੇ ਹੋਣ, ਜਾਂ feature off ਹੋਵੇ), ਤਾਂ terminal response ਨੂੰ
-`429 rate_limit_error` ਵਿੱਚ upgrade ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਖਤਮ ਹੋਣ ਵਾਲੇ
-transient lock ਤੋਂ `retry_after` / `reset_at` ਹੁੰਦਾ ਹੈ; quota, auth ਅਤੇ not-found locks
-hint-ਰਹਿਤ 503 ਹੀ ਰੱਖਦੇ ਹਨ।
+ਉਹੀ ਗੇਟ ਪ੍ਰੀ-ਡਿਸਪੈਚ ਕੇਸ (#16319) ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ: ਜਦੋਂ ਕੋਈ ਵੀ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਕੰਬੋ ਦਾ ਹਰ ਟੀਚਾ ਛੱਡ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਕਿਉਂਕਿ ਇਸਦਾ ਮਾਡਲ ਇੱਕ ਛੋਟੇ ਅਸਥਾਈ ਲਾਕਆਊਟ ਵਿੱਚ ਬੈਠਦਾ ਹੈ, ਜ਼ੀਰੋ-ਕੋਸ਼ਿਸ਼ ਮਾਰਗ ਇੱਕ ਸੰਕੇਤ-ਰਹਿਤ `503 ALL_TARGETS_SKIPPED` ਜਵਾਬ ਦੇਣ ਦੀ ਬਜਾਏ, ਉਸੇ ਛੱਤ ਦੇ ਹੇਠਾਂ ਲੌਕ ਆਉਟ ਦਾ ਇੰਤਜ਼ਾਰ ਕਰਦਾ ਹੈ ਅਤੇ ਦੁਬਾਰਾ ਡਿਸਪੈਚ ਕਰਦਾ ਹੈ। ਜਦੋਂ ਕੋਈ ਉਡੀਕ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ (ਛੱਤ, ਕੋਸ਼ਿਸ਼ ਜਾਂ ਬਜਟ ਖਤਮ ਹੋ ਗਿਆ ਹੈ, ਜਾਂ ਵਿਸ਼ੇਸ਼ਤਾ ਬੰਦ ਹੈ), ਟਰਮੀਨਲ ਪ੍ਰਤੀਕਿਰਿਆ `429 rate_limit_error` ਨੂੰ `retry_after` / `reset_at` ਲੈ ਕੇ ਜਾਣ ਵਾਲੀ ਸਭ ਤੋਂ ਪੁਰਾਣੀ ਅਸਥਾਈ ਲਾਕ ਮਿਆਦ ਖਤਮ ਹੋਣ ਤੱਕ ਅੱਪਗਰੇਡ ਕਰਦੀ ਹੈ; ਕੋਟਾ, ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ ਨਾ ਲੱਭੇ ਤਾਲੇ ਸੰਕੇਤ-ਘੱਟ 503 ਰੱਖਦੇ ਹਨ।
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -620,288 +529,92 @@ antigravity 'ਤੇ, ਜਿਸਦਾ ਲਿਮਿਟਰ ਪ੍ਰਤੀ ਕੋ�
 
 ---
 
-## 7. ਅੱਪਸਟ੍ਰੀਮ ਸਥਿਤੀ ਦਾ ਪੁਨਰ-ਨਿਰਧਾਰਨ (ਗਲਤ ਦੱਸੀਆਂ ਕੋਟਾ ਤਰੁੱਟੀਆਂ)
+## 7. ਅੱਪਸਟਰੀਮ ਸਟੇਟਸ ਰੀਸਟੇਟਮੈਂਟ (ਗਲਤ ਕੋਟਾ ਤਰੁੱਟੀਆਂ)
 
-**ਦਾਇਰਾ:** ਇੱਕ ਅੱਪਸਟ੍ਰੀਮ ਗੇਟਵੇ ਜੋ ਅਸਥਾਈ ਕੋਟਾ ਖ਼ਤਮ ਹੋਣ ਦੀ ਸੂਚਨਾ ਗਲਤ HTTP ਸਥਿਤੀ ਨਾਲ ਦਿੰਦਾ ਹੈ।
+**ਸਕੋਪ:** ਇੱਕ ਅੱਪਸਟ੍ਰੀਮ ਗੇਟਵੇ ਜੋ ਗਲਤ HTTP ਸਥਿਤੀ ਦੇ ਨਾਲ ਅਸਥਾਈ ਕੋਟਾ ਥਕਾਵਟ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ।
 
-**ਉਦੇਸ਼:** ਵਰਗੀਕਰਨ ਤੋਂ **ਪਹਿਲਾਂ** ਗੁੰਮਰਾਹਕੁੰਨ ਸਥਿਤੀ ਨੂੰ ਠੀਕ ਕਰਨਾ, ਤਾਂ ਜੋ ਡਾਊਨਸਟ੍ਰੀਮ ਖਪਤਕਾਰ (ਫਾਲਬੈਕ ਇੰਜਣ, ਕੰਬੋ ਐਗ੍ਰਿਗੇਸ਼ਨ, ਕਲਾਇੰਟ-ਸਾਹਮਣਾ ਜਵਾਬ) ਅਸਫਲਤਾ ਦੀ ਅਸਲ ਦੁਬਾਰਾ-ਕੋਸ਼ਿਸ਼ਯੋਗ ਪ੍ਰਕਿਰਤੀ ਦੇਖਣ।
+**ਉਦੇਸ਼:** ਇੱਕ ਗੁੰਮਰਾਹਕੁੰਨ ਸਥਿਤੀ BEFORE ਵਰਗੀਕਰਣ ਨੂੰ ਠੀਕ ਕਰੋ, ਇਸਲਈ ਡਾਊਨਸਟ੍ਰੀਮ ਖਪਤਕਾਰ (ਫਾਲਬੈਕ ਇੰਜਣ, ਕੰਬੋ ਐਗਰੀਗੇਸ਼ਨ, ਕਲਾਇੰਟ-ਫੇਸਿੰਗ ਰਿਸਪਾਂਸ) ਅਸਫਲਤਾ ਦੀ ਅਸਲ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਯੋਗ ਪ੍ਰਕਿਰਤੀ ਨੂੰ ਵੇਖਦੇ ਹਨ।
 
-ਕੁਝ ਗੇਟਵੇ ਅਸਥਾਈ ਕੋਟਾ ਖ਼ਤਮ ਹੋਣ ਦਾ ਸੰਕੇਤ ਗੈਰ-ਦੁਬਾਰਾ-ਕੋਸ਼ਿਸ਼ਯੋਗ HTTP
-ਸਥਿਤੀ ਨਾਲ ਦਿੰਦੇ ਹਨ। `agentrouter.org` ਮਿਆਰੀ `429` ਦੀ ਬਜਾਏ ਚੀਨੀ ਬਾਡੀ
-(`用户额度不足` / `额度不足`) ਨਾਲ `403` (ਕਈ ਵਾਰ `400`) ਵਾਪਸ ਕਰਦਾ ਹੈ। Claude
-Code ਵਰਗੇ ਕਲਾਇੰਟ `403` ਨੂੰ ਸਥਾਈ ਮੰਨ ਕੇ ਸੈਸ਼ਨ ਰੱਦ ਕਰ ਦਿੰਦੇ ਹਨ, ਅਤੇ ਸੁਧਾਰ ਤੋਂ
-ਬਿਨਾਂ ਫਾਲਬੈਕ ਇੰਜਣ ਇਸਨੂੰ ਕੋਟਾ ਘਟਨਾ ਦੀ ਬਜਾਏ `AUTH_ERROR` ਵਜੋਂ ਵਰਗੀਕ੍ਰਿਤ ਕਰੇਗਾ।
+ਕੁਝ ਗੇਟਵੇ ਇੱਕ ਗੈਰ-ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਯੋਗ HTTP ਸਥਿਤੀ ਦੇ ਨਾਲ TEMPORARY ਕੋਟਾ ਥਕਾਵਟ ਦਾ ਸੰਕੇਤ ਦਿੰਦੇ ਹਨ। `agentrouter.org` ਮਿਆਰੀ `429` ਦੀ ਬਜਾਏ ਚੀਨੀ ਬਾਡੀ (`用户额度不足` / `额度不足`) ਨਾਲ `403` (ਕਈ ਵਾਰ `400`) ਵਾਪਸ ਕਰਦਾ ਹੈ। Claude ਕੋਡ ਵਰਗੇ ਕਲਾਇੰਟ `403` ਨੂੰ ਸਥਾਈ ਮੰਨਦੇ ਹਨ ਅਤੇ ਸੈਸ਼ਨ ਨੂੰ ਅਧੂਰਾ ਛੱਡ ਦਿੰਦੇ ਹਨ, ਅਤੇ ਬਿਨਾਂ ਸੁਧਾਰ ਦੇ ਫਾਲਬੈਕ ਇੰਜਣ ਇਸਨੂੰ ਕੋਟਾ ਇਵੈਂਟ ਦੀ ਬਜਾਏ `AUTH_ERROR` ਵਜੋਂ ਸ਼੍ਰੇਣੀਬੱਧ ਕਰੇਗਾ।
 
-**ਲਾਗੂਕਰਨ:**
+**ਲਾਗੂ ਕਰਨਾ:**
 
-- ਰਜਿਸਟਰੀ + ਮੈਚਰ: `open-sse/config/upstreamStatusRestatement.ts` — ਹਰ
-  ਪ੍ਰੋਵਾਈਡਰ ਲਈ ਨਿਯਮਾਂ ਦੀ ਸੂਚੀ (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), ਜਿਸਦਾ ਮਿਲਾਨ `applyStatusRestatement()` ਰਾਹੀਂ ਹੁੰਦਾ ਹੈ।
-- ਕਾਲ ਸਾਈਟ: `open-sse/handlers/chatCore.ts` ਦੇ
-  `providerFailure:` ਬਲਾਕ ਵਿੱਚ (ਲਗਭਗ ਲਾਈਨ 3654), ਜਦੋਂ
-  `parseUpstreamError()` ਅੱਪਸਟ੍ਰੀਮ ਜਵਾਬ ਨੂੰ ਤਰੁੱਟੀ ਵਾਲੀ HTTP ਸਥਿਤੀ
-  (`!providerResponse.ok`) ਨਾਲ ਪਾਰਸ ਕਰ ਲੈਂਦਾ ਹੈ, ਉਸ ਤੋਂ ਤੁਰੰਤ ਬਾਅਦ ਅਤੇ ਕਿਸੇ ਵੀ
-  ਵਰਗੀਕਰਨ ਦੇ ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ, ਤਾਂ ਜੋ ਹਰ ਡਾਊਨਸਟ੍ਰੀਮ ਖਪਤਕਾਰ ਨੂੰ ਸੁਧਾਰੀ ਹੋਈ
-  ਸਥਿਤੀ ਮਿਲੇ। `200` SSE ਸਟ੍ਰੀਮ ਦੇ ਅੰਦਰ ਸ਼ਾਮਲ ਤਰੁੱਟੀਆਂ ਇੱਕ ਵੱਖਰੇ, ਬਾਅਦ ਵਾਲੇ
-  ਸਟ੍ਰੀਮ-ਪਾਰਸਿੰਗ ਮਾਰਗ ਦੀ ਪਾਲਣਾ ਕਰਦੀਆਂ ਹਨ ਅਤੇ ਅੱਜ ਇਸ ਹੁੱਕ ਦੇ ਦਾਇਰੇ ਵਿੱਚ **ਨਹੀਂ**
-  ਆਉਂਦੀਆਂ — ਇਹ ਇੱਕ ਜਾਣੀ-ਪਛਾਣੀ ਸੀਮਾ ਹੈ, ਜਿਸਦੀ ਇਸ ਵੇਲੇ ਲੋੜ ਨਹੀਂ ਕਿਉਂਕਿ
-  agentrouter ਦੀ ਗਲਤ ਸਥਿਤੀ ਤਰੁੱਟੀ ਵਾਲੀ HTTP ਸਥਿਤੀ ਵਜੋਂ ਸਾਹਮਣੇ ਆਉਂਦੀ ਹੈ।
-- ਦੁਬਾਰਾ-ਕੋਸ਼ਿਸ਼ ਯੋਗਤਾ: `429` `RETRY_AFTER_ELIGIBLE_STATUSES`
-  (`open-sse/services/combo/unavailableRetryGate.ts`) ਵਿੱਚ ਸ਼ਾਮਲ ਹੈ, ਇਸ ਲਈ
-  ਪੁਨਰ-ਨਿਰਧਾਰਤ ਤਰੁੱਟੀ ਮ੍ਰਿਤ `403` ਵਜੋਂ ਸਾਹਮਣੇ ਆਉਣ ਦੀ ਬਜਾਏ ਅਸਲ ਦੁਬਾਰਾ-ਕੋਸ਼ਿਸ਼
-  ਵਿੰਡੋ ਰੱਖਦੀ ਹੈ।
-- ਸਿੰਥੈਟਿਕ `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`)
-  ਸਿਰਫ਼ ਉਹ ਮੁੱਲ ਹੈ ਜੋ ਪੁਨਰ-ਨਿਰਧਾਰਤ ਜਵਾਬ **ਕਲਾਇੰਟ** ਨੂੰ ਦੱਸਦਾ ਹੈ; ਇਹ ਆਪਣੇ ਆਪ
-  ਕਨੈਕਸ਼ਨ ਦੀ ਅੰਦਰੂਨੀ ਕੂਲਡਾਊਨ/ਲੌਕਆਊਟ ਮਿਆਦ ਨਹੀਂ ਹੈ — ਇਹ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਉਸ
-  ਮਕੈਨਿਜ਼ਮ ਦੁਆਰਾ ਨਿਰਧਾਰਤ ਹੁੰਦੀ ਹੈ ਜੋ ਅਸਲ ਵਿੱਚ ਪੁਨਰ-ਨਿਰਧਾਰਤ ਤਰੁੱਟੀ ਨੂੰ ਸੰਭਾਲਦਾ
-  ਹੈ (ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਦਾ ਵਧਦਾ ਬੈਕਆਫ, §2, API-key ਪ੍ਰੋਵਾਈਡਰਾਂ ਲਈ ਬੇਸ `3s`;
-  ਜਾਂ ਮਾਡਲ ਲੌਕਆਊਟ, §3, agentrouter ਵਰਗੇ ਪ੍ਰਤੀ-ਮਾਡਲ-ਕੋਟਾ ਪ੍ਰੋਵਾਈਡਰਾਂ ਲਈ)।
-  ਰਾਊਟਰ ਕਲਾਇੰਟ ਨੂੰ ਇਸ਼ਤਿਹਾਰ ਕੀਤੀ 60s ਵਿੰਡੋ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਅੰਦਰੂਨੀ ਤੌਰ 'ਤੇ
-  ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਲਈ ਯੋਗ ਹੋ ਸਕਦਾ ਹੈ — ਇਹ ਜਾਣ-ਬੁੱਝ ਕੇ ਰੱਖਿਆ ਗਿਆ ਵਾਧੂ ਅੰਤਰ ਹੈ,
-  ਬੱਗ ਨਹੀਂ।
+- ਰਜਿਸਟਰੀ + ਮੈਚਰ: `open-sse/config/upstreamStatusRestatement.ts` — ਨਿਯਮਾਂ ਦੀ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਸੂਚੀ (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), `applyStatusRestatement()` ਦੁਆਰਾ ਮੇਲ ਖਾਂਦਾ ਹੈ।
+- ਕਾਲ ਸਾਈਟ: `open-sse/handlers/chatCore.ts` (ਲਗਭਗ ਲਾਈਨ 3654) ਵਿੱਚ `providerFailure:` ਬਲਾਕ, `parseUpstreamError()` ਇੱਕ ਗਲਤੀ HTTP ਸਥਿਤੀ (`!providerResponse.ok`) ਦੇ ਨਾਲ ਇੱਕ ਅੱਪਸਟਰੀਮ ਜਵਾਬ ਨੂੰ ਪਾਰਸ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਅਤੇ ਕੋਈ ਵੀ ਵਰਗੀਕਰਨ ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ, ਇਸਲਈ ਹਰ ਡਾਊਨਸਟ੍ਰੀਮ ਖਪਤਕਾਰ ਸਹੀ ਸਥਿਤੀ ਨੂੰ ਦੇਖਦਾ ਹੈ। ਇੱਕ `200` SSE ਸਟ੍ਰੀਮ ਦੇ ਅੰਦਰ ਏਮਬੇਡ ਕੀਤੀਆਂ ਗਲਤੀਆਂ ਇੱਕ ਵੱਖਰੇ, ਬਾਅਦ ਵਿੱਚ ਸਟ੍ਰੀਮ-ਪਾਰਸਿੰਗ ਮਾਰਗ ਦਾ ਅਨੁਸਰਣ ਕਰਦੀਆਂ ਹਨ ਅਤੇ ਹਨ** ਨਹੀਂ** ਇਸ ਹੁੱਕ ਦੁਆਰਾ ਕਵਰ ਕੀਤਾ ਗਿਆ ਹੈ ਅੱਜ — ਇੱਕ ਜਾਣੀ-ਪਛਾਣੀ ਸੀਮਾ ਹੈ, ਜੋ ਕਿ ਏਜੰਟ ਦੀ ਗਲਤ ਸਥਿਤੀ (ਜੋ ਕਿ ਇੱਕ ਗਲਤੀ HTTP ਸਥਿਤੀ ਵਜੋਂ ਸਾਹਮਣੇ ਆਉਂਦੀ ਹੈ) ਲਈ ਅਜੇ ਲੋੜੀਂਦੀ ਨਹੀਂ ਹੈ।
+- ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਦੀ ਯੋਗਤਾ: `429` `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`) ਵਿੱਚ ਹੈ, ਇਸਲਈ ਇੱਕ ਮੁੜ ਕੀਤੀ ਗਈ ਗਲਤੀ ਵਿੱਚ ਇੱਕ ਡੈੱਡ `403` ਦੇ ਰੂਪ ਵਿੱਚ ਸਰਫੇਸ ਕਰਨ ਦੀ ਬਜਾਏ ਇੱਕ ਅਸਲੀ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਵਿੰਡੋ ਹੁੰਦੀ ਹੈ।
+- ਸਿੰਥੈਟਿਕ `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) ਸਿਰਫ਼ ਉਹੀ ਹੈ ਜੋ ਮੁੜ-ਪ੍ਰਾਪਤ ਜਵਾਬ ਦੱਸਦਾ ਹੈ** ਗਾਹਕ** ; ਇਹ ਖੁਦ ਕੁਨੈਕਸ਼ਨ ਦੀ ਅੰਦਰੂਨੀ cooldown/lockout ਅਵਧੀ — ਨਹੀਂ ਹੈ ਜੋ ਕਿਸੇ ਵੀ ਵਿਧੀ ਦੁਆਰਾ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਨਿਯੰਤਰਿਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜੋ ਅਸਲ ਵਿੱਚ ਰੀਸਟੇਟ ਕੀਤੀ ਗਈ ਗਲਤੀ ਨੂੰ ਸੰਭਾਲਦੀ ਹੈ (ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ ਦਾ ਐਸਕੇਲੇਟਿੰਗ ਬੈਕਆਫ, §2, API-ਕੁੰਜੀ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ਬੇਸ `3s` ; ਜਾਂ ਮਾਡਲ ਲਾਕਆਉਟ, §3, ਪ੍ਰਤੀ-ਮਾਡਲ-ਕੋਟਾ ਪ੍ਰਦਾਤਾਵਾਂ ਜਿਵੇਂ ਕਿ agentrouter ਲਈ)। ਰਾਊਟਰ 60 ਦੇ ਦਹਾਕੇ ਦੀ ਵਿੰਡੋ ਤੋਂ ਜਲਦੀ ਹੀ ਅੰਦਰੂਨੀ ਤੌਰ 'ਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਦੇ ਯੋਗ ਬਣ ਸਕਦਾ ਹੈ ਜੋ ਇਹ ਕਲਾਇੰਟ — ਇਰਾਦਤਨ ਹੈੱਡਰੂਮ ਨੂੰ ਇਸ਼ਤਿਹਾਰ ਦਿੰਦਾ ਹੈ, ਕੋਈ ਬੱਗ ਨਹੀਂ।
 
-ਸਥਾਈ ਤਰੁੱਟੀਆਂ (agentrouter ਦੀ `无权访问模型` — ਇਸ ਮਾਡਲ ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ) ਨੂੰ
-**ਕਦੇ ਵੀ** ਪੁਨਰ-ਨਿਰਧਾਰਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ: `excludeMarkers` ਨਿਯਮ ਨੂੰ ਰੱਦ ਕਰ ਦਿੰਦਾ
-ਹੈ, ਭਾਵੇਂ `textMarkers` ਮਿਲ ਜਾਣ, ਇਸ ਲਈ ਤਰੁੱਟੀ ਆਪਣੀ ਮੂਲ ਸਥਿਤੀ ਕਾਇਮ ਰੱਖਦੀ ਹੈ
-ਅਤੇ ਕੋਈ ਵੀ ਚੀਜ਼ ਇਸਨੂੰ ਹਮੇਸ਼ਾਂ ਲਈ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ ਕਰਦੀ। ਮਿਲਦਾ-ਜੁਲਦਾ
-ਪ੍ਰੋਵਾਈਡਰ ਵਰਗੀਕਰਨ ਨਿਯਮ
-(`open-sse/config/providerErrorRules.ts` ਵਿੱਚ
-`agentrouter-model-access-denied`:
-`reason: "auth_error"`, `scope: "model"`, ਘੋਸ਼ਿਤ `6h` ਬੇਸ ਕੂਲਡਾਊਨ)
-`checkFallbackError` (`open-sse/services/accountFallback.ts`) ਦੁਆਰਾ
-ਸਧਾਰਣ apikey-ਸ਼੍ਰੇਣੀ ਵਾਲੇ `FORBIDDEN` ਦੇ ਤੁਰੰਤ ਵਾਪਸੀ ਮਾਰਗ ਤੋਂ
-_before_ ਜਾਂਚਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇਹ
-`honorsRuleLockScope(provider)` (#10334 — ਮੌਜੂਦਾ ਸਮੇਂ
-`providerErrorRules.ts` ਵਿੱਚ `HONORS_RULE_LOCK_SCOPE_PROVIDERS` allowlist
-ਰਾਹੀਂ ਸਿਰਫ਼ agentrouter ਲਈ) 'ਤੇ ਨਿਰਭਰ ਹੈ। ਨਿਯਮ ਦਾ ਘੋਸ਼ਿਤ 6h ਕੂਲਡਾਊਨ
-`fallbackResult.baseCooldownMs` ਵਜੋਂ ਅੱਗੇ ਜਾਂਦਾ ਹੈ, ਪਰ ਇਹ ਫਿਰ ਵੀ ਪਹਿਲਾਂ ਤੋਂ
-ਮੌਜੂਦ ਪ੍ਰਤੀ-ਮਾਡਲ-ਕੋਟਾ ਲੌਕਆਊਟ ਮਾਰਗ
-(`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`, #10334 ਦੁਆਰਾ ਅਪਰਿਵਰਤਿਤ, ਸਿਰਫ਼ ਕੂਲਡਾਊਨ ਸਰੋਤ
-ਬਦਲਿਆ ਹੈ) ਵਿੱਚ ਜਾਂਦਾ ਹੈ: ਇਸਨੂੰ ਓਪਰੇਟਰ ਦੀ
-`mlSettings.maxCooldownMs` (ਡਿਫਾਲਟ `1_800_000ms` / 30min) ਤੱਕ ਘਟਾ ਦਿੱਤਾ ਜਾਂਦਾ
-ਹੈ, ਜਿਵੇਂ ਹਰ ਹੋਰ ਮਾਡਲ ਲੌਕਆਊਟ ਲਈ ਹੁੰਦਾ ਹੈ, ਅਤੇ _ਸੰਭਾਲਿਆ ਲੌਕਆਊਟ ਕਾਰਨ_
-ਪਹਿਲਾਂ ਤੋਂ ਮੌਜੂਦ ਹਾਰਡਕੋਡ ਕੀਤਾ `"forbidden"` ਹੀ ਰਹਿੰਦਾ ਹੈ, ਨਿਯਮ ਦਾ
-`"auth_error"` ਨਹੀਂ — ਅੰਤ-ਤੱਕ ਸਿਰਫ਼ ਕੂਲਡਾਊਨ ਮਿਆਦ ਮੰਨੀ ਜਾਂਦੀ ਹੈ, ਕਾਰਨ ਸਤਰ
-ਨਹੀਂ। ਕਨੈਕਸ਼ਨ ਖੁਦ ਸਰਗਰਮ ਰਹਿੰਦਾ ਹੈ; ਉਸੇ ਕਨੈਕਸ਼ਨ ਉੱਤੇ ਮੌਜੂਦ ਸਹੋਦਰ ਮਾਡਲ
-ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਹੁੰਦੇ।
+Permanent errors (agentrouter's `无权访问模型` — no access to this model) are NEVER restated: `excludeMarkers` vetoes the rule even when `textMarkers` hit, so the error keeps its original status and nothing retries it forever. The matching provider classification rule (`agentrouter-model-access-denied` in `open-sse/config/providerErrorRules.ts`: `reason: "auth_error"`, `scope: "model"`, a `6h` declared base cooldown) is consulted by `checkFallbackError` (`open-sse/services/accountFallback.ts`) _before_ the generic apikey-category `FORBIDDEN` early-return, gated on `honorsRuleLockScope(provider)` (#10334 — currently agentrouter-exclusive via the `HONORS_RULE_LOCK_SCOPE_PROVIDERS` allowlist in `providerErrorRules.ts`). The rule's declared 6h cooldown flows through as `fallbackResult.baseCooldownMs`, but it still feeds the pre-existing per-model-quota lockout path (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, unchanged by #10334 except for the cooldown source): it is clamped down to the operator's `mlSettings.maxCooldownMs` (default `1_800_000ms` / 30min), like every other model lockout, and the _persisted lockout reason_ stays the pre-existing hardcoded `"forbidden"`, not the rule's `"auth_error"` — only the cooldown duration is honored end-to-end, not the reason string. The connection itself stays active; sibling models on the same connection are unaffected.
 
-ਪੁਨਰ-ਨਿਰਧਾਰਤ ਕੋਟਾ ਤਰੁੱਟੀਆਂ (`额度不足`) ਉਤਪਾਦਨ ਵਿੱਚ ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ ਨਿਯਮ ਤੱਕ
-ਪਹੁੰਚਦੀਆਂ ਹਨ (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`,
-`scope: "connection"`, ਆਪਣਾ ਕੋਈ ਘੋਸ਼ਿਤ ਕੂਲਡਾਊਨ ਨਹੀਂ — ਪਰਸਿਸਟੈਂਸ ਲੇਅਰ ਦਾ
-ਸਕੇਲ ਕੀਤਾ ਬੈਕਆਫ ਡਿਫਾਲਟ ਲਾਗੂ ਹੁੰਦਾ ਹੈ)। #10334 ਤੋਂ ਬਾਅਦ,
-`ProviderErrorRuleMatch` ਉੱਤੇ `scope` ਨੂੰ ਅੰਤ-ਤੱਕ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ, ਪਰ **ਕੇਵਲ**
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` allowlist ਵਿੱਚ ਮੌਜੂਦ ਪ੍ਰੋਵਾਈਡਰਾਂ ਲਈ
-(`providerErrorRules.ts` — ਅੱਜ ਸਿਰਫ਼ `"agentrouter"`, ਜਿਸਦੀ ਗੇਟਿੰਗ
-`honorsRuleLockScope()` ਰਾਹੀਂ ਹੁੰਦੀ ਹੈ)। ਹਰ ਹੋਰ ਪ੍ਰੋਵਾਈਡਰ ਲਈ `scope`
-ਜਾਣਕਾਰੀਮਾਤਰ ਰਹਿੰਦਾ ਹੈ, ਬਿਲਕੁਲ #10334 ਤੋਂ ਪਹਿਲਾਂ ਵਾਂਗ।
-`checkFallbackError` ਮਿਲਦੇ ਨਿਯਮ ਦਾ scope `fallbackResult.ruleScope` ਵਜੋਂ
-ਸਾਹਮਣੇ ਲਿਆਉਂਦਾ ਹੈ; `isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`) ਸਾਂਝਾ ਗਾਰਡ ਹੈ ਜੋ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ ਕਿ
-`ruleScope` ਨੂੰ ਕਨੈਕਸ਼ਨ-ਪੱਧਰੀ, ਆਪਣੇ ਆਪ ਠੀਕ ਹੋਣ ਵਾਲੇ ਸੰਕੇਤ ਵਜੋਂ ਮੰਨਣਾ ਅਸਲ ਵਿੱਚ
-ਸੁਰੱਖਿਅਤ ਹੈ (scope `"connection"`, reason `quota_exhausted`, ਕਦੇ ਵੀ
-`permanent` ਨਹੀਂ, ਕਦੇ ਵੀ `creditsExhausted` ਨਹੀਂ — ਇਹ ਭਵਿੱਖ ਵਿੱਚ scope
-`"connection"` ਨੂੰ ਸਥਾਈ ਖਾਤਾ ਸਥਿਤੀ ਨਾਲ ਜੋੜੇ ਜਾਣ ਤੋਂ ਬਚਾਅ ਹੈ)। ਦੋ ਖਪਤਕਾਰ ਇਸਨੂੰ
-ਕਾਲ ਕਰਦੇ ਹਨ:
+ਰੀਸਟੇਟਡ ਕੋਟਾ ਤਰੁਟੀਆਂ (`额度不足`) ਉਤਪਾਦਨ ਵਿੱਚ ਇੱਕ ਪ੍ਰਦਾਤਾ ਨਿਯਮ ਤੱਕ ਪਹੁੰਚਦੀਆਂ ਹਨ (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, ਇਸ ਦੇ ਆਪਣੇ — ਦਾ ਕੋਈ ਘੋਸ਼ਿਤ ਕੂਲਡਾਊਨ ਨਹੀਂ, ਪਰਸਿਸਟੈਂਸ ਲੇਅਰ ਦਾ ਸਕੇਲ ਕੀਤਾ ਬੈਕਆਫ ਡਿਫੌਲਟ ਲਾਗੂ ਹੁੰਦਾ ਹੈ)। #10334 ਤੋਂ ਲੈ ਕੇ, `scope` `ProviderErrorRuleMatch` ਤੇ IS ਨੇ ਸਿਰੇ ਤੋਂ ਅੰਤ ਤੱਕ ਖਪਤ ਕੀਤੀ, ਪਰ** ਸਿਰਫ਼** `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਆਗਿਆ ਸੂਚੀ ਵਿੱਚ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ (`providerErrorRules.ts` — ਅੱਜ ਸਿਰਫ਼ `"agentrouter"`, `honorsRuleLockScope()` ਰਾਹੀਂ ਗੇਟਡ)। ਹਰ ਦੂਜੇ ਪ੍ਰਦਾਤਾ ਲਈ `scope` ਜਾਣਕਾਰੀ ਭਰਪੂਰ ਰਹਿੰਦਾ ਹੈ, ਬਿਲਕੁਲ ਜਿਵੇਂ ਕਿ #10334 ਤੋਂ ਪਹਿਲਾਂ ਸੀ। `checkFallbackError` ਮੇਲ ਖਾਂਦੇ ਨਿਯਮ ਦੇ ਦਾਇਰੇ ਨੂੰ `fallbackResult.ruleScope` ਵਜੋਂ ਦਰਸਾਉਂਦਾ ਹੈ; `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`) ਸਾਂਝਾ ਗਾਰਡ ਹੈ ਜੋ ਪੁਸ਼ਟੀ ਕਰਦਾ ਹੈ ਕਿ ਇੱਕ `ruleScope` ਇੱਕ ਕਨੈਕਸ਼ਨ-ਵਿਆਪਕ, ਸਵੈ-ਰਿਕਵਰਿੰਗ ਸਿਗਨਲ (ਸਕੋਪ `"connection"`, ਕਾਰਨ `quota_exhausted`, never `permanent`, never `creditsExhausted` — ਇੱਕ ਸਥਾਈ ਖਾਤੇ ਦੀ ਸਥਿਤੀ ਦੇ ਨਾਲ ਭਵਿੱਖ ਦੇ ਨਿਯਮ ਜੋੜਨ ਵਾਲੇ ਸਕੋਪ `"connection"` ਦੇ ਵਿਰੁੱਧ ਇੱਕ ਬਚਾਅ) ਦੇ ਰੂਪ ਵਿੱਚ ਸਨਮਾਨ ਕਰਨ ਲਈ ਸੱਚਮੁੱਚ ਸੁਰੱਖਿਅਤ ਹੈ। ਦੋ ਖਪਤਕਾਰ ਇਸਨੂੰ ਕਹਿੰਦੇ ਹਨ:
 
-- **ਪ੍ਰਿਜ਼ਰਵੇਸ਼ਨ** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  passthrough-provider ਦੇ **ਪ੍ਰਤੀ-ਮਾਡਲ** ਲੌਕਆਉਟ
-  ਬ੍ਰਾਂਚ ਵਿੱਚ ਜਾਣ ਦੀ ਬਜਾਏ (agentrouter `passthroughModels: true` ਹੈ →
-  `hasPerModelQuota()` `true` ਵਾਪਸ ਕਰਦਾ ਹੈ), ਇਹ ਇੱਕ **ਅਸਥਾਈ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ**
-  ਲਾਗੂ ਕਰਦਾ ਹੈ — `testStatus: "unavailable"` + `rateLimitedUntil`, ਕਦੇ ਵੀ
-  ਟਰਮੀਨਲ ਸਥਿਤੀ (`credits_exhausted`/`banned`/`expired`) ਨਹੀਂ — ਤਾਂ ਜੋ
-  ਕੂਲਡਾਊਨ ਖਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਕਨੈਕਸ਼ਨ ਆਪਣੇ ਆਪ ਮੁੜ ਠੀਕ ਹੋ ਜਾਵੇ ਅਤੇ ਮੈਨੂਅਲ
-  ਕ੍ਰੈਡੈਂਸ਼ਲ ਰੀਸੈੱਟ ਦੀ ਲੋੜ ਨਾ ਪਵੇ।
-  `disableCooling: true` ਵਾਲੇ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ (#2997): ਇਹ
-  opt-out ਇਸ ਦੀ ਬਜਾਏ ਪ੍ਰਤੀ-ਮਾਡਲ ਲੌਕਆਉਟ ਵਿੱਚ ਜਾਂਦਾ ਹੈ (ਇੱਕ ਦਸਤਾਵੇਜ਼ੀ trade-off —
-  ਬ੍ਰਾਂਚ ਦੇ ਉੱਪਰ ਦਿੱਤਾ ਕੋਡ ਕਮੈਂਟ ਵੇਖੋ)।
-- **ਉਸੇ-ਬੇਨਤੀ ਕੰਬੋ ਰੂਟਿੰਗ** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): ਇਹੀ ਗਾਰਡ ਕਨੈਕਸ਼ਨ ਨੂੰ
-  ਇਨ-ਮੈਮੋਰੀ `exhaustedConnections` ਸੈੱਟ ਵਿੱਚ ਦਰਜ ਕਰਦਾ ਹੈ, ਜਿਸ ਦੀ ਕੁੰਜੀ
-  `${provider}:${connectionId}` ਹੁੰਦੀ ਹੈ। ਇਹ ਕੇਵਲ ਬਾਕੀ ਰਹਿੰਦੇ SAME-REQUEST
-  ਟਾਰਗੇਟ ਨੂੰ ਛੱਡਦਾ ਹੈ ਜੋ _ਆਪਣੇ ਟਾਰਗੇਟ ਆਬਜੈਕਟ ਉੱਤੇ ਪਹਿਲਾਂ ਹੀ ਉਹੀ
-  `connectionId` ਰੱਖਦਾ ਹੈ_ (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` `exhaustedConnections` ਲੁੱਕਅੱਪ ਤੋਂ ਪਹਿਲਾਂ) — ਇੱਕ ਸਧਾਰਣ
-  ਮਾਡਲ-ਲਿਸਟ ਕੰਬੋ, ਜਿਸ ਦੇ sibling ਟਾਰਗੇਟਾਂ ਉੱਤੇ ਆਪਣਾ ਕੋਈ pinned
-  `connectionId` ਨਹੀਂ ਹੁੰਦਾ ਅਤੇ ਜਿਸ ਵਿੱਚ ਹਰ ਡਿਸਪੈਚ ਲਈ response ਦੇ
-  `X-OmniRoute-Selected-Connection-Id` header ਤੋਂ ਇੱਕ ਕਨੈਕਸ਼ਨ resolve ਹੁੰਦਾ ਹੈ,
-  ਕਦੇ ਵੀ ਉਸ ਕੁੰਜੀ ਨਾਲ match ਨਹੀਂ ਕਰਦਾ। ਇਸ ਆਮ ਮਾਮਲੇ ਵਿੱਚ, ਬਾਕੀ ਰਹਿੰਦੇ leg ਨੂੰ
-  ਹੁਣੇ-ਹੁਣੇ exhausted ਹੋਏ account ਨੂੰ ਦੁਬਾਰਾ ਵਰਤਣ ਤੋਂ ਰੋਕਣ ਵਾਲੀ ਅਸਲ ਸੁਰੱਖਿਆ
-  ਇਹ Set ਨਹੀਂ ਹੈ — ਇਹ ਉੱਪਰਲੀ persistence layer ਹੈ (ਕਨੈਕਸ਼ਨ ਦਾ
-  `rateLimitedUntil` ਹੁਣ ਭਵਿੱਖ ਵਿੱਚ ਹੈ), ਅਤੇ ਇਸ ਦੇ ਨਾਲ ਇਹੀ ਗਾਰਡ failure ਲਈ
-  `transientRateLimitedProviders` ਨੂੰ suppress ਕਰਦਾ ਹੈ (ਵੇਖੋ "ਦੋ-ਪੜਾਅ ਡਿਜ਼ਾਈਨ"
-  ਅਤੇ `targetExhaustion.ts` ਵਿੱਚ
-  `isAgentrouterConnectionQuotaScope` ਬ੍ਰਾਂਚ ਉੱਤੇ ਕੋਡ ਕਮੈਂਟ): ਜਦੋਂ ਇਹ Set
-  unmarked ਰਹਿੰਦਾ ਹੈ, ਤਾਂ `combo.ts` ਦਾ `allowRateLimitedConnection`
-  force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`)
-  provider ਦੇ ਬਾਕੀ legs ਲਈ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ। ਇਸ ਲਈ credential selection ਦਾ
-  `rateLimitedUntil` ਫਿਲਟਰ (`src/sse/services/auth.ts:1238`) ਆਮ ਤਰੀਕੇ ਨਾਲ
-  ਲਾਗੂ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਬਾਕੀ leg ਜਾਂ ਤਾਂ ਵੱਖਰਾ, ਹਾਲੇ ਵੀ eligible agentrouter
-  ਕਨੈਕਸ਼ਨ ਚੁਣਦਾ ਹੈ ਜਾਂ no credentials available ਨਾਲ ਅਸਫਲ ਹੁੰਦਾ ਹੈ — ਇਹ ਇਸ
-  ਬ੍ਰਾਂਚ ਵੱਲੋਂ ਹੁਣੇ ਕੂਲਡਾਊਨ ਕੀਤੇ ਕਨੈਕਸ਼ਨ ਉੱਤੇ ਜ਼ਬਰਦਸਤੀ ਵਾਪਸ ਨਹੀਂ ਜਾਂਦਾ।
+- **ਦ੍ਰਿੜਤਾ** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): ਪਾਸਥਰੂ-ਪ੍ਰਦਾਤਾ ਵਿੱਚ ਡਿੱਗਣ ਦੀ ਬਜਾਏ** ਪ੍ਰਤੀ ਮਾਡਲ** ਲਾਕਆਉਟ ਸ਼ਾਖਾ (ਏਜੈਂਟਰੂਟਰ `passthroughModels: true` → `hasPerModelQuota()` ਰਿਟਰਨ `true` ਹੈ), ਇਹ ਲਾਗੂ ਹੁੰਦਾ ਹੈ** ਅਸਥਾਈ ਕੁਨੈਕਸ਼ਨ ਠੰਡਾ** — `testStatus: "unavailable"` + `rateLimitedUntil`, ਕਦੇ ਵੀ ਟਰਮੀਨਲ ਸਥਿਤੀ (`credits_exhausted`/`banned`/`expired`) — ਨਹੀਂ ਹੈ, ਇਸਲਈ ਮੈਨੁਅਲ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਰੀਸੈਟ ਦੀ ਲੋੜ ਦੀ ਬਜਾਏ ਕੂਲਡਾਊਨ ਖਤਮ ਹੋ ਜਾਣ 'ਤੇ ਕੁਨੈਕਸ਼ਨ ਸਵੈ-ਰਿਕਵਰ ਹੋ ਜਾਂਦਾ ਹੈ। `disableCooling: true` (#2997) ਨਾਲ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਛੱਡਿਆ ਗਿਆ : ਇਹ ਔਪਟ-ਆਊਟ ਪ੍ਰਤੀ-ਮਾਡਲ ਲੌਕਆਊਟ ਨੂੰ ਵੀ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਇਸਲਈ ਕੁਨੈਕਸ਼ਨ ਰੂਟੇਬਲ ਰਹਿੰਦਾ ਹੈ (ਹੇਠਾਂ "ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ ਕੂਲਿੰਗ ਔਪਟ-ਆਊਟ" ਦੇਖੋ)।
+- **ਸਮਾਨ-ਬੇਨਤੀ ਕੰਬੋ ਰੂਟਿੰਗ** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): ਉਹੀ ਗਾਰਡ ਇਨ-ਮੈਮੋਰੀ `exhaustedConnections` ਸੈੱਟ, ਕੀਡ `${provider}:${connectionId}` ਵਿੱਚ ਕੁਨੈਕਸ਼ਨ ਦੀ ਨਿਸ਼ਾਨਦੇਹੀ ਕਰਦਾ ਹੈ। ਇਹ ਸਿਰਫ ਇੱਕ ਬਾਕੀ ਬਚੇ ਸਮਾਨ-ਰਿक्वेस्ट ਟੀਚੇ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ ਜੋ _ਆਪਣੇ ਆਪ ਹੀ ਆਪਣੇ ਨਿਸ਼ਾਨੇ ਵਾਲੀ ਵਸਤੂ (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` `exhaustedConnections` ਖੋਜ ਤੋਂ ਪਹਿਲਾਂ) 'ਤੇ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਸਹੀ `connectionId`_ ਰੱਖਦਾ ਹੈ, — ਇੱਕ ਸਾਦਾ ਮਾਡਲ-ਸੂਚੀ ਕੰਬੋ, ਜਿੱਥੇ ਭੈਣ-ਭਰਾ ਟੀਚੇ ਕੋਈ ਪਿੰਨ ਕੀਤੇ `connectionId` ਨਹੀਂ ਰੱਖਦੇ ਹਨ ਅਤੇ ਪ੍ਰਤੀਕਿਰਿਆ ਉਹਨਾਂ ਦੇ ਆਪਣੇ ਦੁਆਰਾ ਹੱਲ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। `X-OmniRoute-Selected-Connection-Id` ਸਿਰਲੇਖ, ਕਦੇ ਵੀ ਉਸ ਕੁੰਜੀ ਮੈਚ ਨੂੰ ਨਹੀਂ ਮਾਰਦਾ। ਉਸ ਆਮ ਕੇਸ ਲਈ, ਹੁਣੇ-ਹੁਣੇ-ਥੱਕੇ ਖਾਤੇ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਨ ਵਾਲੇ ਬਾਕੀ ਬਚੇ ਲੱਤ ਦੇ ਵਿਰੁੱਧ ਅਸਲ ਸੁਰੱਖਿਆ NOT ਹੈ ਇਸ ਸੈੱਟ — ਇਹ ਉੱਪਰ ਦਿੱਤੀ ਸਥਿਰਤਾ ਪਰਤ ਹੈ (ਕੁਨੈਕਸ਼ਨ ਦਾ `rateLimitedUntil` ਹੁਣ ਭਵਿੱਖ ਵਿੱਚ ਹੈ) ਅਸਫਲਤਾ ਲਈ `transientRateLimitedProviders` ਨੂੰ ਦਬਾਉਣ ਵਾਲੇ ਉਸੇ ਗਾਰਡ ਦੇ ਨਾਲ ਮਿਲਾਇਆ ਗਿਆ ਹੈ (ਦੇਖੋ "ਦੋ-ਪੜਾਅ ਦਾ ਡਿਜ਼ਾਈਨ" ਅਤੇ `isAgentrouterConnectionQuotaScope` ਬ੍ਰਾਂਚ ਵਿੱਚ `targetExhaustion.ts` ਕੋਡ ਛੱਡਿਆ ਗਿਆ ਹੈ): ਅਣ-ਨਿਸ਼ਾਨਿਤ, `combo.ts` ਦੀ `allowRateLimitedConnection` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) NOT ਪ੍ਰਦਾਤਾ ਦੀਆਂ ਬਾਕੀ ਲੱਤਾਂ ਲਈ ਕਿੱਕ ਇਨ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਸਿਲੈਕਸ਼ਨ ਦੇ `rateLimitedUntil` ਫਿਲਟਰ (`src/sse/services/auth.ts:1238`) ਨੂੰ ਆਮ ਤੌਰ 'ਤੇ ਸਨਮਾਨਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਬਾਕੀ ਬਚੀ ਲੱਤ ਜਾਂ ਤਾਂ ਕੋਈ ਵੱਖਰਾ ਚੁਣਦਾ ਹੈ, ਅਜੇ ਵੀ ਉਪਲਬਧ ਨਹੀਂ ਹੈ ਜਾਂ ਕੋਈ ਉਪਲਬਧ ਕੁਨੈਕਸ਼ਨ ਨਹੀਂ ਰੱਖਦਾ ਹੈ। ਕਨੈਕਸ਼ਨ 'ਤੇ ਵਾਪਸ ਜਾਣ ਲਈ ਮਜਬੂਰ ਨਾ ਕਰੋ — ਇਹ ਸ਼ਾਖਾ ਹੁਣੇ ਠੰਢੀ ਹੋ ਗਈ ਹੈ।
 
-### ਦੋ-ਪੜਾਅ ਡਿਜ਼ਾਈਨ: ਸਥਿਤੀ ਦੀ ਪੁਨਰ-ਵਿਆਖਿਆ, ਫਿਰ ਵਰਗੀਕਰਨ
+### ਦੋ-ਪੜਾਅ ਦਾ ਡਿਜ਼ਾਇਨ: ਸਥਿਤੀ ਦਾ ਪੁਨਰ ਬਿਆਨ, ਫਿਰ ਵਰਗੀਕਰਨ
 
-ਸਥਿਤੀ ਦੀ ਪੁਨਰ-ਵਿਆਖਿਆ (`upstreamStatusRestatement.ts`) ਅਤੇ provider
-ਵਰਗੀਕਰਨ ਨਿਯਮ (`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`) ਵੱਖਰੇ registries ਹਨ, ਜੋ ਦੋਵੇਂ provider id ਅਤੇ
-text markers ਉੱਤੇ key ਕਰਦੇ ਹਨ, ਪਰ ਵੱਖ-ਵੱਖ ਥਾਵਾਂ ਉੱਤੇ ਚੱਲਦੇ ਹਨ ਅਤੇ ਵੱਖਰੇ
-ਉਦੇਸ਼ ਪੂਰੇ ਕਰਦੇ ਹਨ: restatement `chatCore.ts` ਵਿੱਚ HTTP status ਨੂੰ ਸ਼ੁਰੂ
-ਵਿੱਚ ਹੀ rewrite ਕਰਦਾ ਹੈ; ਵਰਗੀਕਰਨ ਨਿਯਮ `checkFallbackError()` ਦੇ ਅੰਦਰ
-fallback `reason` ਚੁਣਦੇ ਹਨ ਅਤੇ `scope`
-(`model` / `provider` / `connection`) lock ਕਰਦੇ ਹਨ
-(`open-sse/services/accountFallback.ts`)।
+ਸਟੇਟਸ ਰੀਸਟੇਟਮੈਂਟ (`upstreamStatusRestatement.ts`) ਅਤੇ ਪ੍ਰਦਾਤਾ ਵਰਗੀਕਰਣ ਨਿਯਮ (`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`) ਵੱਖਰੀਆਂ ਰਜਿਸਟਰੀਆਂ ਹਨ ਜੋ ਪ੍ਰਦਾਤਾ ਆਈਡੀ ਅਤੇ ਟੈਕਸਟ ਮਾਰਕਰਾਂ 'ਤੇ ਦੋਵੇਂ ਕੁੰਜੀ ਹਨ, ਪਰ ਇਹ ਵੱਖ-ਵੱਖ ਥਾਵਾਂ 'ਤੇ ਚੱਲਦੀਆਂ ਹਨ ਅਤੇ ਵੱਖ-ਵੱਖ ਉਦੇਸ਼ਾਂ ਦੀ ਪੂਰਤੀ ਕਰਦੀਆਂ ਹਨ: ਰੀਸਟੇਟਮੈਂਟ `chatCore.ts` ਦੇ ਸ਼ੁਰੂ ਵਿੱਚ HTTP ਸਥਿਤੀ ਨੂੰ ਦੁਬਾਰਾ ਲਿਖਦਾ ਹੈ; ਵਰਗੀਕਰਨ ਨਿਯਮ ਫਾਲਬੈਕ `reason` ਚੁਣਦੇ ਹਨ ਅਤੇ `scope` (`model` / `provider` / `connection`) ਨੂੰ `checkFallbackError()` (`open-sse/services/accountFallback.ts`) ਦੇ ਅੰਦਰ ਲੌਕ ਕਰਦੇ ਹਨ।
 
-ਵਰਗੀਕਰਨ ਨਿਯਮ ਸਿਰਫ਼ ਪੂਰਾ error **text** ਵੇਖਦੇ ਹਨ (body markers ਜਿਵੇਂ
-`额度不足` ਨਾਲ match ਕਰਨ ਲਈ ਲੋੜੀਂਦਾ) ਅਤੇ ਇਹ ਕੇਵਲ
-`providerErrorRules.ts` ਵਿੱਚ ਦਿੱਤੀ `FULL_TEXT_RULE_PROVIDERS` allowlist ਵਿੱਚ
-ਸ਼ਾਮਲ providers ਲਈ ਹੁੰਦਾ ਹੈ — ਇਸ ਵੇਲੇ ਸਿਰਫ਼ `"agentrouter"`। ਹਰ ਹੋਰ
-**built-in catalog** provider ਲਈ, `checkFallbackError`
-`getProviderErrorRuleMatch` ਨੂੰ ਸਿਰਫ਼ structured error (`{code, type}`) ਦਿੰਦਾ
-ਹੈ, ਜੋ header/status/code-ਆਧਾਰਿਤ ਨਿਯਮਾਂ ਲਈ ਕਾਫ਼ੀ ਹੈ ਪਰ body-text markers
-ਨੂੰ ਨਹੀਂ ਵੇਖ ਸਕਦਾ।
-`resolveRuleMatchBody()` helper ਇਹ ਚੋਣ ਕਰਦਾ ਹੈ: allowlisted providers ਲਈ
-ਪੂਰਾ error text, ਅਤੇ ਹੋਰਾਂ ਲਈ structured error। ਕਿਸੇ **built-in** provider
-ਨੂੰ `FULL_TEXT_RULE_PROVIDERS` ਵਿੱਚ ਸ਼ਾਮਲ ਕਰਨਾ ਇੱਕ ਸਪਸ਼ਟ per-provider
-opt-in ਹੈ — ਇਹ ਇਸ ਲਈ ਮੌਜੂਦ ਹੈ ਤਾਂ ਜੋ ਸੂਚੀ ਵਿੱਚ ਨਾ ਹੋਣ ਵਾਲੇ ਹਰ provider ਲਈ
-default path byte-for-byte ਅਪਰਿਵਰਤਿਤ ਰਹੇ।
+ਵਰਗੀਕਰਨ ਨਿਯਮ ਸਿਰਫ਼ ਪੂਰੀ ਤਰੁੱਟੀ ਦੇਖਦੇ ਹਨ** ਟੈਕਸਟ** `providerErrorRules.ts` — ਵਿੱਚ `FULL_TEXT_RULE_PROVIDERS` ਆਗਿਆ ਸੂਚੀ ਵਿੱਚ ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ( `额度不足` ਵਰਗੇ ਬਾਡੀ ਮਾਰਕਰ ਨਾਲ ਮੇਲ ਕਰਨ ਦੀ ਲੋੜ ਹੈ) ਵਰਤਮਾਨ ਵਿੱਚ ਸਿਰਫ `"agentrouter"`। ਹਰ ਦੂਜੇ ਲਈ** ਬਿਲਟ-ਇਨ ਕੈਟਾਲਾਗ** ਪ੍ਰਦਾਤਾ, `checkFallbackError` ਹੈਂਡਸ `getProviderErrorRuleMatch` ਸਿਰਫ਼ ਸਟ੍ਰਕਚਰਡ ਗਲਤੀ (`{code, type}`), ਜੋ ਕਿ header/status/code-based ਨਿਯਮਾਂ ਲਈ ਕਾਫ਼ੀ ਹੈ ਪਰ ਬਾਡੀ-ਟੈਕਸਟ ਮਾਰਕਰਾਂ ਲਈ ਅੰਨ੍ਹਾ ਹੈ। ਸਹਾਇਕ `resolveRuleMatchBody()` ਇਹ ਚੋਣ ਕਰਦਾ ਹੈ: ਮਨਜ਼ੂਰ ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ਪੂਰੀ ਗਲਤੀ ਟੈਕਸਟ, ਨਹੀਂ ਤਾਂ ਢਾਂਚਾਗਤ ਗਲਤੀ। ਜੋੜਨਾ ਏ** ਬਿਲਟ-ਇਨ** `FULL_TEXT_RULE_PROVIDERS` ਨੂੰ ਪ੍ਰਦਾਤਾ ਇੱਕ ਸਪਸ਼ਟ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਔਪਟ-ਇਨ — ਹੈ ਜੋ ਮੌਜੂਦ ਹੈ ਤਾਂ ਜੋ ਸੂਚੀ ਵਿੱਚ ਨਾ ਹੋਣ ਵਾਲੇ ਹਰੇਕ ਪ੍ਰਦਾਤਾ ਲਈ ਪੂਰਵ-ਨਿਰਧਾਰਤ ਮਾਰਗ ਬਾਈਟ-ਬਾਇਟ-ਬਾਇਟ ਨਾ ਬਦਲਿਆ ਰਹੇ।
 
-ਕਿਸੇ rule ਦਾ `scope` (`model` / `provider` / `connection`),
-`FULL_TEXT_RULE_PROVIDERS` ਤੋਂ ਇੱਕ ਵੱਖਰਾ opt-in ਹੈ:
-`checkFallbackError` ਇਸਨੂੰ ਕੇਵਲ `fallbackResult.ruleScope` ਵਜੋਂ ਸਾਹਮਣੇ ਲਿਆਉਂਦਾ
-ਹੈ, ਅਤੇ downstream consumers ਇਸਨੂੰ informational label ਤੋਂ ਇਲਾਵਾ ਕਿਸੇ ਹੋਰ
-ਰੂਪ ਵਿੱਚ ਕੇਵਲ ਉਸ provider ਲਈ ਮੰਨਦੇ ਹਨ ਜੋ ਉਸੇ file ਦੀ
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` allowlist ਵਿੱਚ ਹੈ
-(`honorsRuleLockScope()` ਰਾਹੀਂ gated — ਅੱਜ ਸਿਰਫ਼ `"agentrouter"`)।
-ਉੱਪਰ ਦਿੱਤੇ "ਪੁਨਰ-ਵਿਆਖਿਆ ਕੀਤੀਆਂ quota errors" ਭਾਗ ਨੂੰ ਵੇਖੋ ਕਿ provider ਦੇ
-ਉਸ allowlist ਵਿੱਚ ਆਉਣ ਤੋਂ ਬਾਅਦ `scope: "connection"` match ਅਸਲ ਵਿੱਚ ਕੀ
-ਕਰਦਾ ਹੈ।
+ਇੱਕ ਨਿਯਮ ਦਾ `scope` (`model` / `provider` / `connection`) `FULL_TEXT_RULE_PROVIDERS` ਤੋਂ ਇੱਕ ਵੱਖਰਾ ਔਪਟ-ਇਨ ਹੈ: `checkFallbackError` ਸਿਰਫ਼ ਇਸਨੂੰ `fallbackResult.ruleScope` ਦੇ ਤੌਰ 'ਤੇ ਪੇਸ਼ ਕਰਦਾ ਹੈ, ਅਤੇ ਡਾਊਨਸਟ੍ਰੀਮ ਖਪਤਕਾਰ ਸਿਰਫ਼ ਇੱਕ ਜਾਣਕਾਰੀ ਵਾਲੇ ਲੇਬਲ ਤੋਂ ਇਲਾਵਾ ਕਿਸੇ ਹੋਰ ਚੀਜ਼ ਵਜੋਂ ਇਸ ਦਾ ਸਨਮਾਨ ਕਰਦੇ ਹਨ, ਉਸੇ ਫਾਈਲ ਵਿੱਚ `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਇਜਾਜ਼ਤ ਸੂਚੀ ਵਿੱਚ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ (ਕੇਵਲ `honorsRuleLockScope()` — ਦੁਆਰਾ ਗੇਟ ਕੀਤਾ ਗਿਆ) `"agentrouter"` ਇੱਕ `scope: "connection"` ਮੈਚ ਅਸਲ ਵਿੱਚ ਕੀ ਕਰਦਾ ਹੈ ਇੱਕ ਵਾਰ ਪ੍ਰਦਾਤਾ ਉਸ ਅਨੁਮਤੀ ਸੂਚੀ ਵਿੱਚ ਹੈ, ਇਸ ਲਈ ਉੱਪਰ "ਮੁੜ-ਸਥਾਪਤ ਕੋਟਾ ਤਰੁਟੀਆਂ" ਦੇਖੋ।
 
-**#11104 — operator ਵੱਲੋਂ ਘੋਸ਼ਿਤ rules ਦੋਵੇਂ allowlists ਨੂੰ bypass ਕਰਦੇ ਹਨ।**
-ਕੋਈ operator `settings.providerErrorRules`
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`)
-ਰਾਹੀਂ runtime ਉੱਤੇ ਪ੍ਰਤੀ-provider rule ਘੋਸ਼ਿਤ ਕਰ ਸਕਦਾ ਹੈ, ਇਸ file ਨੂੰ edit
-ਕੀਤੇ ਬਿਨਾਂ। ਕਿਸੇ operator rule ਨੂੰ
-`FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਦੇ ਪਿੱਛੇ
-gating ਕਰਨਾ — ਇਹ allowlists **default** built-in catalog rules ਦੀ ਰੱਖਿਆ
-ਲਈ ਹਨ — settings mechanism ਨੂੰ ਹਰ ਉਸ provider ਲਈ inert ਬਣਾ ਦੇਵੇਗਾ ਜੋ
-ਪਹਿਲਾਂ ਤੋਂ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਕਿਉਂਕਿ rule ਘੋਸ਼ਿਤ ਕਰਨਾ ਆਪਣੇ ਆਪ operator ਦਾ
-ਸਪਸ਼ਟ opt-in ਹੈ। `resolveRuleMatchBody()` ਅਤੇ `honorsRuleLockScope()` ਦੋਵੇਂ
-ਪਹਿਲਾਂ `hasOperatorRuleForProvider()` ਜਾਂਚਦੇ ਹਨ: operator rule ਵਾਲੇ provider
-ਨੂੰ raw error text ਮਿਲਦਾ ਹੈ ਅਤੇ ਉਸ ਦਾ ਘੋਸ਼ਿਤ `scope` ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ, ਭਾਵੇਂ
-ਉਹ ਕਿਸੇ ਵੀ allowlist ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੇ ਜਾਂ ਨਾ ਹੋਵੇ।
+**#11104 — ਆਪਰੇਟਰ ਦੁਆਰਾ ਘੋਸ਼ਿਤ ਨਿਯਮ ਦੋਵੇਂ ਅਨੁਮਤੀ ਸੂਚੀਆਂ ਨੂੰ ਬਾਈਪਾਸ ਕਰਦੇ ਹਨ।** ਇੱਕ ਓਪਰੇਟਰ ਇਸ ਫਾਈਲ ਨੂੰ ਸੰਪਾਦਿਤ ਕੀਤੇ ਬਿਨਾਂ `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) ਦੁਆਰਾ ਰਨਟਾਈਮ 'ਤੇ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਨਿਯਮ ਘੋਸ਼ਿਤ ਕਰ ਸਕਦਾ ਹੈ। `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — ਅਨੁਸੂਚਿਤ ਸੂਚੀਆਂ ਦੇ ਪਿੱਛੇ ਇੱਕ ਆਪਰੇਟਰ ਨਿਯਮ ਨੂੰ ਗੈਟ ਕਰਨਾ** ਡਿਫਾਲਟ** ਬਿਲਟ-ਇਨ ਕੈਟਾਲਾਗ ਨਿਯਮਾਂ — ਦਾ ਵਿਵਹਾਰ ਹਰ ਪ੍ਰਦਾਤਾ ਲਈ ਸੈਟਿੰਗਾਂ ਦੀ ਵਿਧੀ ਨੂੰ ਅਯੋਗ ਬਣਾ ਦੇਵੇਗਾ, ਸਿਵਾਏ ਪਹਿਲਾਂ ਤੋਂ ਸੂਚੀਬੱਧ ਕੀਤੇ ਗਏ, ਕਿਉਂਕਿ ਨਿਯਮ ਘੋਸ਼ਿਤ ਕਰਨਾ ਪਹਿਲਾਂ ਹੀ ਓਪਰੇਟਰ ਦਾ ਸਪੱਸ਼ਟ ਚੋਣ ਹੈ। `resolveRuleMatchBody()` ਅਤੇ `honorsRuleLockScope()` ਦੋਵੇਂ ਪਹਿਲਾਂ `hasOperatorRuleForProvider()` ਜਾਂਚ ਕਰਦੇ ਹਨ: ਇੱਕ ਓਪਰੇਟਰ ਨਿਯਮ ਵਾਲਾ ਇੱਕ ਪ੍ਰਦਾਤਾ ਕੱਚਾ ਗਲਤੀ ਟੈਕਸਟ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸਦੀ ਘੋਸ਼ਿਤ `scope` ਸਨਮਾਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਭਾਵੇਂ ਇਹ ਕਿਸੇ ਵੀ ਮਨਜ਼ੂਰ ਸੂਚੀ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ।
 
-**Operator ਵੱਲੋਂ ਘੋਸ਼ਿਤ rules** (`OperatorProviderErrorRule`): ਹਰ rule ਵਿੱਚ
-ਇੱਕ optional `status` ਅਤੇ ਇੱਕ optional `match` ਹੁੰਦਾ ਹੈ (`match` error text
-ਦਾ ਸਧਾਰਣ, case-insensitive substring ਹੁੰਦਾ ਹੈ, ਕਦੇ ਵੀ RegExp ਨਹੀਂ, ਇਸ ਲਈ
-ਇਹ ReDoS ਦਾ ਕਾਰਨ ਨਹੀਂ ਬਣ ਸਕਦਾ), ਅਤੇ ਦੋਵਾਂ ਵਿੱਚੋਂ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸੈੱਟ ਕਰਨਾ
-ਲਾਜ਼ਮੀ ਹੈ। ਜਦੋਂ ਦੋਵੇਂ ਸੈੱਟ ਹੋਣ ਤਾਂ ਉਹਨਾਂ ਨੂੰ AND ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਛੱਡਿਆ ਗਿਆ
-field ਕਿਸੇ ਵੀ ਚੀਜ਼ ਨਾਲ match ਕਰਦਾ ਹੈ, ਇਸ ਲਈ
-`{match: "insufficient_quota"}` ਉਸ code ਵਾਲੀ ਕਿਸੇ ਵੀ status ਨਾਲ match ਕਰਦਾ
-ਹੈ। ਪਹਿਲਾ matching rule ਜਿੱਤਦਾ ਹੈ। `cooldownMs` ਵੱਧ ਤੋਂ ਵੱਧ 30 ਦਿਨ
-ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ; ਕੁੱਲ ਵੱਧ ਤੋਂ ਵੱਧ 50 rules।
+**ਆਪਰੇਟਰ ਦੁਆਰਾ ਘੋਸ਼ਿਤ ਨਿਯਮ** (`OperatorProviderErrorRule`): ਹਰੇਕ ਨਿਯਮ ਵਿੱਚ ਇੱਕ ਵਿਕਲਪਿਕ `status` ਅਤੇ ਇੱਕ ਵਿਕਲਪਿਕ `match` (ਗਲਤੀ ਟੈਕਸਟ ਦਾ ਇੱਕ ਸਾਦਾ, ਕੇਸ-ਸੰਵੇਦਨਸ਼ੀਲ ਸਬਸਟ੍ਰਿੰਗ, ਕਦੇ ਵੀ RegExp ਨਹੀਂ ਹੁੰਦਾ, ਇਸਲਈ ਇਹ ReDoS ਕਾਰਨ ਨਹੀਂ ਬਣ ਸਕਦਾ), ਅਤੇ ਦੋ ਵਿੱਚੋਂ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸੈੱਟ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ। ਜਦੋਂ ਦੋਵੇਂ ਸੈੱਟ ਹੁੰਦੇ ਹਨ ਤਾਂ ਉਹ AND-ed ਹੁੰਦੇ ਹਨ; ਇੱਕ ਛੱਡਿਆ ਗਿਆ ਖੇਤਰ ਕਿਸੇ ਵੀ ਚੀਜ਼ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ, ਇਸਲਈ `{match: "insufficient_quota"}` ਕਿਸੇ ਵੀ ਸਥਿਤੀ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ ਜੋ ਉਸ ਕੋਡ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਪਹਿਲਾ ਮੇਲ ਖਾਂਦਾ ਨਿਯਮ ਜਿੱਤਦਾ ਹੈ। `cooldownMs` 30 ਦਿਨਾਂ ਤੱਕ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ; ਕੁੱਲ ਮਿਲਾ ਕੇ ਵੱਧ ਤੋਂ ਵੱਧ 50 ਨਿਯਮ।
 
-**ਸਭ ਲਈ ਲਾਗੂ ਡਿਫ਼ਾਲਟ** (`settings.providerErrorDefaults`, opt-in, `setOperatorProviderErrorDefaults` ਰਾਹੀਂ ਸੈੱਟ): `{[provider]: {cooldownMs, scope?, reason?}}`
-ਜਿੱਥੇ `cooldownMs` 1 ਮਿੰਟ ਤੋਂ 30 ਦਿਨਾਂ ਤੱਕ ਹੁੰਦਾ ਹੈ। ਡਿਫ਼ਾਲਟ ਸਿਰਫ਼ ਉਦੋਂ ਲਾਗੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਕੋਈ ਓਪਰੇਟਰ ਨਿਯਮ ਅਤੇ ਕੋਈ built-in ਕੈਟਾਲਾਗ ਨਿਯਮ ਮੈਚ ਨਾ ਹੋਇਆ ਹੋਵੇ, ਅਤੇ ਸਿਰਫ਼ 402, 403, 408,
-429 ਅਤੇ 5xx ਗਲਤੀਆਂ ਲਈ। Request-shape ਗਲਤੀਆਂ (400, 404, 409, 413, 422) ਅਤੇ ਬਿਨਾਂ ਕਿਸੇ ਹੋਰ ਜਾਣਕਾਰੀ ਵਾਲੇ
-401 ਲਈ ਉਨ੍ਹਾਂ ਦੀ ਆਪਣੀ handling ਜਾਰੀ ਰਹਿੰਦੀ ਹੈ। ਜੇ ਸਪਸ਼ਟ `reason` ਨਾ ਦਿੱਤਾ ਹੋਵੇ, ਤਾਂ reason status ਤੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ, ਬਿਲਕੁਲ ਉਸੇ ਤਰ੍ਹਾਂ ਜਿਵੇਂ `classifyError` ਕਰਦਾ ਹੈ। ਡਿਫ਼ਾਲਟ ਘੋਸ਼ਿਤ ਕਰਨਾ `hasOperatorRuleForProvider()` ਲਈ ਓਪਰੇਟਰ ਨਿਯਮ ਵਜੋਂ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਇਸਦਾ `scope` (ਡਿਫ਼ਾਲਟ `"connection"`) ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ। ਡਿਫ਼ਾਲਟ ਦਾ ਪ੍ਰਭਾਵੀ cooldown ਇਸਦੇ `cooldownMs` ਅਤੇ provider ਦੇ ਆਪਣੇ retry hint (`Retry-After`,
-`x-ratelimit-reset` ਜਾਂ body ਵਿੱਚ reset hint — ਉਹੀ hint ਜਿਸਨੂੰ engine ਉਦੋਂ ਮੰਨਦਾ ਹੈ ਜਦੋਂ connection-cooldown setting "use upstream retry hints" ਚਾਲੂ ਹੋਵੇ) ਵਿੱਚੋਂ ਵੱਡਾ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ ਡਿਫ਼ਾਲਟ ਛੋਟੇ upstream hint ਨੂੰ ਵਧਾ ਸਕਦਾ ਹੈ ਪਰ ਅਸਲ reset ਨੂੰ ਕਦੇ ਛੋਟਾ ਨਹੀਂ ਕਰਦਾ। ਸਪਸ਼ਟ ਓਪਰੇਟਰ ਨਿਯਮ ਆਪਣਾ ਬਿਲਕੁਲ ਉਹੀ `cooldownMs` ਰੱਖਦਾ ਹੈ। ਕੋਈ ਵੀ ਨਿਯਮ ਜਾਂ ਡਿਫ਼ਾਲਟ `markAccountUnavailable` ਵਿੱਚ connection-cooldown guards ਨੂੰ bypass ਨਹੀਂ ਕਰਦਾ: ਸਰਗਰਮ, ਲੰਮਾ cooldown ਕਦੇ ਛੋਟਾ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਅਤੇ terminal status ਕਦੇ overwrite ਨਹੀਂ ਹੁੰਦਾ। `checkFallbackError` ਵਿੱਚ ਪਹਿਲਾਂ ਚੱਲਣ ਵਾਲੇ built-in text detectors (credits exhausted, daily quota, account deactivated) ਆਪਣੇ-ਆਪਣੇ phrases ਲਈ ਫਿਰ ਵੀ ਪਹਿਲ ਦਿੰਦੇ ਹਨ।
+**ਕੈਚ-ਸਾਰੇ ਡਿਫਾਲਟ** (`settings.providerErrorDefaults`, opt-in, `setOperatorProviderErrorDefaults` ਦੁਆਰਾ ਸੈੱਟ): `cooldownMs` ਨਾਲ `{[provider]: {cooldownMs, scope?, reason?}}` 1 ਮਿੰਟ ਤੋਂ 30 ਦਿਨਾਂ ਤੱਕ। ਇੱਕ ਡਿਫੌਲਟ ਸਿਰਫ ਉਦੋਂ ਲਾਗੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਕੋਈ ਓਪਰੇਟਰ ਨਿਯਮ ਅਤੇ ਕੋਈ ਬਿਲਟ-ਇਨ ਕੈਟਾਲਾਗ ਨਿਯਮ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ, ਅਤੇ ਸਿਰਫ 402, 403, 408, 429 ਅਤੇ 5xx ਗਲਤੀਆਂ ਲਈ। ਬੇਨਤੀ-ਆਕਾਰ ਦੀਆਂ ਗਲਤੀਆਂ (400, 404, 409, 413, 422) ਅਤੇ ਬੇਅਰ 401 ਆਪਣੀ ਖੁਦ ਦੀ ਹੈਂਡਲਿੰਗ ਰੱਖਦੇ ਹਨ। ਬਿਨਾਂ ਸਪੱਸ਼ਟ `reason`, ਕਾਰਨ ਸਥਿਤੀ ਤੋਂ ਆਉਂਦਾ ਹੈ, ਉਸੇ ਤਰ੍ਹਾਂ `classifyError` ਕਰਦਾ ਹੈ। ਡਿਫੌਲਟ ਘੋਸ਼ਿਤ ਕਰਨਾ `hasOperatorRuleForProvider()` ਲਈ ਇੱਕ ਆਪਰੇਟਰ ਨਿਯਮ ਵਜੋਂ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ, ਇਸਲਈ ਇਸਦਾ `scope` (ਡਿਫਾਲਟ `"connection"`) ਦਾ ਸਨਮਾਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਡਿਫੌਲਟ ਦਾ ਪ੍ਰਭਾਵੀ ਕੂਲਡਾਉਨ ਇਸਦੇ `cooldownMs` ਅਤੇ ਪ੍ਰਦਾਤਾ ਦਾ ਆਪਣਾ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਇਸ਼ਾਰਾ (`Retry-After`, `x-ratelimit-reset` ਜਾਂ ਸਰੀਰ ਵਿੱਚ ਇੱਕ ਰੀਸੈਟ ਇਸ਼ਾਰਾ, ਉਹੀ ਸੰਕੇਤ ਇੰਜਣ ਨੂੰ ਸਨਮਾਨ ਦਿੰਦਾ ਹੈ ਜਦੋਂ ਕਨੈਕਸ਼ਨ-ਕੂਲਡਾਉਨ ਸੈਟਿੰਗ "ਅਪਸਟ੍ਰੀਮ ਰੀਟ੍ਰੀ ਹਿੰਟ ਦੀ ਵਰਤੋਂ ਕਰੋ" ਚਾਲੂ ਹੁੰਦੀ ਹੈ), ਇਸਲਈ ਇੱਕ ਡਿਫੌਲਟ ਇੱਕ ਛੋਟਾ ਅੱਪਸਟਰੀਮ ਰੀਸੈਟ ਹਿੰਟ ਨੂੰ ਵਧਾ ਸਕਦਾ ਹੈ ਪਰ ਕਦੇ ਵੀ ਅਸਲ ਕੱਟ ਨਹੀਂ ਸਕਦਾ। ਇੱਕ ਸਪਸ਼ਟ ਓਪਰੇਟਰ ਨਿਯਮ ਇਸਦਾ ਸਹੀ `cooldownMs` ਰੱਖਦਾ ਹੈ। ਨਾ ਤਾਂ ਕੋਈ ਨਿਯਮ ਅਤੇ ਨਾ ਹੀ ਡਿਫੌਲਟ `markAccountUnavailable` ਵਿੱਚ ਕੁਨੈਕਸ਼ਨ-ਕੂਲਡਡਾਉਨ ਗਾਰਡਾਂ ਨੂੰ ਬਾਈਪਾਸ ਕਰਦਾ ਹੈ: ਇੱਕ ਕਿਰਿਆਸ਼ੀਲ, ਲੰਬਾ ਕੂਲਡਾਉਨ ਕਦੇ ਵੀ ਛੋਟਾ ਨਹੀਂ ਹੁੰਦਾ ਅਤੇ ਟਰਮੀਨਲ ਸਥਿਤੀ ਨੂੰ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਬਿਲਟ-ਇਨ ਟੈਕਸਟ ਡਿਟੈਕਟਰ ਜੋ ਪਹਿਲਾਂ `checkFallbackError` ਵਿੱਚ ਚੱਲਦੇ ਹਨ (ਕ੍ਰੈਡਿਟ ਖਤਮ, ਰੋਜ਼ਾਨਾ ਕੋਟਾ, ਖਾਤਾ ਅਯੋਗ) ਅਜੇ ਵੀ ਉਹਨਾਂ ਦੇ ਆਪਣੇ ਵਾਕਾਂਸ਼ਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦੇ ਹਨ।
 
-**ਜਾਣੀ-ਪਛਾਣੀ ਘਾਟ — `providerRuleRegistry` ਨੂੰ HTTP 400 ਲਈ ਕਦੇ consult ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।**
-`checkFallbackError` ਦੀ `BAD_REQUEST` branch status 400 ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਆਪਣੇ pattern arrays (`MODEL_ACCESS_DENIED_PATTERNS`,
-`CONTEXT_OVERFLOW_PATTERNS`, ਆਦਿ `accountFallback.ts` ਵਿੱਚ) ਰਾਹੀਂ classify ਕਰਦੀ ਹੈ ਅਤੇ ਇਸ ਤੋਂ ਉੱਪਰ ਵਾਲੀ `configuredRule`/`getProviderErrorRuleMatch` branch ਤੱਕ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਵਾਪਸ ਆ ਜਾਂਦੀ ਹੈ।
-`status: 400` ਵਾਲਾ built-in ਕੈਟਾਲਾਗ ਨਿਯਮ (ਜਾਂ ਓਪਰੇਟਰ ਨਿਯਮ) syntax ਅਨੁਸਾਰ ਵੈਧ ਹੈ, ਪਰ ਕਦੇ fire ਨਹੀਂ ਹੋਵੇਗਾ। ਅੱਜ ਕੋਈ ਮੌਜੂਦਾ ਨਿਯਮ 400 ਨੂੰ target ਨਹੀਂ ਕਰਦਾ, ਇਸ ਲਈ production ਵਿੱਚ ਕੁਝ ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਹੁੰਦਾ — ਪਰ ਭਵਿੱਖ ਦੇ 400 ਨਿਯਮ ਲਈ ਪਹਿਲਾਂ ਇਸ branch ਨੂੰ ਛੇੜਨਾ ਪਵੇਗਾ। ਇਹ ਸਿਰਫ਼ ਨਿਯਮ ਜੋੜਨ ਨਾਲੋਂ ਵੱਡਾ ਬਦਲਾਅ ਹੈ, ਕਿਉਂਕਿ ਇਸ ਨਾਲ ਹਰ ਉਸ provider ਲਈ 400 ਦੀ reclassification ਹੋਵੇਗੀ ਜੋ ਪਹਿਲਾਂ ਹੀ pattern-array behavior ’ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ, ਅਤੇ ਇੱਕੋ provider rule ਜੋੜਨ ਦੇ scope ਤੋਂ ਬਾਹਰ ਹੈ।
+**HTTP 400 ਲਈ ਜਾਣੇ-ਪਛਾਣੇ ਗੈਪ — `providerRuleRegistry` ਦੀ ਕਦੇ ਵੀ ਸਲਾਹ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।** `checkFallbackError` ਦੀ `BAD_REQUEST` ਬ੍ਰਾਂਚ ਸਥਿਤੀ 400 ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਇਸ ਦੇ ਆਪਣੇ ਪੈਟਰਨ ਐਰੇ ( `accountFallback.ts` ਵਿੱਚ `MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS`, ਆਦਿ) ਰਾਹੀਂ ਵਰਗੀਕ੍ਰਿਤ ਕਰਦੀ ਹੈ ਅਤੇ ਇਸਦੇ ਉੱਪਰ `configuredRule`/`getProviderErrorRuleMatch` ਸ਼ਾਖਾ ਤੱਕ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ ਵਾਪਸ ਆਉਂਦੀ ਹੈ। `status: 400` ਦੇ ਨਾਲ ਇੱਕ ਬਿਲਟ-ਇਨ ਕੈਟਾਲਾਗ ਨਿਯਮ (ਜਾਂ ਇੱਕ ਆਪਰੇਟਰ ਨਿਯਮ) ਸਿੰਟੈਕਟਿਕ ਤੌਰ 'ਤੇ ਵੈਧ ਹੈ ਪਰ ਕਦੇ ਵੀ ਚਾਲੂ ਨਹੀਂ ਹੋਵੇਗਾ। ਅੱਜ ਕੋਈ ਵੀ ਮੌਜੂਦਾ ਨਿਯਮ 400 ਨੂੰ ਨਿਸ਼ਾਨਾ ਨਹੀਂ ਬਣਾਉਂਦਾ, ਇਸਲਈ ਉਤਪਾਦਨ ਵਿੱਚ ਕੁਝ ਵੀ — ਪ੍ਰਭਾਵਿਤ ਨਹੀਂ ਕਰਦਾ ਹੈ ਪਰ ਭਵਿੱਖ ਵਿੱਚ 400 ਨਿਯਮ ਨੂੰ ਇਸ ਸ਼ਾਖਾ ਨੂੰ ਪਹਿਲਾਂ ਛੂਹਣ ਦੀ ਜ਼ਰੂਰਤ ਹੈ, ਜੋ ਕਿ ਇੱਕ ਨਿਯਮ ਜੋੜਨ ਨਾਲੋਂ ਇੱਕ ਵੱਡਾ ਬਦਲਾਅ ਹੈ (ਇਹ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਪੈਟਰਨ-ਐਰੇ ਵਿਵਹਾਰ 'ਤੇ ਨਿਰਭਰ ਹਰੇਕ ਪ੍ਰਦਾਤਾ ਲਈ 400 ਨੂੰ ਮੁੜ ਵਰਗੀਕ੍ਰਿਤ ਕਰਦਾ ਹੈ) ਅਤੇ ਇੱਕ ਸਿੰਗਲ-ਪ੍ਰਦਾਤਾ ਨਿਯਮ ਜੋੜਨ ਦੀ ਗੁੰਜਾਇਸ਼ ਤੋਂ ਬਾਹਰ ਹੈ।
 
-### ਨਵਾਂ quota-misstating gateway ਜੋੜਨਾ
+### ਇੱਕ ਨਵਾਂ ਕੋਟਾ-ਗਲਤ ਗੇਟਵੇ ਜੋੜ ਰਿਹਾ ਹੈ
 
-1. `statusRestatementRegistry` ਵਿੱਚ ਇੱਕ rule array ਰਜਿਸਟਰ ਕਰੋ
-   (`open-sse/config/upstreamStatusRestatement.ts`)। `textMarkers`
-   provider-specific ਰੱਖੋ; `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`) ਨਾਲ ਟਕਰਾਉਣ ਵਾਲੇ generic English phrases ਨੂੰ ਕਦੇ reuse ਨਾ ਕਰੋ।
-2. ਸਹੀ lock scope ਚੁਣਨ ਲਈ classification rules ਨੂੰ ਵਿਕਲਪਿਕ ਤੌਰ ’ਤੇ
-   `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) ਵਿੱਚ ਰਜਿਸਟਰ ਕਰੋ
-   (account-wide quota ਲਈ `connection`, ਪ੍ਰਤੀ-model ਗਲਤੀਆਂ ਲਈ `model`)। ਇਹ ਕਦਮ production ਵਿੱਚ ਸਿਰਫ਼ ਉਨ੍ਹਾਂ providers ਲਈ ਪ੍ਰਭਾਵੀ ਹੁੰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦੇ rules ਨੂੰ ਪੂਰੇ error text ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ (body markers): ਉਸੇ file ਵਿੱਚ provider id ਨੂੰ `FULL_TEXT_RULE_PROVIDERS` ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ — ਨਹੀਂ ਤਾਂ
-   `checkFallbackError` rule ਨੂੰ ਸਿਰਫ਼ structured
-   `{code, type}` error ਹੀ ਦੇਵੇਗਾ ਅਤੇ body-text rule live traffic ਨਾਲ ਕਦੇ match ਨਹੀਂ ਹੋਵੇਗਾ।
-   ਜਿਹੜੇ rules ਸਿਰਫ਼ `status`/`headers` ’ਤੇ match ਕਰਦੇ ਹਨ (ਜਿਵੇਂ Opencode ਜਾਂ Minimax ਦੇ), ਉਨ੍ਹਾਂ ਨੂੰ ਇਸ opt-in ਦੀ ਲੋੜ ਨਹੀਂ। ਵੱਖਰੇ ਤੌਰ ’ਤੇ, ਜੇ rule `scope: "connection"` ਘੋਸ਼ਿਤ ਕਰਦਾ ਹੈ ਅਤੇ ਉਦੇਸ਼ ਅਸਲ connection-wide cooldown ਨਾਲ same-request combo skip ਕਰਨਾ ਹੈ (ਸਿਰਫ਼ informational label ਨਹੀਂ), ਤਾਂ provider id ਨੂੰ ਉਸੇ file ਵਿੱਚ `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ — ਇਹੀ `isAgentrouterConnectionQuotaScope()`-style consumption ਨੂੰ
-   `markAccountUnavailable()` (`src/sse/services/auth.ts`) ਅਤੇ
-   `applyComboTargetExhaustion()`
-   (`open-sse/services/combo/targetExhaustion.ts`) ਵਿੱਚ gate ਕਰਦਾ ਹੈ; ਇਸ ਤੋਂ ਬਿਨਾਂ `scope`
-   ਫਿਰ ਵੀ `fallbackResult.ruleScope` ਰਾਹੀਂ ਅੱਗੇ ਜਾਂਦਾ ਹੈ, ਪਰ ਇਸ ’ਤੇ ਕੋਈ ਕਾਰਵਾਈ ਨਹੀਂ ਹੁੰਦੀ।
-3. `tests/unit/upstream-status-restatement.test.ts`
-   ਅਤੇ `tests/unit/agentrouter-error-rules.test.ts` ਦੀ ਤਰਜ਼ ’ਤੇ unit tests ਜੋੜੋ (ਇਸ ਵਿੱਚ
-   not-permanent / not-creditsExhausted guards ਵੀ ਸ਼ਾਮਲ ਹੋਣ, ਅਤੇ — ਜੇ provider ਨੂੰ allowlist ਦੀ ਲੋੜ ਹੋਵੇ — ਇਹ assert ਕਰਨ ਵਾਲਾ test ਵੀ ਹੋਵੇ ਕਿ `resolveRuleMatchBody()` ਸਿਰਫ਼ ਉਸ provider ਲਈ ਪੂਰਾ text ਵਾਪਸ ਕਰਦਾ ਹੈ)।
+1. `statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`) ਵਿੱਚ ਇੱਕ ਨਿਯਮ ਐਰੇ ਰਜਿਸਟਰ ਕਰੋ। `textMarkers` ਪ੍ਰਦਾਤਾ-ਵਿਸ਼ੇਸ਼ ਰੱਖੋ; `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`) ਨਾਲ ਟਕਰਾਉਣ ਵਾਲੇ ਆਮ ਅੰਗਰੇਜ਼ੀ ਵਾਕਾਂਸ਼ਾਂ ਨੂੰ ਕਦੇ ਵੀ ਦੁਬਾਰਾ ਨਾ ਵਰਤੋ।
+2. ਵਿਕਲਪਿਕ ਤੌਰ 'ਤੇ `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) ਵਿੱਚ ਵਰਗੀਕਰਨ ਨਿਯਮਾਂ ਨੂੰ ਸਹੀ ਲੌਕ ਸਕੋਪ ਚੁਣਨ ਲਈ ਰਜਿਸਟਰ ਕਰੋ ( ਖਾਤਾ-ਵਿਆਪਕ ਕੋਟੇ ਲਈ `connection`, ਪ੍ਰਤੀ-ਮਾਡਲ ਗਲਤੀਆਂ ਲਈ `model` )। ਇਹ ਕਦਮ ਸਿਰਫ਼ ਉਹਨਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ਉਤਪਾਦਨ ਵਿੱਚ ਪ੍ਰਭਾਵੀ ਹੁੰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦੇ ਨਿਯਮਾਂ ਨੂੰ ਪੂਰੀ ਤਰੁਟੀ ਟੈਕਸਟ (ਬਾਡੀ ਮਾਰਕਰ) ਦੀ ਲੋੜ ਹੁੰਦੀ — : ਉਸੇ ਫਾਈਲ ਵਿੱਚ `FULL_TEXT_RULE_PROVIDERS` ਵਿੱਚ ਪ੍ਰਦਾਤਾ id ਜੋੜੋ ਨਹੀਂ ਤਾਂ `checkFallbackError` ਕਦੇ ਵੀ ਸਟ੍ਰਕਚਰਡ `{code, type}` ਗਲਤੀ ਦੇ ਨਿਯਮ ਨੂੰ ਸੌਂਪਦਾ ਹੈ ਅਤੇ ਇੱਕ ਬਾਡੀ-ਟੈਕਸਟ ਨਿਯਮ ਲਾਈਵ ਟ੍ਰੈਫਿਕ ਨਾਲ ਕਦੇ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ। ਨਿਯਮ ਜੋ `status`/`headers` (ਜਿਵੇਂ ਓਪਨਕੋਡ ਜਾਂ ਮਿਨੀਮੈਕਸ) 'ਤੇ ਪੂਰੀ ਤਰ੍ਹਾਂ ਮੇਲ ਖਾਂਦੇ ਹਨ, ਨੂੰ ਇਸ ਚੋਣ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ। ਵੱਖਰੇ ਤੌਰ 'ਤੇ, ਜੇਕਰ ਨਿਯਮ `scope: "connection"` ਘੋਸ਼ਣਾ ਕਰਦਾ ਹੈ ਅਤੇ ਇਰਾਦਾ ਇੱਕ ਅਸਲ ਕਨੈਕਸ਼ਨ-ਵਿਆਪੀ ਕੂਲਡਾਊਨ ਪਲੱਸ ਸਮਾਨ-ਬੇਨਤੀ ਵਾਲਾ ਕੰਬੋ ਸਕਿੱਪ ਹੈ (ਸਿਰਫ ਇੱਕ ਜਾਣਕਾਰੀ ਵਾਲਾ ਲੇਬਲ ਨਹੀਂ), ਉਸੇ ਫਾਈਲ — ਵਿੱਚ ਪ੍ਰਦਾਤਾ ਆਈਡੀ ਨੂੰ `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ ਇਹ ਉਹ ਹੈ ਜੋ `markAccountUnavailable()` ( and `src/sse/services/auth.ts`) ਵਿੱਚ `isAgentrouterConnectionQuotaScope()` -style ਖਪਤ `open-sse/services/combo/targetExhaustion.ts` ਦਰਸਾਉਂਦਾ `applyComboTargetExhaustion()` ; ਇਸ ਤੋਂ ਬਿਨਾਂ, `scope` ਅਜੇ ਵੀ `fallbackResult.ruleScope` ਰਾਹੀਂ ਵਹਿੰਦਾ ਹੈ ਪਰ ਇਸ 'ਤੇ ਕੁਝ ਵੀ ਕੰਮ ਨਹੀਂ ਕਰਦਾ।
+3. `tests/unit/upstream-status-restatement.test.ts` ਅਤੇ `tests/unit/agentrouter-error-rules.test.ts` ਨੂੰ ਮਿਰਰਿੰਗ ਕਰਨ ਵਾਲੇ ਯੂਨਿਟ ਟੈਸਟਾਂ ਨੂੰ ਸ਼ਾਮਲ ਕਰੋ (ਜੇਕਰ ਪ੍ਰਦਾਤਾ ਨੂੰ ਇਜਾਜ਼ਤ ਸੂਚੀ — — ਲੋੜ ਹੈ ਤਾਂ `resolveRuleMatchBody()` ਸਿਰਫ਼ ਉਸ ਪ੍ਰਦਾਤਾ ਲਈ ਪੂਰਾ ਟੈਕਸਟ ਵਾਪਸ ਕਰਦਾ ਹੈ।
 
-`chatCore.ts`, `classifyError`, ਜਾਂ combo ਵਿੱਚ ਕਿਸੇ ਬਦਲਾਅ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।
+`chatCore.ts`, `classifyError`, ਜਾਂ ਕੰਬੋ ਵਿੱਚ ਕਿਸੇ ਤਬਦੀਲੀ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।
 
-#### Egress-bucketed lock (#10880)
+#### ਏਗ੍ਰੇਸ-ਬਕੇਟਡ ਲਾਕ (#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode family) ਵਿੱਚ ਸ਼ਾਮਲ providers ਨੂੰ
-IP-bucketed upstream ਵਜੋਂ treat ਕੀਤਾ ਜਾਂਦਾ ਹੈ (opencode free tier account-bucketed ਨਹੀਂ, IP-bucketed ਹੈ — #9611 ਵੇਖੋ): status-429 ਨੂੰ `quota_exhausted`
-**ਜਾਂ** `rate_limit_exceeded` ਵਜੋਂ classify ਕੀਤੇ ਜਾਣ ’ਤੇ, rotation ਵੱਲੋਂ ਉਨ੍ਹਾਂ ਨੂੰ try ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ
-ਹਰ ਉਸ allowlisted-family connection ਨੂੰ cooldown ਕੀਤਾ ਜਾਂਦਾ ਹੈ
-ਜਿਸਦਾ ਆਖਰੀ ਜਾਣਿਆ egress IP failing connection ਦੇ IP ਨਾਲ match ਕਰਦਾ ਹੈ
-— ਇਸ ਨਾਲ N-1 guaranteed-failed upstream calls ਤੋਂ ਬਚਿਆ ਜਾਂਦਾ ਹੈ (#10460/#10525 ਵਰਗਾ ਹੀ ਰੂਪ)।
-`rate_limit_exceeded` ਨੂੰ ਜਾਣ-ਬੁੱਝ ਕੇ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ ਹੈ: `markAccountUnavailable`
-path ’ਤੇ opencode-specific rules ਕਦੇ match ਨਹੀਂ ਕਰਦੇ (headers/body ਨੂੰ
-`checkFallbackError` ਤੱਕ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ, ਅਤੇ opencode `FULL_TEXT_RULE_PROVIDERS` ਵਿੱਚ ਨਹੀਂ ਹੈ), ਇਸ ਲਈ subscription-quota text ("monthly usage limit
-reached") ਵਾਲੇ body ਸਮੇਤ 429 ਨੂੰ `status_429` rule ਤੱਕ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ quota-text fallback
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1h cooldown) ਰਾਹੀਂ
-`quota_exhausted` ਵਜੋਂ classify ਕੀਤਾ ਜਾਂਦਾ ਹੈ — ਜਦਕਿ quota-text ਤੋਂ ਰਹਿਤ 429 (ਸਧਾਰਨ
-rate limiting) `status_429` rule ਰਾਹੀਂ `rate_limit_exceeded` ਵਜੋਂ classify ਹੁੰਦਾ ਹੈ ਅਤੇ IP family ਨੂੰ ਫਿਰ ਵੀ cooldown ਕਰਦਾ ਹੈ। Allowlisted provider ਲਈ IP-bucketed rate limit exhausted quota ਦੇ ਸਮਾਨ signal ਹੈ। ਅਸਲ ਸੀਮਾਵਾਂ:
+`EGRESS_BUCKETED_LOCK_PROVIDERS` (ਓਪਨਕੋਡ ਫੈਮਿਲੀ) ਵਿੱਚ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ IP-ਬਕੇਟਡ ਅੱਪਸਟ੍ਰੀਮ ਮੰਨਿਆ ਜਾਂਦਾ ਹੈ (ਓਪਨਕੋਡ ਮੁਕਤ ਟੀਅਰ IP-ਬਕੇਟਡ ਹੈ, ਖਾਤਾ-ਬਕੇਟ ਨਹੀਂ — ਦੇਖੋ #9611): ਇੱਕ status-429 ਵਰਗੀਕ੍ਰਿਤ `quota_exhausted`** ਜਾਂ** `rate_limit_exceeded` ਹਰ ਮਨਜ਼ੂਰ-ਸੂਚੀਬੱਧ-ਪਰਿਵਾਰਕ ਕਨੈਕਸ਼ਨ ਨੂੰ ਠੰਡਾ ਕਰ ਦਿੰਦਾ ਹੈ ਜਿਸਦਾ ਆਖਰੀ ਜਾਣਿਆ ਗਿਆ egress IP ਫੇਲ ਹੋਣ ਵਾਲੇ ਕੁਨੈਕਸ਼ਨ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ, ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਕਿ ਰੋਟੇਸ਼ਨ ਉਹਨਾਂ ਨੂੰ — ਗਾਰੰਟੀ-ਅਸਫ਼ਲ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲਾਂ ( N-1 /#10525 ਵਰਗੀ ਹੀ ਸ਼ਕਲ) ਤੋਂ #10460 ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰ ਸਕੇ। `rate_limit_exceeded` ਜਾਣਬੁੱਝ ਕੇ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ ਹੈ: `markAccountUnavailable` ਮਾਰਗ 'ਤੇ ਓਪਨਕੋਡ-ਵਿਸ਼ੇਸ਼ ਨਿਯਮ ਕਦੇ ਵੀ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ (ਕੋਈ headers/body `checkFallbackError` ਨੂੰ ਨਹੀਂ ਸੌਂਪਿਆ ਗਿਆ, `FULL_TEXT_RULE_PROVIDERS` ਵਿੱਚ ਨਹੀਂ ਹੈ), ਇਸਲਈ ਇੱਕ 429 ਜਿਸ ਦੇ ਸਰੀਰ ਵਿੱਚ ਸਬਸਕ੍ਰਿਪਸ਼ਨ-ਕੋਟਾ ਟੈਕਸਟ ਹੈ ("ਮਾਸਿਕ ਵਰਤੋਂ ਦੀ ਸੀਮਾ ਪਹੁੰਚ ਗਈ ਹੈ") ਨੂੰ `quota_exhausted` ਦੁਆਰਾ ਸ਼੍ਰੇਣੀਬੱਧ ਕੀਤਾ ਗਿਆ ਹੈ (`buildSubscriptionQuotaFallback`; `accountFallback.ts`) `status_429` ਨਿਯਮ ਦੇ ਕਦੇ ਵੀ — ਤੱਕ ਪਹੁੰਚਣ ਤੋਂ ਪਹਿਲਾਂ, ਜਦੋਂ ਕਿ ਇੱਕ ਕੋਟਾ-ਟੈਕਸਟ-ਫ੍ਰੀ 429 (ਸਾਦਾ ਦਰ ਸੀਮਤ) `status_429` ਨਿਯਮ ਦੁਆਰਾ `rate_limit_exceeded` ਦੇ ਰੂਪ ਵਿੱਚ ਵਰਗੀਕ੍ਰਿਤ ਕਰਦਾ ਹੈ ਅਤੇ ਫਿਰ ਵੀ IP ਪਰਿਵਾਰ ਨੂੰ ਠੰਡਾ ਕਰਦਾ ਹੈ। ਮਨਜ਼ੂਰਸ਼ੁਦਾ ਪ੍ਰਦਾਤਾ ਲਈ ਇੱਕ IP-ਬਕੇਟਿਡ ਦਰ ਸੀਮਾ ਇੱਕ ਥੱਕੇ ਕੋਟੇ ਦੇ ਸਮਾਨ ਸੰਕੇਤ ਹੈ। ਇਮਾਨਦਾਰ ਸੀਮਾਵਾਂ:
 
-- **ਸਰਵੋਤਮ-ਯਤਨ**: ਲੌਕ `proxy_logs` ਤੋਂ ਕਨੈਕਸ਼ਨ ਦਾ ਆਖਰੀ ਜਾਣਿਆ `egress_ip`
-  ਹੱਲ ਕਰਦਾ ਹੈ (24h ਵਿੰਡੋ, ਸਮਕਾਲੀ, ਬਿਨਾਂ ਕੈਸ਼ ਦੇ)। ਕੋਲਡ ਕੈਸ਼ (egress
-  IP ਦੀ ਕਦੇ ਜਾਂਚ ਨਹੀਂ ਹੋਈ) ਜਾਂ ਕੋਈ ਕਤਾਰ ਨਾ ਹੋਣ ਦੀ ਸਥਿਤੀ ਵਿੱਚ → ਫੇਲ ਹੋ ਰਿਹਾ
-  ਕਨੈਕਸ਼ਨ ਹਾਲੇ ਵੀ ਬ੍ਰਾਂਚ ਰਾਹੀਂ ਕੂਲਡਾਊਨ ਹੁੰਦਾ ਹੈ (ਅੱਜ ਵਾਂਗ ਰਿਕਾਰਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ),
-  ਸਿਰਫ਼ ਕੋਈ ਸਾਥੀ ਲੌਕ ਨਹੀਂ ਹੁੰਦਾ।
-- **ਕਦੇ ਟਰਮੀਨਲ ਨਹੀਂ**: ਕੂਲਡਾਊਨ ਇੱਕ ਨਵੀਕਰਣਯੋਗ ਕੋਟਾ ਵਿੰਡੋ ਹੈ
-  (`testStatus: "unavailable"`); IP-ਪੱਧਰੀ ਸਿਗਨਲ ਤੋਂ ਕਦੇ ਵੀ ਸਥਾਈ ਸਥਿਤੀ
-  ਨਹੀਂ ਬਣਾਈ ਜਾਂਦੀ। `disableCooling` ਵਾਲੇ ਕਨੈਕਸ਼ਨ ਇਸ ਬ੍ਰਾਂਚ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ
-  ਛੱਡ ਦਿੰਦੇ ਹਨ।
-- **ਅਨੁਮਤ ਪਰਿਵਾਰ ਲਈ ਲੌਕ ਦੀ ਗ੍ਰੈਨਿਊਲੈਰਿਟੀ ਬਦਲਦੀ ਹੈ**: ਇਹ ਸਿਰਫ਼ ਸਾਥੀ
-  ਅਨੁਕੂਲਨ ਨਹੀਂ, ਸਗੋਂ ਸਕੋਪ ਵਿੱਚ ਬਦਲਾਅ ਹੈ। opencode ਇੱਕ `passthroughModels`
-  ਪ੍ਰੋਵਾਈਡਰ ਹੈ, ਇਸ ਲਈ ਇਸ ਬ੍ਰਾਂਚ ਤੋਂ ਪਹਿਲਾਂ 429 ਨੇ ਪ੍ਰਤੀ-MODEL ਲੌਕਆਉਟ ਕੀਤਾ;
-  ਹੁਣ ਇਹ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਕਰਦਾ ਹੈ — ਉਸ ਓਪਰੇਟਰ ਲਈ ਵੀ ਜੋ ਬਿਨਾਂ ਕਿਸੇ ਸਾਥੀ ਦੇ
-  ਸਿਰਫ਼ ਇੱਕ ਕਨੈਕਸ਼ਨ ਚਲਾ ਰਿਹਾ ਹੋਵੇ। ਇਹ ਉਹੀ ਗ੍ਰੈਨਿਊਲੈਰਿਟੀ ਹੈ ਜਿਸਨੂੰ opencode
-  ਦੀ ਨਿਯਮ ਟੇਬਲ ਪਹਿਲਾਂ ਹੀ ਸਹੀ ਘੋਸ਼ਿਤ ਕਰਦੀ ਹੈ (`scope: "connection"`,
-  `providerErrorRules.ts`), ਪਰ ਹੁਣ ਤੱਕ ਕਦੇ ਲਾਗੂ ਨਹੀਂ ਹੋਈ ਕਿਉਂਕਿ opencode
-  `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਵਿੱਚ ਨਹੀਂ ਹੈ। ਇਹ ਬ੍ਰਾਂਚ ਫੇਲ ਹੋ ਰਹੇ
-  ਕਨੈਕਸ਼ਨ ਦਾ ਕੂਲਡਾਊਨ + `backoffLevel` ਖੁਦ ਲਿਖਦੀ ਹੈ, connection-scoped
-  agentrouter ਬ੍ਰਾਂਚ ਦੀ ਨਕਲ ਕਰਦੀ ਹੈ, ਅਤੇ ਵਾਪਸ ਕਰਦੀ ਹੈ — ਪ੍ਰਤੀ-ਮਾਡਲ ਬਲਾਕ
-  ਅਤੇ ਹੇਠਾਂ ਦਿੱਤਾ ਜੈਨਰਿਕ ਪਾਥ ਕਦੇ ਨਹੀਂ ਪਹੁੰਚਦੇ।
-- **ਕੰਬੋ ਸ਼ਾਮਲ ਹੈ**: agentrouter ਬ੍ਰਾਂਚ ਵਾਂਗ, ਸਕੋਪ ਜਾਣ-ਬੁੱਝ ਕੇ ਉਸ
-  `persistUnavailableState`/`isCombo` ਡਾਊਨਗ੍ਰੇਡ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ ਜੋ
-  ਕੰਬੋ ਕਾਲਰ 429 ਉੱਤੇ ਲਾਗੂ ਕਰਦਾ ਹੈ। ਪ੍ਰਤੀ-ਮਾਡਲ ਲੌਕਆਉਟ ਇਸ ਸਕੋਪ ਦਾ ਕਮਜ਼ੋਰ
-  ਰੂਪ ਨਹੀਂ, ਸਗੋਂ ਗਲਤ ਇਕਾਈ ਹੈ: ਇਹ ਖਤਮ ਹੋ ਚੁੱਕੇ IP ਬਾਰੇ ਕੁਝ ਨਹੀਂ ਦੱਸਦਾ,
-  ਇਸ ਲਈ ਕੰਬੋ ਰੋਟੇਸ਼ਨ ਹਰ ਸਾਥੀ ਲਈ ਇੱਕ ਨਿਸ਼ਚਿਤ ਤੌਰ ’ਤੇ ਫੇਲ ਹੋਣ ਵਾਲੀ ਕਾਲ
-  ਕਰਦਾ ਰਹੇਗਾ।
-- **ਸਾਥੀ ਦੀ ਸੁਰੱਖਿਆ**: ਕੋਈ ਸਾਥੀ ਜੋ ਪਹਿਲਾਂ ਹੀ ਟਰਮੀਨਲ (banned/credits_exhausted)
-  ਹੈ ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਵੱਧ ਲੰਬੇ ਕੂਲਡਾਊਨ ਵਿੱਚ ਹੈ, ਉਸਨੂੰ ਕਦੇ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।
-- **ਵਿਸ਼ੇਸ਼ ਅਨੁਮਤੀ ਸੂਚੀ**: `EGRESS_BUCKETED_LOCK_PROVIDERS` ਨੂੰ ਵਧਾਉਣਾ
-  ਇੱਕ ਸਪਸ਼ਟ ਮਾਲਕ-ਫੈਸਲਾ ਹੈ; ਕੋਈ ਜੈਨਰਿਕ ਵਾਇਰਿੰਗ ਨਹੀਂ (pattern #10334/#10419)।
-  ਸਾਥੀ ਕਵੇਰੀ ਉਸੇ ਅਨੁਮਤੀ ਸੂਚੀ ਨੂੰ ਬਾਈਂਡ ਕਰਦੀ ਹੈ, ਨਾ ਕਿ ਇਸਨੂੰ SQL ਲਿਟਰਲ
-  ਵਜੋਂ ਦੁਹਰਾਉਂਦੀ ਹੈ, ਇਸ ਲਈ ਇਸਨੂੰ ਵਧਾਉਣਾ ਇੱਕ-ਲਾਈਨ ਬਦਲਾਅ ਰਹਿੰਦਾ ਹੈ।
-- **Egress IP ਰੋਟੇਸ਼ਨ, ਦੋਵੇਂ ਦਿਸ਼ਾਵਾਂ ਵਿੱਚ**: ਲੁੱਕਅਪ ਵਿੰਡੋ (24h) egress-IP
-  ਕੈਸ਼ TTL (5 ਮਿੰਟ) ਨਾਲੋਂ ਕਾਫ਼ੀ ਵੱਡੀ ਹੈ, ਇਸ ਲਈ “ਆਖਰੀ ਜਾਣਿਆ IP” ਇਤਿਹਾਸ ਹੈ,
-  ਮੌਜੂਦਾ ਸਥਿਤੀ ਨਹੀਂ। ਜੇ ਕਿਸੇ ਕਨੈਕਸ਼ਨ ਦਾ ਪ੍ਰਾਕਸੀ ਵਿੰਡੋ ਦੇ ਅੰਦਰ ਰੋਟੇਟ ਹੋਇਆ
-  ਹੋਵੇ, ਤਾਂ ਲੌਕ ਸੱਚਮੁੱਚ ਸਾਂਝੇ IP ਨੂੰ **ਛੱਡ ਸਕਦਾ ਹੈ** (ਰਿਕਾਰਡ ਕੀਤਾ IP
-  ਨਵਾਂ ਅਤੇ ਅਜੇ ਨਾ-ਖਤਮ ਹੋਇਆ ਹੈ) — ਅਤੇ ਇਸੇ ਤਰ੍ਹਾਂ ਇਹ ਉਸ ਸਾਥੀ ਨੂੰ **ਕੂਲ**
-  ਕਰ ਸਕਦਾ ਹੈ ਜੋ ਖਤਮ ਹੋਏ IP ਤੋਂ ਬਾਅਦ ਵਿੱਚ ਰੋਟੇਟ ਹੋ ਚੁੱਕਾ ਹੈ। ਦੂਜੇ ਮਾਮਲੇ ਵਿੱਚ
-  ਉਸ ਸਾਥੀ ਨੂੰ ਇੱਕ ਕੂਲਡਾਊਨ ਵਿੰਡੋ ਦੀ ਕੀਮਤ ਚੁਕਾਉਣੀ ਪੈਂਦੀ ਹੈ; ਦੋਵੇਂ ਇਤਿਹਾਸ-ਅਧਾਰਿਤ
-  ਲੁੱਕਅਪ ਦੀਆਂ ਸਵੀਕਾਰ ਕੀਤੀਆਂ ਸਰਵੋਤਮ-ਯਤਨ ਸੀਮਾਵਾਂ ਹਨ।
-- **ਲਾਗਤ**: `proxy_logs` ਦੇ ਦੋ ਸੀਮਿਤ ਸਕੈਨ (`idx_pl_timestamp` ਰਾਹੀਂ
-  ਵਿੰਡੋ-ਫਿਲਟਰ ਕੀਤੇ ਹੋਏ), ਸਿਰਫ਼ 429 ਦੀ ਆਵ੍ਰਿਤੀ ’ਤੇ। ਕੋਈ ਨਵਾਂ ਇੰਡੈਕਸ ਨਹੀਂ
-  (migration 134 YAGNI)। ਮੱਧਮ ਆਕਾਰ ਦੀ ਅਸਲ-ਟ੍ਰੈਫਿਕ DB ਕਾਪੀ ਉੱਤੇ ਮਾਪਿਆ ਗਿਆ;
-  ਉੱਚ-ਥਰੂਪੁੱਟ ਇੰਸਟੈਂਸ ਉਸੇ ਵਿੰਡੋ ਵਿੱਚ ਅਨੁਪਾਤਕ ਤੌਰ ’ਤੇ ਵੱਧ ਕਤਾਰਾਂ ਰੱਖਦਾ ਹੈ।
+- **ਉੱਤਮ-ਯਤਨ** : ਲੌਕ `proxy_logs` (24h ਵਿੰਡੋ, ਸਮਕਾਲੀ, ਕੋਈ ਕੈਸ਼ ਨਹੀਂ) ਤੋਂ ਕਨੈਕਸ਼ਨ ਦੇ ਆਖਰੀ ਜਾਣੇ ਗਏ `egress_ip` ਹੱਲ ਕਰਦਾ ਹੈ। ਕੋਲਡ ਕੈਸ਼ (egress IP ਕਦੇ ਪੜਤਾਲ ਨਹੀਂ ਕੀਤੀ ਗਈ) ਜਾਂ ਕੋਈ ਕਤਾਰ → ਫੇਲ ਹੋਣ ਵਾਲੇ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਅਜੇ ਵੀ ਸ਼ਾਖਾ ਦੁਆਰਾ ਠੰਢਾ ਕੀਤਾ ਗਿਆ ਹੈ (ਅੱਜ ਵਾਂਗ ਰਿਕਾਰਡ ਕੀਤਾ ਗਿਆ ਹੈ), ਸਿਰਫ਼ ਕੋਈ ਵੀ ਭੈਣ-ਭਰਾ ਲਾਕ ਨਹੀਂ ਹੈ।
+- **ਕਦੇ ਵੀ ਟਰਮੀਨਲ ਨਹੀਂ** : ਕੋਲਡਾਊਨ ਇੱਕ ਨਵਿਆਉਣ ਵਾਲੀ ਕੋਟਾ ਵਿੰਡੋ ਹੈ (`testStatus: "unavailable"`); ਇੱਕ ਸਥਾਈ ਅਵਸਥਾ ਕਦੇ ਵੀ ਇੱਕ IP-ਪੱਧਰ ਦੇ ਸਿਗਨਲ ਤੋਂ ਪ੍ਰਾਪਤ ਨਹੀਂ ਹੁੰਦੀ ਹੈ। `disableCooling` ਕਨੈਕਸ਼ਨ ਬ੍ਰਾਂਚ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਛੱਡ ਦਿੰਦੇ ਹਨ।
+- **ਅਨੁਮਤੀ ਵਾਲੇ ਪਰਿਵਾਰ ਲਈ ਗ੍ਰੈਨਿਊਲੈਰਿਟੀ ਤਬਦੀਲੀਆਂ ਨੂੰ ਲਾਕ ਕਰੋ** : ਇਹ ਇੱਕ ਸਕੋਪ ਪਰਿਵਰਤਨ ਹੈ, ਨਾ ਸਿਰਫ ਇੱਕ ਭੈਣ-ਭਰਾ ਅਨੁਕੂਲਨ। ਓਪਨਕੋਡ ਇੱਕ `passthroughModels` ਪ੍ਰਦਾਤਾ ਹੈ, ਇਸਲਈ ਇਸ ਸ਼ਾਖਾ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ 429 ਨੇ ਪ੍ਰਤੀ-ਮੋਡਲ ਤਾਲਾਬੰਦੀ ਪੈਦਾ ਕੀਤੀ ਸੀ; ਇਹ ਹੁਣ ਇੱਕ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ — ਪੈਦਾ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਇੱਕ ਓਪਰੇਟਰ ਲਈ ਵੀ ਸ਼ਾਮਲ ਹੈ ਜਿਸ ਵਿੱਚ ਕੋਈ ਵੀ ਭੈਣ-ਭਰਾ ਨਹੀਂ ਹੈ। ਇਹ ਉਹ ਗ੍ਰੈਨਿਊਲਿਟੀ ਹੈ ਜੋ ਓਪਨਕੋਡ ਨਿਯਮ ਸਾਰਣੀ ਪਹਿਲਾਂ ਹੀ ਸਹੀ (`scope: "connection"`, `providerErrorRules.ts`) ਘੋਸ਼ਿਤ ਕਰਦੀ ਹੈ , ਹੁਣ ਤੱਕ ਕਦੇ ਵੀ ਸਨਮਾਨਿਤ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਕਿਉਂਕਿ ਓਪਨਕੋਡ `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ਵਿੱਚ ਨਹੀਂ ਹੈ। ਬ੍ਰਾਂਚ ਫੇਲ ਹੋਣ ਵਾਲੇ ਕੁਨੈਕਸ਼ਨ ਦੇ ਕੂਲਡਾਊਨ + `backoffLevel` ਖੁਦ ਲਿਖਦੀ ਹੈ, ਕਨੈਕਸ਼ਨ-ਸਕੋਪਡ ਏਜੰਟਰੂਟਰ ਬ੍ਰਾਂਚ ਨੂੰ ਮਿਰਰਿੰਗ ਕਰਦੀ ਹੈ, ਅਤੇ ਪ੍ਰਤੀ-ਮਾਡਲ ਬਲਾਕ ਨੂੰ — ਵਾਪਸ ਕਰਦੀ ਹੈ ਅਤੇ ਹੇਠਾਂ ਦਿੱਤੇ ਆਮ ਮਾਰਗ 'ਤੇ ਕਦੇ ਵੀ ਪਹੁੰਚ ਨਹੀਂ ਹੁੰਦੀ ਹੈ।
+- **ਕੰਬੋ ਸ਼ਾਮਲ ਹੈ** : agentrouter ਸ਼ਾਖਾ ਦੀ ਤਰ੍ਹਾਂ, ਸਕੋਪ ਜਾਣਬੁੱਝ ਕੇ `persistUnavailableState`/`isCombo` ਡਾਊਨਗ੍ਰੇਡ ਨੂੰ ਅਣਡਿੱਠ ਕਰਦਾ ਹੈ ਇੱਕ ਕੰਬੋ ਕਾਲਰ ਇੱਕ 429 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਤੀ-ਮਾਡਲ ਲਾਕਆਉਟ ਇਸ ਸਕੋਪ ਦਾ ਇੱਕ ਕਮਜ਼ੋਰ ਰੂਪ ਨਹੀਂ ਹੈ, ਇਹ ਗਲਤ ਇਕਾਈ ਹੈ: ਇਹ ਥੱਕੇ ਹੋਏ IP ਬਾਰੇ ਕੁਝ ਨਹੀਂ ਕਹਿੰਦਾ ਹੈ, ਇਸਲਈ ਕੰਬੋ ਰੋਟੇਸ਼ਨ ਦੀ ਗਾਰੰਟੀ ਵਨ-ਫਾਲਬ ਕਾਲ ਦੀ ਬਰਨਿੰਗ ਗਾਰੰਟੀ ਹੋਵੇਗੀ।
+- **ਭੈਣ-ਭਰਾ ਦੀ ਸੁਰੱਖਿਆ** : ਇੱਕ ਭੈਣ-ਭਰਾ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਟਰਮੀਨਲ (banned/credits_exhausted) ਜਾਂ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਲੰਬੇ ਕੂਲਡਾਉਨ ਵਿੱਚ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਹੁੰਦਾ।
+- **ਵਿਸ਼ੇਸ਼ ਅਨੁਮਤੀ ਸੂਚੀ** : `EGRESS_BUCKETED_LOCK_PROVIDERS` ਨੂੰ ਚੌੜਾ ਕਰਨਾ ਇੱਕ ਸਪੱਸ਼ਟ ਮਾਲਕ ਦਾ ਫੈਸਲਾ ਹੈ; ਕੋਈ ਆਮ ਵਾਇਰਿੰਗ ਨਹੀਂ (ਪੈਟਰਨ #10334/#10419)। ਸਿਬਲਿੰਗ ਪੁੱਛਗਿੱਛ SQL ਸ਼ਾਬਦਿਕ ਦੇ ਤੌਰ 'ਤੇ ਦੁਹਰਾਉਣ ਦੀ ਬਜਾਏ ਉਸੇ ਅਨੁਮਤੀ ਸੂਚੀ ਨੂੰ ਬੰਨ੍ਹਦੀ ਹੈ, ਇਸਲਈ ਇਸਨੂੰ ਚੌੜਾ ਕਰਨਾ ਇੱਕ-ਲਾਈਨ ਬਦਲਾਅ ਰਹਿੰਦਾ ਹੈ।
+- **Egress IP ਰੋਟੇਸ਼ਨ, ਦੋਵੇਂ ਦਿਸ਼ਾਵਾਂ** : ਲੁੱਕਅਪ ਵਿੰਡੋ (24h) egress-IP ਕੈਸ਼ TTL (5 ਮਿੰਟ) ਨਾਲੋਂ ਕਿਤੇ ਜ਼ਿਆਦਾ ਚੌੜੀ ਹੈ, ਇਸਲਈ "ਆਖਰੀ ਜਾਣਿਆ IP" ਇਤਿਹਾਸ ਹੈ, ਮੌਜੂਦਾ ਸਥਿਤੀ ਨਹੀਂ। ਜੇਕਰ ਕਿਸੇ ਕੁਨੈਕਸ਼ਨ ਦੀ ਪ੍ਰੌਕਸੀ ਵਿੰਡੋ ਦੇ ਅੰਦਰ ਘੁੰਮਦੀ ਹੈ ਤਾਂ ਲੌਕ ਹੋ ਸਕਦਾ ਹੈ** ਮਿਸ** ਇੱਕ ਅਸਲ ਵਿੱਚ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ IP (ਰਿਕਾਰਡ ਕੀਤਾ ਗਿਆ IP ਨਵਾਂ, ਬੇਕਾਬੂ ਹੈ) — ਅਤੇ ਸਮਮਿਤੀ ਤੌਰ 'ਤੇ ਇਹ ਹੋ ਸਕਦਾ ਹੈ** ਇੱਕ ਭੈਣ-ਭਰਾ ਨੂੰ ਠੰਡਾ ਕਰੋ ਜੋ ਉਦੋਂ ਤੋਂ ਘੁੰਮ ਗਿਆ ਹੈ** ਥੱਕੇ IP ਤੋਂ . ਦੂਜੇ ਕੇਸ ਦੀ ਕੀਮਤ ਹੈ ਕਿ ਸਿਬਲਿੰਗ ਵਨ ਕੂਲਡਾਊਨ ਵਿੰਡੋ; ਦੋਵਾਂ ਨੂੰ ਇਤਿਹਾਸ-ਅਧਾਰਿਤ ਖੋਜ ਦੀਆਂ ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਸ਼ਿਸ਼ਾਂ ਦੀਆਂ ਸੀਮਾਵਾਂ ਸਵੀਕਾਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।
+- **ਲਾਗਤ** : `proxy_logs` ਦੇ ਦੋ ਬੰਨ੍ਹੇ ਹੋਏ ਸਕੈਨ ( `idx_pl_timestamp` ਦੁਆਰਾ ਵਿੰਡੋ-ਫਿਲਟਰ ਕੀਤੇ ਗਏ), ਸਿਰਫ 429 ਬਾਰੰਬਾਰਤਾ 'ਤੇ। ਕੋਈ ਨਵਾਂ ਸੂਚਕਾਂਕ ਨਹੀਂ (ਮਾਈਗ੍ਰੇਸ਼ਨ 134 YAGNI) ਮੱਧਮ ਆਕਾਰ ਦੀ ਅਸਲ-ਟ੍ਰੈਫਿਕ DB ਕਾਪੀ 'ਤੇ ਮਾਪਿਆ ਗਿਆ; ਇੱਕ ਉੱਚ-ਥਰੂਪੁੱਟ ਉਦਾਹਰਨ ਉਸੇ ਵਿੰਡੋ ਵਿੱਚ ਅਨੁਪਾਤਕ ਤੌਰ 'ਤੇ ਹੋਰ ਕਤਾਰਾਂ ਰੱਖਦੀ ਹੈ।
 
-## ਹੋਰ ਰੈਜ਼ੀਲੀਅੰਸ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ
+---
 
-- **20 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline) — ਵੇਖੋ [AUTO-COMBO.md](../routing/AUTO-COMBO.md)।
-- **ਰੀਸੈੱਟ-ਜਾਣੂ ਰੂਟਿੰਗ** (v3.8.0) — ਕੋਟਾ ਰੀਸੈੱਟ ਸਮੇਂ ਅਨੁਸਾਰ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ।
-- **ਬੈਕਗ੍ਰਾਉਂਡ ਮੋਡ ਡਿਗ੍ਰੇਡੇਸ਼ਨ** — Responses API `background: true` ਚੇਤਾਵਨੀ ਸਮੇਤ ਸਿੰਕ ਵਿੱਚ ਡਿਗ੍ਰੇਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
-- **ਡਾਇਨਾਮਿਕ ਟੂਲ ਸੀਮਾ ਖੋਜ** — ਜਦੋਂ ਟੂਲ ਗਿਣਤੀ ਸੀਮਾਵਾਂ ਪਹੁੰਚ ਜਾਂਦੀਆਂ ਹਨ ਤਾਂ ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ ਬੈਕ-ਆਫ਼ ਕਰਦਾ ਹੈ।
-- **ਐਮਰਜੈਂਸੀ ਫਾਲਬੈਕ** — `OMNIROUTE_EMERGENCY_FALLBACK` ਦੁਆਰਾ ਨਿਯੰਤਰਿਤ; ਓਪਰੇਟਰ ਇਸਨੂੰ ਰੀਸਟਾਰਟ ਤੋਂ ਬਿਨਾਂ ਫੀਚਰ ਫਲੈਗਜ਼ ਪੰਨੇ ਤੋਂ ਓਵਰਰਾਈਡ ਕਰ ਸਕਦੇ ਹਨ।
+## ਹੋਰ ਲਚਕੀਲੇਪਨ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ
+
+- **22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ** (ਪਹਿਲ, ਵਜ਼ਨਦਾਰ, ਰਾਊਂਡ-ਰੋਬਿਨ, ਸੰਦਰਭ-ਰਿਲੇ, ਭਰਨ-ਪਹਿਲਾ, p2c, ਬੇਤਰਤੀਬ, ਘੱਟ-ਵਰਤਿਆ, ਲਾਗਤ-ਅਨੁਕੂਲ, ਰੀਸੈਟ-ਜਾਗਰੂਕ, ਰੀਸੈਟ-ਵਿੰਡੋ, ਮਿਆਦ-ਪਹਿਲਾ, ਹੈੱਡਰੂਮ, ਕੋਟਾ-ਵੇਟਡ, ਸਖਤ-ਰੈਂਡਮ, ਆਟੋ, lkgp, ਪ੍ਰਸੰਗ-ਅਨੁਕੂਲਿਤ, ਪਾਈਪ-ਲਾਈਨ, ਕੈਚੀਵਟਿਮਾਈਜ਼ਡ, ਪਾਈਪ-ਟੌਪਾਈਜ਼ਡ) — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ਵੇਖੋ.
+- **ਰੀਸੈਟ-ਜਾਗਰੂਕ ਰੂਟਿੰਗ** (v3.8.0) — ਕੋਟਾ ਰੀਸੈਟ ਸਮੇਂ ਦੁਆਰਾ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ।
+- **ਬੈਕਗ੍ਰਾਊਂਡ ਮੋਡ ਡਿਗਰੇਡੇਸ਼ਨ** — ਜਵਾਬ API `background: true` ਨੂੰ ਚੇਤਾਵਨੀ ਦੇ ਨਾਲ ਸਿੰਕ ਕਰਨ ਲਈ ਘਟਾਇਆ ਗਿਆ।
+- **ਡਾਇਨਾਮਿਕ ਟੂਲ ਸੀਮਾ ਖੋਜ** ਜਦੋਂ ਟੂਲ ਗਿਣਤੀ ਸੀਮਾਵਾਂ ਹਿੱਟ ਹੁੰਦੀਆਂ ਹਨ ਤਾਂ — ਪ੍ਰਦਾਤਾਵਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+- **ਐਮਰਜੈਂਸੀ ਫਾਲਬੈਕ** — `OMNIROUTE_EMERGENCY_FALLBACK` ਦੁਆਰਾ ਨਿਯੰਤਰਿਤ; ਓਪਰੇਟਰ ਇਸਨੂੰ ਰੀਸਟਾਰਟ ਕੀਤੇ ਬਿਨਾਂ ਫੀਚਰ ਫਲੈਗ ਪੇਜ ਤੋਂ ਓਵਰਰਾਈਡ ਕਰ ਸਕਦੇ ਹਨ। ਕੰਬੋ ਟੀਚੇ ਅਤੇ ਸਵੈਚਲਿਤ ਪੜਤਾਲਾਂ (ਡੈਸ਼ਬੋਰਡ ਖਾਤਾ ਟੈਸਟ, ਕੰਬੋ ਲਾਈਵ ਟੈਸਟ, ਮੁਲਾਂਕਣ) ਕਦੇ ਵੀ ਇਸ ਨੂੰ ਨਹੀਂ ਲੈਂਦੇ, ਇਸਲਈ ਇੱਕ ਟੈਸਟ ਟੈਸਟ ਕੀਤੇ ਖਾਤੇ ਦੀ ਆਪਣੀ ਗਲਤੀ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ।
+
+---
+
+## ਜਦੋਂ OmniRoute ਖੁਦ ਪਹੁੰਚ ਤੋਂ ਬਾਹਰ ਹੈ
+
+ਪ੍ਰਦਾਤਾ ਸਰਕਟ ਬ੍ਰੇਕਰ, ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ, ਅਤੇ ਮਾਡਲ ਲਾਕਆਊਟ ਸਾਰੇ ਗੇਟਵੇ ਦੇ ਅੰਦਰ ਚੱਲਦੇ ਹਨ। ਜੇਕਰ ਕਲਾਇੰਟ ਗੇਟਵੇ 'ਤੇ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦਾ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਕੁਨੈਕਸ਼ਨ ਗਲਤੀ ਮਿਲਦੀ ਹੈ। OmniRoute ਉਸ ਅਸਫਲਤਾ ਨੂੰ ਰੋਕ ਨਹੀਂ ਸਕਦਾ। ਕਲਾਇੰਟ ਫੈਸਲਾ ਕਰਦਾ ਹੈ ਕਿ ਕੀ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨੀ ਹੈ ਅਤੇ ਕਿਹੜਾ ਸੁਨੇਹਾ ਦਿਖਾਉਣਾ ਹੈ।
+
+OmniRoute ਤੇਜ਼ੀ ਨਾਲ ਅਸਫਲ ਹੁੰਦਾ ਹੈ ਅਤੇ ਕੋਈ ਆਟੋਮੈਟਿਕ ਕਲਾਇੰਟ-ਸਾਈਡ ਫਾਲਬੈਕ ਨਹੀਂ ਭੇਜਦਾ ਹੈ। ਗੇਟਵੇ ਬੰਦ ਹੋਣ 'ਤੇ ਸਿੱਧੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਬੇਨਤੀਆਂ ਭੇਜਣਾ ਬਜਟ, ਮੁੱਖ ਨੀਤੀਆਂ, ਗਾਰਡਰੇਲ ਅਤੇ ਬੇਨਤੀ ਲੌਗਸ ਨੂੰ ਛੱਡ ਦੇਵੇਗਾ, ਅਤੇ ਉਪਭੋਗਤਾ ਦੇ ਆਪਣੇ ਪ੍ਰਦਾਤਾ ਖਾਤੇ ਨੂੰ ਬਿਨਾਂ ਨੋਟਿਸ ਦੇ ਬਿੱਲ ਦੇਵੇਗਾ। OmniRoute ਤੋਂ ਬਿਨਾਂ ਕਲਾਇੰਟ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਸਪਸ਼ਟ ਰੂਪ ਵਿੱਚ ਬਦਲੋ:
+
+- `omniroute config disconnect claude` (ਜਾਂ `codex`) ਕਲਾਇੰਟ ਨੂੰ ਵਾਪਸ ਇਸਦੇ ਆਪਣੇ ਪ੍ਰਦਾਤਾ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ। ਇਹ ਗੇਟਵੇ ਦੇ ਰੁਕੇ ਹੋਏ ਨਾਲ ਕੰਮ ਕਰਦਾ ਹੈ: ਇਹ ਸਿਰਫ ਕਲਾਇੰਟ ਦੀ ਸੰਰਚਨਾ ਫਾਈਲ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਦਾ ਹੈ ਅਤੇ `<DATA_DIR>/backups/<tool>/` ਵਿੱਚ ਬੈਕਅੱਪਾਂ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।
+- `omniroute config reconnect claude` (ਜਾਂ `codex`) ਕਲਾਇੰਟ ਨੂੰ ਵਾਪਸ OmniRoute ਵੱਲ ਪੁਆਇੰਟ ਕਰਦਾ ਹੈ ਜਦੋਂ ਇਹ ਕਨੈਕਟ ਕੀਤਾ ਗਿਆ ਸੀ।
+
+- `GET /api/health` ਪ੍ਰਮਾਣਿਕਤਾ ਤੋਂ ਬਿਨਾਂ ਜੀਵਣਤਾ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ।
+- `GET /api/health/ping` ਤਤਪਰਤਾ ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਡੇਟਾਬੇਸ ਜਵਾਬ ਦਿੰਦਾ ਹੈ ਜਾਂ ਨਹੀਂ।
+- `GET /api/monitoring/health` ਪ੍ਰਮਾਣਿਤ ਕਾਲਰਾਂ ਨੂੰ ਇੱਕ ਡੂੰਘੀ ਸਿਹਤ ਬਾਰੇ ਸੰਖੇਪ ਜਾਣਕਾਰੀ ਦਿੰਦਾ ਹੈ।
+- `omniroute launch <tool>` ਕਲਾਇੰਟ ਨੂੰ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ `/api/monitoring/health` ਦੀ ਪੜਤਾਲ ਕਰਦਾ ਹੈ। ਇਹ ਆਪਣੇ ਆਪ ਹੀ ਇੱਕ ਸਥਾਨਕ ਗੇਟਵੇ ਸ਼ੁਰੂ ਕਰ ਸਕਦਾ ਹੈ। `--no-start` ਦੇ ਨਾਲ, ਇੱਕ ਪਹੁੰਚਯੋਗ ਗੇਟਵੇ ਦੇ ਨਤੀਜੇ ਵਜੋਂ `GatewayUnreachable` ਅਤੇ ਐਗਜ਼ਿਟ ਕੋਡ `69` ਹੁੰਦਾ ਹੈ।
+
+ਇੱਕ ਕਲਾਇੰਟ ਨੂੰ OmniRoute ਤੋਂ ਡਿਸਕਨੈਕਟ ਕਰਨ ਲਈ, [ਰੀਵਰਟ ਕਲਾਇੰਟ ਸੰਰਚਨਾ ਦੀ](../guides/UNINSTALL.md#revert-client-configuration) ਪਾਲਣਾ ਕਰੋ।
 
 ---
 
@@ -916,72 +629,74 @@ rate limiting) `status_429` rule ਰਾਹੀਂ `rate_limit_exceeded` ਵਜੋ
 
 ---
 
+## ਮਾਡਲ ਦੀ ਅਣਉਪਲਬਧਤਾ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ
+
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ ਅਤੇ ਮੁੜ-ਚਾਲੂ ਕੀਤੇ ਬਿਨਾਂ ਯੋਗ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ। ਇਹ ਸਥਿਰ, ਸਿੰਗਲ-ਕੁੰਜੀ OpenAI ਕਨੈਕਸ਼ਨਾਂ ਅਤੇ ਇੱਕ ਪ੍ਰਮਾਣਿਤ ਅੱਪਸਟ੍ਰੀਮ ਚੈਟ-ਪੂਰਿਆਂ ਜਾਂ ਜਵਾਬਾਂ ਦੇ ਅੰਤਮ ਬਿੰਦੂ ਦੇ ਨਾਲ ਅਨੁਕੂਲ ਕਨੈਕਸ਼ਨਾਂ 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। ਇੱਕ ਸਪੱਸ਼ਟ HTTP 404 ਨੂੰ ਅੱਪਸਟ੍ਰੀਮ ਨੂੰ ਭੇਜੇ ਗਏ ਸਹੀ ਮਾਡਲ ਦੀ ਪਛਾਣ ਕਰਨੀ ਚਾਹੀਦੀ ਹੈ। 24 ਘੰਟਿਆਂ ਦੇ ਅੰਦਰ ਦੋ ਸੁਤੰਤਰ ਬੇਨਤੀਆਂ ਉਸ ਕੁਨੈਕਸ਼ਨ, ਸੰਸ਼ੋਧਨ, ਅੰਤਮ ਬਿੰਦੂ ਅਤੇ ਮਾਡਲ ਲਈ ਗੈਰਹਾਜ਼ਰੀ ਦੀ ਪੁਸ਼ਟੀ ਕਰਦੀਆਂ ਹਨ। ਪੁਸ਼ਟੀਕਰਨ ਦੀ ਮਿਆਦ ਦੂਜੇ ਨਿਰੀਖਣ ਤੋਂ 30 ਦਿਨਾਂ ਬਾਅਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ। ਉਸੇ ਦਾਇਰੇ ਲਈ ਸਵੀਕਾਰ ਕੀਤਾ ਗਿਆ ਇੱਕ ਸਫਲ ਜਵਾਬ ਇਸਨੂੰ ਸਾਫ਼ ਕਰਦਾ ਹੈ, ਅਤੇ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਜਾਂ ਅੰਤਮ ਬਿੰਦੂ ਤਬਦੀਲੀਆਂ ਅਪਡੇਟ ਕੀਤੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਇੱਕ ਤਾਜ਼ਾ ਸੰਸ਼ੋਧਨ ਦਿੰਦੀਆਂ ਹਨ। ਪੜਤਾਲਾਂ ਅਜੇ ਵੀ ਮਾਡਲ ਦੀ ਜਾਂਚ ਕਰ ਸਕਦੀਆਂ ਹਨ, ਅਤੇ ਉਹਨਾਂ ਦੀਆਂ ਅਸਫਲਤਾਵਾਂ ਪੁਸ਼ਟੀਕਰਨ ਵਿੱਚ ਯੋਗਦਾਨ ਨਹੀਂ ਪਾਉਂਦੀਆਂ ਹਨ।
+
+ਰੂਟਿੰਗ ਪੁਸ਼ਟੀ ਕੀਤੇ ਟੀਚਿਆਂ ਨੂੰ ਛੱਡ ਦਿੰਦੀ ਹੈ ਅਤੇ ਫਿਰ ਵੀ ਕੋਈ ਹੋਰ ਕਨੈਕਸ਼ਨ ਜਾਂ ਕੰਬੋ ਟੀਚਾ ਚੁਣ ਸਕਦੀ ਹੈ। ਜੇਕਰ ਪੁਸ਼ਟੀ ਕੀਤੀ ਗੈਰਹਾਜ਼ਰੀ ਕਾਰਨ ਕੋਈ ਟੀਚਾ ਯੋਗ ਨਹੀਂ ਰਹਿੰਦਾ ਹੈ, ਤਾਂ ਸਿੱਧੀ ਗੱਲਬਾਤ `404 model_not_found` ਵਾਪਸ ਕਰਦੀ ਹੈ। ਮਿਆਦ ਕਦੇ ਵੀ ਕਲਾਇੰਟ ਦਾ ਸਾਹਮਣਾ ਕਰਨ ਵਾਲੇ `Retry-After` ਸਪਲਾਈ ਨਹੀਂ ਕਰਦੀ ਹੈ। ਕੈਟਾਲਾਗ ਦਿੱਖ ਅਤੇ ਆਮ ਕੂਲਡਾਊਨ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਪ੍ਰਬੰਧਿਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।
+
 ## ਰਨਟਾਈਮ ਸਟੇਟ — ਏਜੰਟ ਤੇਜ਼ ਹਵਾਲਾ
 
-> `AGENTS.md` → "Resilience Runtime State" (PR #12743) ਤੋਂ ਹੁਬਹੂ ਭੇਜਿਆ ਗਿਆ ਤਾਂ ਜੋ ਏਜੰਟ
-> ਗਾਈਡ 40k ਕੰਟੈਕਸਟ ਬਜਟ ਦੇ ਅੰਦਰ ਰਹੇ। ਇਹ ਉੱਪਰਲੇ ਭਾਗਾਂ ਦਾ ਸੰਖੇਪਿਤ, ਏਜੰਟ-ਅੰਮੁਖ ਦ੍ਰਿਸ਼ ਹੈ;
-> ਨੰਬਰਦਾਰ ਭਾਗ ਪੂਰਾ ਹਵਾਲਾ ਬਣੇ ਰਹਿੰਦੇ ਹਨ।
+> `AGENTS.md` → "ਰੈਜ਼ੀਲੈਂਸ ਰਨਟਾਈਮ ਸਟੇਟ" (PR #12743) ਤੋਂ ਜ਼ੁਬਾਨੀ ਤੌਰ 'ਤੇ ਤਬਦੀਲ ਕੀਤਾ ਗਿਆ ਹੈ ਤਾਂ ਕਿ ਏਜੰਟ ਗਾਈਡ 40k ਸੰਦਰਭ ਬਜਟ ਦੇ ਅਧੀਨ ਰਹੇ। ਇਹ ਉਪਰੋਕਤ ਭਾਗਾਂ ਦਾ ਸੰਘਣਾ, ਏਜੰਟ-ਸਾਹਮਣਾ ਵਾਲਾ ਦ੍ਰਿਸ਼ ਹੈ; ਨੰਬਰ ਵਾਲੇ ਭਾਗ ਪੂਰਾ ਹਵਾਲਾ ਬਣੇ ਰਹਿੰਦੇ ਹਨ।
 
-OmniRoute ਕੋਲ ਤਿੰਨ ਸੰਬੰਧਿਤ ਪਰ ਵੱਖ-ਵੱਖ ਅਸਥਾਈ-ਅਸਫਲਤਾ ਵਿਧੀਆਂ ਹਨ। ਰੂਟਿੰਗ ਵਿਵਹਾਰ ਦੀ ਡੀਬੱਗਿੰਗ ਕਰਦੇ ਸਮੇਂ ਇਹਨਾਂ ਦੇ ਦਾਇਰੇ ਨੂੰ ਵੱਖ ਰੱਖੋ। ਇੱਕ ਨਜ਼ਰ-ਭਰ ਨਕਸ਼ੇ ਲਈ
-[3-ਪੱਧਰੀ ਰੈਜ਼ੀਲੀਅੰਸ ਡਾਇਆਗਰਮ](../diagrams/exported/resilience-3layers.svg)
-(ਸਰੋਤ: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-ਵੇਖੋ।
+OmniRoute ਦੇ ਤਿੰਨ ਸੰਬੰਧਿਤ ਪਰ ਵੱਖਰੇ ਅਸਥਾਈ-ਅਸਫਲਤਾ ਵਿਧੀਆਂ ਹਨ। ਰੂਟਿੰਗ ਵਿਵਹਾਰ ਨੂੰ ਡੀਬੱਗ ਕਰਨ ਵੇਲੇ ਉਹਨਾਂ ਦਾ ਦਾਇਰਾ ਵੱਖਰਾ ਰੱਖੋ। ਇੱਕ ਨਜ਼ਰ ਵਿੱਚ ਨਕਸ਼ੇ ਲਈ [3-ਲੇਅਰ ਲਚਕੀਲੇਪਣ ਚਿੱਤਰ](../diagrams/exported/resilience-3layers.svg) (ਸਰੋਤ: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) ਦੇਖੋ।
 
-### ਪ੍ਰੋਵਾਈਡਰ ਸਰਕਟ ਬ੍ਰੇਕਰ
+### ਪ੍ਰਦਾਤਾ ਸਰਕਟ ਬ੍ਰੇਕਰ
 
-**ਦਾਇਰਾ**: ਪੂਰਾ ਪ੍ਰੋਵਾਈਡਰ, ਜਿਵੇਂ `glm`, `openai`, `anthropic`।
+**ਸਕੋਪ** : ਪੂਰਾ ਪ੍ਰਦਾਤਾ, ਜਿਵੇਂ ਕਿ `glm`, `openai`, `anthropic`।
 
-**ਉਦੇਸ਼**: ਉਸ ਪ੍ਰੋਵਾਈਡਰ ਨੂੰ ਟ੍ਰੈਫਿਕ ਭੇਜਣਾ ਬੰਦ ਕਰਨਾ ਜੋ ਅੱਪਸਟ੍ਰੀਮ/ਸਰਵਿਸ ਪੱਧਰ 'ਤੇ ਬਾਰ-ਬਾਰ ਅਸਫਲ ਹੋ ਰਿਹਾ ਹੈ, ਤਾਂ ਜੋ ਇੱਕ ਖ਼ਰਾਬ ਪ੍ਰੋਵਾਈਡਰ ਹਰ ਬੇਨਤੀ ਨੂੰ ਹੌਲੀ ਨਾ ਕਰੇ।
+**ਮਕਸਦ** : ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਟ੍ਰੈਫਿਕ ਭੇਜਣਾ ਬੰਦ ਕਰੋ ਜੋ ਵਾਰ-ਵਾਰ upstream/service ਪੱਧਰ 'ਤੇ ਅਸਫਲ ਹੋ ਰਿਹਾ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਗੈਰ-ਸਿਹਤਮੰਦ ਪ੍ਰਦਾਤਾ ਹਰ ਬੇਨਤੀ ਨੂੰ ਹੌਲੀ ਨਹੀਂ ਕਰਦਾ ਹੈ।
 
-**ਲਾਗੂਕਰਨ**:
+**ਲਾਗੂ ਕਰਨਾ** :
 
 - ਕੋਰ ਕਲਾਸ: `src/shared/utils/circuitBreaker.ts`
-- ਚੈਟ ਗੇਟ/ਐਗਜ਼ੀਕਿਊਸ਼ਨ ਵਾਇਰਿੰਗ: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- ਰਨਟਾਈਮ ਸਟੇਟਸ API: `src/app/api/monitoring/health/route.ts`
-- ਸਾਂਝੇ ਰੈਪਰ: `open-sse/services/accountFallback.ts`
-- ਸਥਾਈ ਸਟੇਟ ਟੇਬਲ: `domain_circuit_breakers`
+- ਚੈਟ gate/execution ਵਾਇਰਿੰਗ: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- ਰਨਟਾਈਮ ਸਥਿਤੀ API: `src/app/api/monitoring/health/route.ts`
+- ਸ਼ੇਅਰਡ ਰੈਪਰ: `open-sse/services/accountFallback.ts`
+- ਸਥਿਰ ਸਟੇਟ ਟੇਬਲ: `domain_circuit_breakers`
 
-**ਸਟੇਟਸ** (4 — `src/shared/utils/circuitBreaker.ts`):
+**ਰਾਜ** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-- `CLOSED`: ਆਮ ਟ੍ਰੈਫਿਕ ਦੀ ਇਜਾਜ਼ਤ ਹੈ।
-- `DEGRADED`: ਸ਼ੁਰੂਆਤੀ-ਚੇਤਾਵਨੀ ਬੈਂਡ — ਅਸਫਲਤਾਵਾਂ ਡਿਗ੍ਰੇਡੇਸ਼ਨ ਦਹਲੀਜ਼ ਪਾਰ ਕਰ ਗਈਆਂ ਹਨ ਪਰ ਅਜੇ ਬ੍ਰੇਕਰ ਦਹਲੀਜ਼ ਨਹੀਂ; ਟ੍ਰੈਫਿਕ ਅਜੇ ਵੀ ਵਗਦਾ ਹੈ, ਡੈਸ਼ਬੋਰਡ ਚੇਤਾਵਨੀ ਦਿਖਾਉਂਦੇ ਹਨ। ਇੱਕ ਵੈਧ ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਜਾਂ ਬਿਨਾਂ ਕਿਸੇ ਨਵੀਂ ਅਸਫਲਤਾ ਦੀ ਸ਼ਾਂਤ ਵਿੰਡੋ ਇਸਨੂੰ `CLOSED` 'ਤੇ ਵਾਪਸ ਲਿਆਉਂਦੀ ਹੈ (`docs/architecture/RESILIENCE_GUIDE.md` ਵਿੱਚ ਵਿੰਡੋ ਦਿੱਤੀ ਹੈ)।
-- `OPEN`: ਪ੍ਰੋਵਾਈਡਰ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਬਲੌਕ ਹੈ; ਕਾਲਰਾਂ ਨੂੰ ਪ੍ਰੋਵਾਈਡਰ-ਸਰਕਟ-ਓਪਨ ਜਵਾਬ ਮਿਲਦਾ ਹੈ ਜਾਂ ਕੰਬੋ ਰੂਟਿੰਗ ਕਿਸੇ ਹੋਰ ਟਾਰਗਟ 'ਤੇ ਚੱਲੀ ਜਾਂਦੀ ਹੈ।
-- `HALF_OPEN`: ਰੀਸੈੱਟ ਟਾਈਮਆਊਟ ਬੀਤ ਚੁੱਕਾ ਹੈ; ਇੱਕ ਪ੍ਰੋਬ ਬੇਨਤੀ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ। ਸਫਲਤਾ ਬ੍ਰੇਕਰ ਬੰਦ ਕਰ ਦਿੰਦੀ ਹੈ, ਅਸਫਲਤਾ ਇਸਨੂੰ ਮੁੜ ਖੋਲ੍ਹ ਦਿੰਦੀ ਹੈ।
+- `CLOSED`: ਆਮ ਆਵਾਜਾਈ ਦੀ ਇਜਾਜ਼ਤ ਹੈ।
+- `DEGRADED`: ਅਗੇਤੀ-ਚੇਤਾਵਨੀ ਬੈਂਡ — ਅਸਫਲਤਾਵਾਂ ਨੇ ਡਿਗ੍ਰੇਡੇਸ਼ਨ ਥ੍ਰੈਸ਼ਹੋਲਡ ਨੂੰ ਪਾਰ ਕਰ ਲਿਆ ਹੈ ਪਰ ਅਜੇ ਤੱਕ ਬ੍ਰੇਕਰ ਥ੍ਰੈਸ਼ਹੋਲਡ ਨਹੀਂ ਹੈ; ਟ੍ਰੈਫਿਕ ਅਜੇ ਵੀ ਵਹਿੰਦਾ ਹੈ, ਡੈਸ਼ਬੋਰਡ ਚੇਤਾਵਨੀ ਦਿਖਾਉਂਦੇ ਹਨ। ਇੱਕ ਵੈਧ ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਜਾਂ ਬਿਨਾਂ ਕਿਸੇ ਨਵੀਂ ਅਸਫਲਤਾ ਦੇ ਇੱਕ ਸ਼ਾਂਤ ਵਿੰਡੋ ਇਸਨੂੰ `CLOSED` ਵਿੱਚ ਵਾਪਸ ਕਰ ਦਿੰਦੀ ਹੈ (`docs/architecture/RESILIENCE_GUIDE.md` ਕੋਲ ਵਿੰਡੋ ਹੈ)।
+- `OPEN`: ਪ੍ਰਦਾਤਾ ਨੂੰ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਬਲੌਕ ਕੀਤਾ ਗਿਆ ਹੈ; ਕਾਲ ਕਰਨ ਵਾਲਿਆਂ ਨੂੰ ਪ੍ਰਦਾਤਾ-ਸਰਕਟ-ਓਪਨ ਰਿਸਪਾਂਸ ਮਿਲਦਾ ਹੈ ਜਾਂ ਕੰਬੋ ਰੂਟਿੰਗ ਨੂੰ ਛੱਡ ਕੇ ਕਿਸੇ ਹੋਰ ਟੀਚੇ 'ਤੇ ਜਾਂਦਾ ਹੈ।
+- `HALF_OPEN`: ਰੀਸੈਟ ਸਮਾਂ ਸਮਾਪਤ ਹੋ ਗਿਆ ਹੈ; ਇੱਕ ਪੜਤਾਲ ਦੀ ਬੇਨਤੀ ਦੀ ਆਗਿਆ ਦਿਓ। ਸਫਲਤਾ ਟੁੱਟਣ ਵਾਲੇ ਨੂੰ ਬੰਦ ਕਰ ਦਿੰਦੀ ਹੈ, ਅਸਫਲਤਾ ਇਸਨੂੰ ਦੁਬਾਰਾ ਖੋਲ੍ਹਦੀ ਹੈ।
 
-**ਡਿਫਾਲਟਸ** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, `src/lib/resilience/settings.ts` ਵਿੱਚ `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` ਰਾਹੀਂ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ → `src/sse/handlers/chatHelpers.ts` ਵਿੱਚ `getCircuitBreaker(provider, …)`)। ਪੂਰਾ-ਪ੍ਰੋਵਾਈਡਰ ਬ੍ਰੇਕਰ `circuitBreakerThreshold` / `circuitBreakerReset` 'ਤੇ ਚੱਲਦਾ ਹੈ:
+**ਡਿਫਾਲਟ** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, `src/sse/handlers/chatHelpers.ts` ਵਿੱਚ `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` ਵਿੱਚ `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` ਰਾਹੀਂ ਖਪਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ)। ਪੂਰਾ-ਪ੍ਰਦਾਤਾ ਬ੍ਰੇਕਰ `circuitBreakerThreshold` / `circuitBreakerReset`'ਤੇ ਚੱਲਦਾ ਹੈ:
 
-| ਪ੍ਰੋਫਾਈਲ | ਇਸ 'ਤੇ ਡਿਗ੍ਰੇਡ ਹੁੰਦਾ ਹੈ | ਇਸ 'ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ (`circuitBreakerThreshold`) | ਰੀਸੈੱਟ (`circuitBreakerReset`) |
-| -------- | ----------------------: | ---------------------------------------------: | -----------------------------: |
-| OAuth    |                     `5` |                                            `8` |                          `60s` |
-| API key  |                     `7` |                                           `12` |                          `30s` |
-| Local    |               (ਵਿਉਤਪੰਨ) |                                            `2` |                          `15s` |
+| ਪ੍ਰੋਫਾਈਲ  | 'ਤੇ ਘਟਦਾ ਹੈ | (`circuitBreakerThreshold`) 'ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ | ਰੀਸੈਟ (`circuitBreakerReset`) |
+| --------- | ----------: | ------------------------------------------: | ----------------------------: |
+| OAuth     |         `5` |                                         `8` |                         `60s` |
+| API ਕੁੰਜੀ |         `7` |                                        `12` |                         `30s` |
 
-`PROVIDER_PROFILES` `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 ਮਿੰਟ) ਅਤੇ `providerCooldownMs` (5/10/1 ਮਿੰਟ) ਨੂੰ ਵੀ ਪਰਿਭਾਸ਼ਿਤ ਕਰਦਾ ਹੈ: ਇਹ **ਔਪਟ-ਇਨ ਗਲੋਬਲ ਪ੍ਰੋਵਾਈਡਰ ਕੂਲਡਾਊਨ ਦੀ ਵਿੰਡੋ ਗੇਟ** ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ (`PROVIDER_COOLDOWN_ENABLED`, ਡਿਫਾਲਟ ਬੰਦ) — `open-sse/services/providerCooldownTracker.ts` ਵਿੱਚ ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ-ਪੱਧਰੀ ਐਂਟਰੀ ਸਿਰਫ਼ `providerFailureWindowMs` ਦੇ ਅੰਦਰ `providerFailureThreshold` ਅਸਫਲਤਾਵਾਂ ਤੋਂ ਬਾਅਦ ਕੂਲਿੰਗ ਵਜੋਂ ਗਿਣੀ ਜਾਂਦੀ ਹੈ, ਅਤੇ ਫਿਰ `providerCooldownMs` ਲਈ ਠੰਢੀ ਰਹਿੰਦੀ ਹੈ। ਇਹ ਲਾਈਵ ਬ੍ਰੇਕਰ ਦੀਆਂ ਦਹਲੀਜ਼ਾਂ ਨਹੀਂ ਹਨ — ਇਹਨਾਂ ਨੂੰ ਬ੍ਰੇਕਰ ਵਿਵਹਾਰ ਦੀ ਉਮੀਦ ਕਰਕੇ ਟਿਊਨ ਨਾ ਕਰੋ। ਹਰ ਡਿਫਾਲਟ ਨੂੰ `OMNIROUTE_PROVIDER_BREAKER_*` ਅਤੇ `OMNIROUTE_CIRCUIT_BREAKER_*` env ਵੇਰੀਏਬਲਾਂ ਰਾਹੀਂ ਓਵਰਰਾਈਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ; ਰਨਟਾਈਮ-ਸਹੀ ਹਵਾਲਾ ਟੇਬਲ `docs/architecture/RESILIENCE_GUIDE.md` ਵਿੱਚ ਹੈ।
+ਇੱਕ `local` ਪ੍ਰੋਫਾਈਲ (`2` ਅਸਫਲਤਾਵਾਂ / `15s`) `PROVIDER_PROFILES` ਵਿੱਚ ਵੀ ਮੌਜੂਦ ਹੈ, ਪਰ ਇਹ ਤੋੜਨ ਵਾਲੇ ਵਿੱਚ ਵਾਇਰ ਨਹੀਂ ਹੈ: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) ਸਿਰਫ਼ `oauth` ਜਾਂ `apikey` ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਅਤੇ `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) ਉਹਨਾਂ ਦੋ ਵਿੱਚੋਂ ਇੱਕ ਨੂੰ ਵਾਪਸ ਕਰਦਾ ਹੈ (ਅਣਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾ `apikey` ਪ੍ਰਾਪਤ ਕਰਦੇ ਹਨ)।
 
-ਸਿਰਫ਼ ਪ੍ਰੋਵਾਈਡਰ-ਪੱਧਰੀ ਅਸਫਲਤਾ ਸਟੇਟਸਾਂ ਨੂੰ ਹੀ ਪ੍ਰੋਵਾਈਡਰ ਬ੍ਰੇਕਰ ਟ੍ਰਿੱਪ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ:
+`PROVIDER_PROFILES` `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) ਅਤੇ `providerCooldownMs` (5/10/1 min ) — OAuth/API key/local ਨੂੰ ਵੀ ਪਰਿਭਾਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਜਿੱਥੇ ਸਥਾਨਕ ਮੁੱਲ ਉਪਰੋਕਤ ਵਾਂਗ ਹੀ ਕਾਰਨ ਕਰਕੇ ਅਟੱਲ ਹਨ: ਇਹ ਸ਼ਕਤੀਆਂ** ਔਪਟ-ਇਨ ਗਲੋਬਲ ਪ੍ਰੋਵਾਈਡਰ ਕੂਲਡਾਉਨ ਦਾ ਵਿੰਡੋ ਗੇਟ** (`PROVIDER_COOLDOWN_ENABLED`, ਡਿਫਾਲਟ ਬੰਦ) `open-sse/services/providerCooldownTracker.ts` ਵਿੱਚ — ਇੱਕ ਪ੍ਰਦਾਤਾ-ਪੱਧਰ ਦੀ ਐਂਟਰੀ ਨੂੰ `providerFailureWindowMs` ਦੇ ਅੰਦਰ `providerFailureThreshold` ਅਸਫਲਤਾਵਾਂ ਤੋਂ ਬਾਅਦ ਕੂਲਿੰਗ ਵਜੋਂ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਫਿਰ `providerCooldownMs` ਲਈ ਠੰਢਾ ਹੁੰਦਾ ਹੈ। ਉਹ NOT ਹਨ ਲਾਈਵ ਬ੍ਰੇਕਰ ਦੇ ਥ੍ਰੈਸ਼ਹੋਲਡਜ਼ — ਉਹਨਾਂ ਨੂੰ ਤੋੜਨ ਵਾਲੇ ਵਿਵਹਾਰ ਦੀ ਉਮੀਦ ਕਰਦੇ ਹੋਏ ਟਿਊਨ ਨਹੀਂ ਕਰਦੇ ਹਨ। ਹਰ ਡਿਫੌਲਟ ਨੂੰ `OMNIROUTE_PROVIDER_BREAKER_*` ਅਤੇ `OMNIROUTE_CIRCUIT_BREAKER_*` env vars ਦੁਆਰਾ ਓਵਰਰਾਈਡ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ; ਰਨਟਾਈਮ-ਸਹੀ ਹਵਾਲਾ ਸਾਰਣੀ `docs/architecture/RESILIENCE_GUIDE.md` ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ।
+
+ਸਿਰਫ਼ ਪ੍ਰਦਾਤਾ-ਪੱਧਰ ਦੀ ਅਸਫਲਤਾ ਸਥਿਤੀਆਂ ਨੂੰ ਪ੍ਰਦਾਤਾ ਤੋੜਨ ਵਾਲੇ ਨੂੰ ਟ੍ਰਿਪ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-ਜ਼ਿਆਦਾਤਰ `401`, `403`, ਜਾਂ `429` ਮਾਮਲਿਆਂ ਵਰਗੀਆਂ ਆਮ ਖਾਤਾ/ਕੀ/ਮਾਡਲ ਗਲਤੀਆਂ ਲਈ ਪੂਰੇ-ਪ੍ਰੋਵਾਈਡਰ ਬ੍ਰੇਕਰ ਨੂੰ ਟ੍ਰਿੱਪ ਨਾ ਕਰੋ। ਇਹ ਆਮ ਤੌਰ 'ਤੇ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਜਾਂ ਮਾਡਲ ਲੌਕਆਊਟ ਨਾਲ ਸੰਬੰਧਿਤ ਹੁੰਦੀਆਂ ਹਨ। ਇੱਕ ਜੈਨਰਿਕ API-ਕੀ ਪ੍ਰੋਵਾਈਡਰ `403` ਰਿਕਵਰ ਕਰਨਯੋਗ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਇਸਨੂੰ ਟਰਮੀਨਲ ਪ੍ਰੋਵਾਈਡਰ/ਖਾਤਾ ਗਲਤੀ ਵਜੋਂ ਵਰਗੀਕ੍ਰਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।
+ਜ਼ਿਆਦਾਤਰ `401`, `403`, ਜਾਂ `429` ਕੇਸਾਂ ਵਰਗੀਆਂ ਆਮ account/key/model ਤਰੁਟੀਆਂ ਲਈ ਪੂਰੇ-ਪ੍ਰਦਾਤਾ ਬ੍ਰੇਕਰ ਦੀ ਯਾਤਰਾ ਨਾ ਕਰੋ। ਉਹ ਆਮ ਤੌਰ 'ਤੇ ਕੁਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਜਾਂ ਮਾਡਲ ਲਾਕਆਊਟ ਨਾਲ ਸਬੰਧਤ ਹਨ। ਇੱਕ ਆਮ API-ਕੁੰਜੀ ਪ੍ਰਦਾਤਾ `403` ਮੁੜ ਪ੍ਰਾਪਤ ਕਰਨ ਯੋਗ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਇਸਨੂੰ ਟਰਮੀਨਲ provider/account ਗਲਤੀ ਵਜੋਂ ਸ਼੍ਰੇਣੀਬੱਧ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
 
-ਬ੍ਰੇਕਰ ਆਲਸੀ ਰਿਕਵਰੀ ਵਰਤਦਾ ਹੈ, ਬੈਕਗ੍ਰਾਊਂਡ ਟਾਈਮਰ ਨਹੀਂ। ਜਦੋਂ `OPEN` ਦੀ ਮਿਆਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ, ਤਾਂ `getStatus()`, `canExecute()`, ਅਤੇ `getRetryAfterMs()` ਵਰਗੇ ਰੀਡ ਸਟੇਟ ਨੂੰ `HALF_OPEN` 'ਤੇ ਤਾਜ਼ਾ ਕਰ ਦਿੰਦੇ ਹਨ, ਇਸ ਲਈ ਡੈਸ਼ਬੋਰਡ ਅਤੇ ਕੰਬੋ ਉਮੀਦਵਾਰ ਬਿਲਡਰ ਮਿਆਦ ਖਤਮ ਹੋਏ ਪ੍ਰੋਵਾਈਡਰ ਨੂੰ ਹਮੇਸ਼ਾ ਲਈ ਬਾਹਰ ਨਹੀਂ ਰੱਖਦੇ।
+ਬ੍ਰੇਕਰ ਆਲਸੀ ਰਿਕਵਰੀ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ, ਨਾ ਕਿ ਬੈਕਗ੍ਰਾਊਂਡ ਟਾਈਮਰ। ਜਦੋਂ `OPEN` ਮਿਆਦ ਪੁੱਗ ਜਾਂਦੀ ਹੈ, ਤਾਂ `getStatus()`, `canExecute()`, ਅਤੇ `getRetryAfterMs()` ਵਰਗੀਆਂ ਰੀਡਰ ਸਟੇਟ ਨੂੰ `HALF_OPEN`'ਤੇ ਤਾਜ਼ਾ ਕਰਦੇ ਹਨ, ਇਸਲਈ ਡੈਸ਼ਬੋਰਡ ਅਤੇ ਕੰਬੋ ਉਮੀਦਵਾਰ ਬਿਲਡਰ ਇੱਕ ਮਿਆਦ ਪੁੱਗ ਚੁੱਕੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਹਮੇਸ਼ਾ ਲਈ ਬਾਹਰ ਨਹੀਂ ਰੱਖਦੇ।
 
-### ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ
+### ਕੁਨੈਕਸ਼ਨ Cooldown
 
-**ਦਾਇਰਾ**: ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ ਕਨੈਕਸ਼ਨ/ਅਕਾਊਂਟ/ਕੁੰਜੀ।
+**ਸਕੋਪ** : ਇੱਕ ਪ੍ਰਦਾਤਾ connection/account/key.
 
-**ਉਦੇਸ਼**: ਇੱਕ ਖਰਾਬ ਕੁੰਜੀ/ਅਕਾਊਂਟ ਨੂੰ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਛੱਡਣਾ, ਜਦਕਿ ਉਸੇ ਪ੍ਰੋਵਾਈਡਰ ਦੇ ਹੋਰ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਬੇਨਤੀਆਂ ਪੂਰੀਆਂ ਕਰਦੇ ਰਹਿਣ ਦੇਣਾ।
+**ਮਕਸਦ** : ਉਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਬੇਨਤੀਆਂ ਦੀ ਸੇਵਾ ਜਾਰੀ ਰੱਖਣ ਲਈ ਹੋਰ ਕਨੈਕਸ਼ਨਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹੋਏ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਇੱਕ ਖਰਾਬ key/account ਛੱਡ ਦਿਓ।
 
-**ਲਾਗੂਕਰਨ**:
+**ਲਾਗੂ ਕਰਨਾ** :
 
-- ਲਿਖਣ/ਅੱਪਡੇਟ ਪਾਥ: `src/sse/services/auth.ts::markAccountUnavailable()`
-- ਅਕਾਊਂਟ ਚੋਣ/ਫਿਲਟਰਿੰਗ: `src/sse/services/auth.ts::getProviderCredentials...`
-- ਕੂਲਡਾਊਨ ਗਣਨਾ: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Write/update ਮਾਰਗ: `src/sse/services/auth.ts::markAccountUnavailable()`
+- ਖਾਤਾ selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Cooldown ਗਣਨਾ: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - ਸੈਟਿੰਗਾਂ: `src/lib/resilience/settings.ts`
 
-ਪ੍ਰੋਵਾਈਡਰ ਕਨੈਕਸ਼ਨਾਂ 'ਤੇ ਮਹੱਤਵਪੂਰਨ ਫੀਲਡ:
+ਪ੍ਰਦਾਤਾ ਕਨੈਕਸ਼ਨਾਂ 'ਤੇ ਮਹੱਤਵਪੂਰਨ ਖੇਤਰ:
 
 ```ts
 rateLimitedUntil;
@@ -992,50 +707,50 @@ errorCode;
 backoffLevel;
 ```
 
-ਅਕਾਊਂਟ ਚੋਣ ਦੌਰਾਨ, ਇੱਕ ਕਨੈਕਸ਼ਨ ਨੂੰ ਛੱਡ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਜਦੋਂ:
+ਖਾਤਾ ਚੋਣ ਦੌਰਾਨ, ਇੱਕ ਕਨੈਕਸ਼ਨ ਛੱਡਿਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-ਕੂਲਡਾਊਨ ਵੀ ਆਲਸੀ ਹੁੰਦੇ ਹਨ: ਜਦੋਂ `rateLimitedUntil` ਬੀਤੇ ਸਮੇਂ ਵਿੱਚ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਕਨੈਕਸ਼ਨ ਦੁਬਾਰਾ ਯੋਗ ਬਣ ਜਾਂਦਾ ਹੈ। ਸਫਲ ਵਰਤੋਂ 'ਤੇ, `clearAccountError()` `testStatus`, `rateLimitedUntil`, ਐਰਰ ਫੀਲਡਾਂ, ਅਤੇ `backoffLevel` ਨੂੰ ਸਾਫ਼ ਕਰ ਦਿੰਦਾ ਹੈ।
+Cooldowns ਵੀ ਆਲਸੀ ਹਨ: ਜਦੋਂ `rateLimitedUntil` ਅਤੀਤ ਵਿੱਚ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਕੁਨੈਕਸ਼ਨ ਦੁਬਾਰਾ ਯੋਗ ਹੋ ਜਾਂਦਾ ਹੈ। ਸਫਲ ਵਰਤੋਂ 'ਤੇ, `clearAccountError()` `testStatus`, `rateLimitedUntil`, ਗਲਤੀ ਖੇਤਰਾਂ, ਅਤੇ `backoffLevel` ਸਾਫ਼ ਕਰਦਾ ਹੈ।
 
-ਡਿਫਾਲਟ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਵਿਹਾਰ:
+ਪੂਰਵ-ਨਿਰਧਾਰਤ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ ਵਿਵਹਾਰ:
 
-- OAuth ਬੇਸ ਕੂਲਡਾਊਨ: `5s`।
-- API-ਕੁੰਜੀ ਬੇਸ ਕੂਲਡਾਊਨ: `3s`।
-- API-ਕੁੰਜੀ `429` ਲਈ ਅਪਸਟ੍ਰੀਮ ਰੀਟ੍ਰਾਈ ਸੰਕੇਤਾਂ (`Retry-After`, ਰੀਸੈੱਟ ਹੈਡਰ, ਜਾਂ ਪਾਰਸ ਕਰਨ ਯੋਗ ਰੀਸੈੱਟ ਟੈਕਸਟ) ਨੂੰ ਤਰਜੀਹ ਦੇਣੀ ਚਾਹੀਦੀ ਹੈ ਜਦੋਂ ਉਹ ਉਪਲਬਧ ਹੋਣ।
-- ਦੁਹਰਾਈਆਂ ਜਾਣ ਵਾਲੀਆਂ ਰਿਕਵਰ ਕਰਨ ਯੋਗ ਅਸਫਲਤਾਵਾਂ ਘਾਤਾਂਕੀ ਬੈਕਆਫ਼ ਵਰਤਦੀਆਂ ਹਨ:
+- OAuth ਬੇਸ ਕੂਲਡਾਉਨ: `5s`.
+- API- ਕੁੰਜੀ ਬੇਸ ਕੂਲਡਾਉਨ: `3s`.
+- API-ਕੁੰਜੀ `429` ਅੱਪਸਟਰੀਮ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਸੰਕੇਤਾਂ (`Retry-After`, ਰੀਸੈਟ ਹੈਡਰ, ਜਾਂ ਪਾਰਸਯੋਗ ਰੀਸੈਟ ਟੈਕਸਟ) ਨੂੰ ਤਰਜੀਹ ਦੇਣੀ ਚਾਹੀਦੀ ਹੈ ਜਦੋਂ ਉਪਲਬਧ ਹੋਵੇ।
+- ਦੁਹਰਾਏ ਜਾਣ ਯੋਗ ਅਸਫਲਤਾਵਾਂ ਘਾਤਕ ਬੈਕਆਫ ਦੀ ਵਰਤੋਂ ਕਰਦੀਆਂ ਹਨ:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-ਐਂਟੀ-ਥੰਡਰਿੰਗ-ਹਰਡ ਗਾਰਡ ਇੱਕੋ ਕਨੈਕਸ਼ਨ 'ਤੇ ਇਕੱਠੀਆਂ ਹੋਈਆਂ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਕੂਲਡਾਊਨ ਵਾਰ-ਵਾਰ ਵਧਾਉਣ ਜਾਂ `backoffLevel` ਨੂੰ ਦੋਗੁਣਾ ਵਧਾਉਣ ਤੋਂ ਰੋਕਦਾ ਹੈ।
+ਐਂਟੀ-ਥੰਡਰਿੰਗ-ਹਰਡ ਗਾਰਡ ਉਸੇ ਕੁਨੈਕਸ਼ਨ 'ਤੇ ਸਮਕਾਲੀ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਵਾਰ-ਵਾਰ ਕੂਲਡਾਊਨ ਵਧਾਉਣ ਜਾਂ `backoffLevel` ਡਬਲ-ਇਨਕਰੀਮੈਂਟ ਕਰਨ ਤੋਂ ਰੋਕਦਾ ਹੈ।
 
-ਟਰਮੀਨਲ ਸਟੇਟਾਂ ਕੂਲਡਾਊਨ ਨਹੀਂ ਹੁੰਦੀਆਂ। `banned`, `expired` (ਜੋ `EXPIRED_RETRY_MAX` ਰਾਹੀਂ N ਸੀਮਿਤ ਰੀਟ੍ਰਾਈ ਤੋਂ ਬਾਅਦ ਹੀ ਟਰਮੀਨਲ ਬਣਦਾ ਹੈ), ਅਤੇ `credits_exhausted` ਉਦੋਂ ਤੱਕ ਅਣਉਪਲਬਧ ਰਹਿਣ ਲਈ ਹੁੰਦੀਆਂ ਹਨ ਜਦੋਂ ਤੱਕ ਕ੍ਰੈਡੈਂਸ਼ਲ/ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਬਦਲੀਆਂ ਜਾਂਦੀਆਂ ਜਾਂ ਕੋਈ ਓਪਰੇਟਰ ਉਨ੍ਹਾਂ ਨੂੰ ਰੀਸੈੱਟ ਨਹੀਂ ਕਰਦਾ। ਟਰਮੀਨਲ ਸਟੇਟਾਂ ਨੂੰ ਅਸਥਾਈ ਕੂਲਡਾਊਨ ਸਟੇਟ ਨਾਲ ਓਵਰਰਾਈਟ ਨਾ ਕਰੋ।
+ਟਰਮੀਨਲ ਸਟੇਟਸ ਕੂਲਡਾਊਨ ਨਹੀਂ ਹਨ। `banned`, `expired` (ਜੋ ਕਿ `EXPIRED_RETRY_MAX` ਰਾਹੀਂ N ਬਾਊਂਡਡ ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ ਤੋਂ ਬਾਅਦ ਹੀ ਟਰਮੀਨਲ ਬਣ ਜਾਂਦਾ ਹੈ), ਅਤੇ `credits_exhausted` ਉਦੋਂ ਤੱਕ ਅਣਉਪਲਬਧ ਰਹਿਣ ਦਾ ਇਰਾਦਾ ਹੈ ਜਦੋਂ ਤੱਕ credentials/settings ਬਦਲ ਨਹੀਂ ਜਾਂਦਾ ਜਾਂ ਕੋਈ ਓਪਰੇਟਰ ਉਹਨਾਂ ਨੂੰ ਰੀਸੈਟ ਨਹੀਂ ਕਰਦਾ। ਟਰਮੀਨਲ ਸਟੇਟਸ ਨੂੰ ਅਸਥਾਈ ਕੂਲਡਾਊਨ ਸਟੇਟ ਨਾਲ ਓਵਰਰਾਈਟ ਨਾ ਕਰੋ।
 
-### ਮਾਡਲ ਲਾਕਆਊਟ
+### ਮਾਡਲ ਲਾਕਆਉਟ
 
-**ਦਾਇਰਾ**: ਪ੍ਰੋਵਾਈਡਰ + ਕਨੈਕਸ਼ਨ + ਮਾਡਲ।
+**ਸਕੋਪ** : ਪ੍ਰਦਾਤਾ + ਕਨੈਕਸ਼ਨ + ਮਾਡਲ।
 
-**ਉਦੇਸ਼**: ਜਦੋਂ ਉਸ ਕਨੈਕਸ਼ਨ ਲਈ ਸਿਰਫ਼ ਇੱਕ ਮਾਡਲ ਅਣਉਪਲਬਧ ਜਾਂ ਕੋਟਾ-ਸੀਮਿਤ ਹੋਵੇ, ਤਾਂ ਪੂਰੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਅਯੋਗ ਕਰਨ ਤੋਂ ਬਚਣਾ।
+**ਮਕਸਦ** : ਪੂਰੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਅਯੋਗ ਕਰਨ ਤੋਂ ਬਚੋ ਜਦੋਂ ਸਿਰਫ਼ ਇੱਕ ਮਾਡਲ ਉਪਲਬਧ ਨਾ ਹੋਵੇ ਜਾਂ ਉਸ ਕੁਨੈਕਸ਼ਨ ਲਈ ਕੋਟਾ-ਸੀਮਿਤ ਹੋਵੇ।
 
 ਉਦਾਹਰਨਾਂ:
 
-- ਪ੍ਰਤੀ-ਮਾਡਲ ਕੋਟਾ ਪ੍ਰੋਵਾਈਡਰ `429` ਵਾਪਸ ਕਰਦੇ ਹਨ।
-- ਲੋਕਲ ਪ੍ਰੋਵਾਈਡਰ ਇੱਕ ਗੁੰਮ ਮਾਡਲ ਲਈ `404` ਵਾਪਸ ਕਰਦੇ ਹਨ।
-- ਪ੍ਰੋਵਾਈਡਰ-ਵਿਸ਼ੇਸ਼ ਮੋਡ/ਮਾਡਲ ਇਜਾਜ਼ਤ ਅਸਫਲਤਾਵਾਂ ਜਿਵੇਂ ਚੁਣੇ ਗਏ Grok ਮੋਡ।
+- ਪ੍ਰਤੀ-ਮਾਡਲ ਕੋਟਾ ਪ੍ਰਦਾਤਾ `429` ਵਾਪਸ ਕਰ ਰਹੇ ਹਨ।
+- ਇੱਕ ਗੁੰਮ ਹੋਏ ਮਾਡਲ ਲਈ `404` ਵਾਪਸ ਕਰਨ ਵਾਲੇ ਸਥਾਨਕ ਪ੍ਰਦਾਤਾ।
+- ਪ੍ਰਦਾਤਾ-ਵਿਸ਼ੇਸ਼ mode/model ਅਨੁਮਤੀ ਅਸਫਲਤਾਵਾਂ ਜਿਵੇਂ ਕਿ ਚੁਣੇ ਗਏ Grok ਮੋਡ।
 
-ਮਾਡਲ ਲਾਕਆਊਟ `open-sse/services/accountFallback.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਉਸੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਹੋਰ ਮਾਡਲਾਂ ਦੀ ਸੇਵਾ ਜਾਰੀ ਰੱਖਣ ਦਿੰਦਾ ਹੈ।
+ਮਾਡਲ ਲਾਕਆਉਟ `open-sse/services/accountFallback.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਉਸੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਹੋਰ ਮਾਡਲਾਂ ਦੀ ਸੇਵਾ ਜਾਰੀ ਰੱਖਣ ਦਿੰਦਾ ਹੈ।
 
-### ਡੀਬੱਗਿੰਗ ਸੇਧ
+### ਡੀਬੱਗਿੰਗ ਗਾਈਡੈਂਸ
 
-- ਜੇ ਕਿਸੇ ਪ੍ਰੋਵਾਈਡਰ ਦੀਆਂ ਸਾਰੀਆਂ ਕੁੰਜੀਆਂ ਛੱਡੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਤਾਂ ਪ੍ਰੋਵਾਈਡਰ ਬ੍ਰੇਕਰ ਸਟੇਟ ਅਤੇ ਹਰੇਕ ਕਨੈਕਸ਼ਨ ਦੇ `rateLimitedUntil`/`testStatus` ਦੋਵਾਂ ਦੀ ਜਾਂਚ ਕਰੋ।
-- ਜੇ ਰੀਸੈੱਟ ਵਿੰਡੋ ਤੋਂ ਬਾਅਦ ਪ੍ਰੋਵਾਈਡਰ ਸਥਾਈ ਤੌਰ 'ਤੇ ਬਾਹਰ ਰੱਖਿਆ ਹੋਇਆ ਲੱਗਦਾ ਹੈ, ਤਾਂ ਜਾਂਚੋ ਕਿ ਕੀ ਕੋਡ `getStatus()`/`canExecute()` ਵਰਤਣ ਦੀ ਬਜਾਏ ਰੌ `state` ਪੜ੍ਹ ਰਿਹਾ ਹੈ।
-- ਜੇ ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ ਕੁੰਜੀ ਅਸਫਲ ਹੁੰਦੀ ਹੈ ਪਰ ਬਾਕੀਆਂ ਨੂੰ ਕੰਮ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ, ਤਾਂ ਪ੍ਰੋਵਾਈਡਰ ਬ੍ਰੇਕਰ ਦੀ ਬਜਾਏ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਨੂੰ ਤਰਜੀਹ ਦਿਓ।
-- ਜੇ ਸਿਰਫ਼ ਇੱਕ ਮਾਡਲ ਅਸਫਲ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਦੀ ਬਜਾਏ ਮਾਡਲ ਲਾਕਆਊਟ ਨੂੰ ਤਰਜੀਹ ਦਿਓ।
-- ਜੇ ਕਿਸੇ ਸਟੇਟ ਨੂੰ ਸਵੈ-ਰਿਕਵਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਤਾਂ ਇਸ ਕੋਲ ਭਵਿੱਖ ਦਾ ਟਾਈਮਸਟੈਂਪ/ਰੀਸੈੱਟ ਟਾਈਮਆਊਟ ਅਤੇ ਇੱਕ ਰੀਡ ਪਾਥ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜੋ ਮਿਆਦ ਖਤਮ ਹੋਈ ਸਟੇਟ ਨੂੰ ਤਾਜ਼ਾ ਕਰਦਾ ਹੈ। ਸਥਾਈ ਸਟੇਟਸ ਲਈ ਹੱਥੀਂ ਕ੍ਰੈਡੈਂਸ਼ਲ ਜਾਂ ਕਨਫਿਗ ਤਬਦੀਲੀਆਂ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
+- ਜੇਕਰ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਲਈ ਸਾਰੀਆਂ ਕੁੰਜੀਆਂ ਛੱਡ ਦਿੱਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਤਾਂ ਪ੍ਰਦਾਤਾ ਤੋੜਨ ਵਾਲੀ ਸਥਿਤੀ ਅਤੇ ਹਰੇਕ ਕੁਨੈਕਸ਼ਨ ਦੇ `rateLimitedUntil`/`testStatus` ਦੋਵਾਂ ਦੀ ਜਾਂਚ ਕਰੋ।
+- ਜੇਕਰ ਕੋਈ ਪ੍ਰਦਾਤਾ ਰੀਸੈਟ ਵਿੰਡੋ ਤੋਂ ਬਾਅਦ ਪੱਕੇ ਤੌਰ 'ਤੇ ਬਾਹਰ ਰੱਖਿਆ ਹੋਇਆ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ, ਤਾਂ ਜਾਂਚ ਕਰੋ ਕਿ ਕੀ ਕੋਡ `getStatus()`/`canExecute()` ਦੀ ਵਰਤੋਂ ਕਰਨ ਦੀ ਬਜਾਏ raw `state` ਪੜ੍ਹ ਰਿਹਾ ਹੈ।
+- ਜੇਕਰ ਇੱਕ ਪ੍ਰਦਾਤਾ ਕੁੰਜੀ ਫੇਲ੍ਹ ਹੋ ਜਾਂਦੀ ਹੈ ਪਰ ਦੂਜੀਆਂ ਨੂੰ ਕੰਮ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ, ਤਾਂ ਪ੍ਰਦਾਤਾ ਬ੍ਰੇਕਰ ਨਾਲੋਂ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਨੂੰ ਤਰਜੀਹ ਦਿਓ।
+- ਜੇਕਰ ਸਿਰਫ਼ ਇੱਕ ਮਾਡਲ ਫੇਲ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਊਨ ਨਾਲੋਂ ਮਾਡਲ ਲੌਕਆਊਟ ਨੂੰ ਤਰਜੀਹ ਦਿਓ।
+- ਜੇਕਰ ਕਿਸੇ ਰਾਜ ਨੂੰ ਸਵੈ-ਮੁੜ-ਬਹਾਲ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ, ਤਾਂ ਇਸਦਾ ਇੱਕ ਭਵਿੱਖੀ timestamp/reset ਸਮਾਂ ਸਮਾਪਤ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਅਤੇ ਇੱਕ ਰੀਡ ਮਾਰਗ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜੋ ਮਿਆਦ ਪੁੱਗ ਚੁੱਕੀ ਸਥਿਤੀ ਨੂੰ ਤਾਜ਼ਾ ਕਰਦਾ ਹੈ। ਸਥਾਈ ਸਥਿਤੀਆਂ ਲਈ ਦਸਤੀ ਪ੍ਰਮਾਣ ਪੱਤਰ ਜਾਂ ਸੰਰਚਨਾ ਤਬਦੀਲੀਆਂ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
 
 ---
 

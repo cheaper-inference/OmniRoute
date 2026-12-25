@@ -4,10 +4,33 @@
 
 ---
 
-Tõrked klassifitseeritakse enne korduskatsete üle otsustamist.
+Ebaõnnestumised klassifitseeritakse enne uuesti proovimise otsuste tegemist.
 
-Ajutiste tõrgete, näiteks ajalõppude, võrgutõrgete, päringusageduse piirangute ja teenusepakkuja 5xx-vastuste korral võidakse üle minna teisele teenusepakkujale. Autentimistõrgete, õiguste tõrgete, vigaste päringute, kättesaamatute mudelite ja tundmatute tõrgete korral ei tehta pimesi korduskatseid.
+Mööduvad tõrked, nagu ajalõpud, võrguvead, kiiruspiirangud ja pakkuja 5xx vastused, võivad üle minna. Ammendatud kvooti või krediiti (nõutav kvoot 429 või 402 makse) ei proovita kunagi uuesti sama teenusepakkuja juures, vaid see läheb üle teisele, mille kvoot on eraldi. Autentimisvigu, lubade vigu, kehtetuid taotlusi, kättesaamatud mudeleid ja tundmatuid tõrkeid ei proovita pimesi uuesti.
 
-Vaikimisi teenusepakkujateülene poliitika lubab kuni kolme teenusepakkuja kasutamise katset, kordab päringuid päringusageduse piirangute ja ajalõppude korral ning käsitleb administratiivset keelamist ajutisest kaitselüliti olekust eraldi.
+Pakkujateülene vaikepoliitika lubab kuni kolm teenusepakkuja katset, proovide uuesti määramise piiranguid ja aegumistähtajaid, ammendatud kvoodi korral tõrketeateid ja hoiab administratiivse keelu ajutisest vooluringi olekust eraldi.
 
-Kaitselüliti olekud on `closed`, `open` ja `half_open`. Taasteooteaeg ajastab piiratud kontrollkatse; õnnestunud kontrollkatse sulgeb kaitselüliti ja ebaõnnestunud kontrollkatse avab selle uuesti.
+## Kus see kehtib
+
+- **Kombinatsioonid** ebaõnnestuvad oma sihtmärkide vahel vastavalt kombinatsiooni enda strateegiale ja seadetele.
+- **Paljas mudeli ID** (ilma `provider/` eesliideta), mida mitu aktiivset pakkujat teenindavad, ilma selle täpse nimeta kombinatsioonita, saadetakse esmalt pakkuja järelduste valikutele. Kui see katse nurjub viisil, mille korral poliitika nurjub, saadetakse sama päring järgmisele ID-d teenindavale aktiivsele pakkujale. Vastus sisaldab `x-omniroute-fallback-attempts` ja nende pakkujate arv, keda prooviti enne vastajat.
+  - Iga asendusliige on volitatud täpselt nii, nagu oleks ta järeldanud. Sihtmärk, mille API klahv blokeerib või mida ta ei tunnista, jäetakse vahele ilma ülesvoolukõneta ja klient saab tõelise ülesvoolu vea, mitte poliitika tagasilükkamise sihtmärgi puhul, mida ta kunagi ei nimetanud.
+  - Ainult ebaõnnestunud vastus liigub edasi: pärast esimest voogedastatud baiti ei katke midagi.
+  - Hädaolukorra varumudeli vahetus rakendub alles pärast seda, kui kõik soovitud mudeli pakkujad on ebaõnnestunud.
+  - Ühendusele kinnitatud taotlus (`x-omniroute-connection`) jääb sellele alles.
+  - Eesliitega ID-d (`provider/model`) ei suunata kunagi ümber teisele pakkujale.
+
+## Kuidas tühi mudeli ID valib oma pakkuja
+
+Mudeli ID ilma `provider/` eesliiteta läheb mudeli enda tarnijale, kust OmniRoute saab teada. Reeglid kehtivad `resolveModelByProviderInference` (`open-sse/services/model.ts`) ja nimetavad ainult Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic ja Gemini. Ükski reegel ei nimeta sponsori pakkujat; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` ebaõnnestub, kui üks seda teeb.
+
+- OpenAI kataloogis olev ID, näiteks `gpt-5.5`, läheb OpenAI sse isegi siis, kui teil pole OpenAI ühendust. Erandiks on Codex. Kui Codex -ühendus on aktiivne, lähevad Codex CLI vaikemudelid, nagu `gpt-5.5`, Codex sse isegi siis, kui OpenAI on samuti ühendatud, ja muud ID-d, mida mõlemad kataloogid jagavad, lähevad Codex kui OpenAI pole ühendatud.
+- Claude Code saab tühjad `claude-*` ID-d ainult siis, kui lülitate sisse**Claude Vaikimisi kood** lülitage Claude koodi pakkuja lehel. Vaikimisi on see välja lülitatud.
+- Claude Code sidekriipsuga ID-d, nagu `claude-sonnet-4-6`, vastavad ka punktiirjoonele, mida teised kataloogid kasutavad (`claude-sonnet-4.6`). Kui üks aktiivne pakkuja teenindab punktiirvormi, saab ta päringu. Kui seda teevad mitu ja Anthropic on üks neist, saab Anthropic selle. Vastasel juhul saab selle teenusepakkuja, mille esimesena ühendasite, ja teised saavad tõrkesiirde sihtmärkideks. Sama millisekundi jooksul loodud ühendused säilitavad kataloogijärjekorra. Kui ükski pole aktiivne, on ID mitmetähenduslik ja vajab eesliidet.
+- Kui reegel ei kehti, teenindab kataloogi järjekorras esimene aktiivne pakkuja ID: OmniRoute sisseehitatud mudelikataloogi järjestus, seejärel pakkujad, kelle sünkroonitud mudelite loendis on ID. Teistest aktiivsetest pakkujatest, kes seda teenindavad, saavad tõrkesihtmärgid (vt ülal). Kui kandidaate on mitu ja ükski pole aktiivne, nurjub taotlus ebaselgeks.
+- Pakkujad, kes loetlevad ID ainult oma sünkroonitud või kohandatud mudelite loendis, on järjestatud teie vanima aktiivse ühenduse alusel, seega juhib teenusepakkuja, mille olete esimesena ühendanud.
+- `provider/model` eesliide võidab alati.
+
+Vooluahela olekud on `closed`, `open` ja `half_open`. Jahutus ajastab piiratud sondi; edukas sond sulgeb ahela ja ebaõnnestunud sond avab selle uuesti.
+
+Pakkuja tõrkesiirde töötab lüüsis. Vaadake [, millal OmniRoute ise ei ole](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) lüüsi katkestuse ajal kliendi käitumise jaoks kättesaadav.

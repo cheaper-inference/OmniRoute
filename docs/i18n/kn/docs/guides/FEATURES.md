@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **ಭಾಷೆಗಳು:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
 OmniRoute ಡ್ಯಾಶ್ಬೋರ್ಡ್ನ ಪ್ರತಿಯೊಂದು ವಿಭಾಗದ ದೃಶ್ಯ ಮಾರ್ಗದರ್ಶಿ.
-
-> 📅 **ಕೊನೆಯದಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ:** 2026-06-28 — **v3.8.40**
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter ಸಂಪರ್ಕಗಳು ಸುಧಾರಿತ ಸೆಟ್ಟಿ�
 
 ---
 
-## 🎨 ಕಾಂಬೊಗಳು
+## 🎨 ಕಾಂಬೊಸ್
 
-19 ಸಾರ್ವಜನಿಕ ಕಾರ್ಯತಂತ್ರಗಳೊಂದಿಗೆ ಮಾದರಿ ರೂಟಿಂಗ್ ಕಾಂಬೊಗಳನ್ನು ರಚಿಸಿ: priority, weighted, round-robin, context-relay, fill-first, p2c (ಎರಡು ಆಯ್ಕೆಗಳ ಶಕ್ತಿ), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (ಕೊನೆಯದಾಗಿ ಯಶಸ್ವಿಯಾದ ಪೂರೈಕೆದಾರ), context-optimized, cache-optimized, **fusion** (ಮಾದರಿಗಳ ಪ್ಯಾನೆಲ್ಗೆ ಸಮಾನಾಂತರವಾಗಿ ವಿನಂತಿಗಳನ್ನು ಕಳುಹಿಸಿ, ನಂತರ ನಿರ್ಣಾಯಕ ಮಾದರಿಯ ಮೂಲಕ ಒಂದೇ ಉತ್ತರವನ್ನು ಸಂಶ್ಲೇಷಿಸುವುದು), ಮತ್ತು **pipeline**. ಪ್ರತಿಯೊಂದು ಕಾಂಬೊ ಸ್ವಯಂಚಾಲಿತ ಫಾಲ್ಬ್ಯಾಕ್ನೊಂದಿಗೆ ಅನೇಕ ಮಾದರಿಗಳನ್ನು ಸರಪಳಿಯಾಗಿ ಜೋಡಿಸುತ್ತದೆ ಮತ್ತು ತ್ವರಿತ ಟೆಂಪ್ಲೇಟ್ಗಳು ಹಾಗೂ ಸನ್ನದ್ಧತಾ ಪರಿಶೀಲನೆಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ.
+22 ಸಾರ್ವಜನಿಕ ಕಾರ್ಯತಂತ್ರಗಳೊಂದಿಗೆ ಮಾದರಿ ರೂಟಿಂಗ್ ಕಾಂಬೊಗಳನ್ನು ರಚಿಸಿ: ಆದ್ಯತೆ, ತೂಕದ, ರೌಂಡ್-ರಾಬಿನ್, ಸಂದರ್ಭ-ರಿಲೇ, ಭರ್ತಿ-ಮೊದಲು, p2c (ಎರಡು ಆಯ್ಕೆಗಳ ಶಕ್ತಿ), ಯಾದೃಚ್ಛಿಕ, ಕಡಿಮೆ-ಬಳಸಿದ, ವೆಚ್ಚ-ಆಪ್ಟಿಮೈಸ್ಡ್, ಮರುಹೊಂದಿಸಿ-ಅರಿವು, ಮರುಹೊಂದಿಸಿ-ವಿಂಡೋ, ಮುಕ್ತಾಯ-ಮೊದಲ, ಸ್ವಯಂ-ಪ್ರಥಮ, ಹೆಡ್ರೂಮ್, ಹೆಡ್ರೂಮ್, (ಕೊನೆಯ-ತಿಳಿದ-ಉತ್ತಮ-ಒದಗಿಸುವವರು), ಸಂದರ್ಭ-ಆಪ್ಟಿಮೈಸ್ಡ್, ಕ್ಯಾಶ್-ಆಪ್ಟಿಮೈಸ್ಡ್,** ಸಮ್ಮಿಳನ** (ಸಮಾನಾಂತರದಲ್ಲಿ ಮಾದರಿಗಳ ಪ್ಯಾನೆಲ್ಗೆ ಫ್ಯಾನ್ ಔಟ್ ಮಾಡಿ, ನಂತರ ನ್ಯಾಯಾಧೀಶರ ಮೂಲಕ ಒಂದು ಉತ್ತರವನ್ನು ಸಂಶ್ಲೇಷಿಸಿ)** ಪೈಪ್ಲೈನ್** , ಮತ್ತು** jev** (ನಿಮ್ಮ ಶ್ರೇಯಾಂಕಿತ ಪಟ್ಟಿಯ ಮೇಲೆ TypeSafe Jev ಪ್ರವೇಶದ ಆಯ್ಕೆ). ಪ್ರತಿ ಕಾಂಬೊ ಸ್ವಯಂಚಾಲಿತ ಫಾಲ್ಬ್ಯಾಕ್ನೊಂದಿಗೆ ಬಹು ಮಾದರಿಗಳನ್ನು ಸರಪಳಿ ಮಾಡುತ್ತದೆ ಮತ್ತು ತ್ವರಿತ ಟೆಂಪ್ಲೇಟ್ಗಳು ಮತ್ತು ಸಿದ್ಧತೆ ಪರಿಶೀಲನೆಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ.
 
 ಇತ್ತೀಚಿನ ಕಾಂಬೊ ಸುಧಾರಣೆಗಳು:
 
-- **ರಚನಾತ್ಮಕ ಕಾಂಬೊ ಬಿಲ್ಡರ್** — ಪೂರೈಕೆದಾರ, ಮಾದರಿ ಮತ್ತು ನಿಖರವಾದ ಖಾತೆ/ಸಂಪರ್ಕವನ್ನು ಆಯ್ಕೆ ಮಾಡುವ ಮೂಲಕ ಪ್ರತಿಯೊಂದು ಹಂತವನ್ನು ರಚಿಸಿ
-- **ಪುನರಾವರ್ತಿತ ಪೂರೈಕೆದಾರರ ಬೆಂಬಲ** — `(provider, model, connection)` ಟ್ಯೂಪಲ್ ಅನನ್ಯವಾಗಿರುವವರೆಗೆ, ಒಂದೇ ಕಾಂಬೊದಲ್ಲಿ ಅದೇ ಪೂರೈಕೆದಾರರನ್ನು ಹಲವು ಬಾರಿ ಮರುಬಳಸಿ
-- **ಕಾಂಬೊ ಗುರಿಯ ಸ್ಥಿತಿ** — ಎಲ್ಲವನ್ನೂ ಮಾದರಿ ಸ್ಟ್ರಿಂಗ್ಗಳಾಗಿ ಒಗ್ಗೂಡಿಸುವ ಬದಲು, ವಿಶ್ಲೇಷಣೆ ಮತ್ತು ಸ್ಥಿತಿ ವೀಕ್ಷಣೆಗಳು ಈಗ ಪ್ರತ್ಯೇಕ ಕಾಂಬೊ ಗುರಿಗಳು/ಹಂತಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಗುರುತಿಸುತ್ತವೆ
-- **ಸಂಯೋಜಿತ ಟಿಯರ್ ಕ್ರಮ** — `defaultTier -> fallbackTier` ಈಗ ಉನ್ನತ-ಮಟ್ಟದ ಕಾಂಬೊ ಹಂತಗಳ ರನ್ಟೈಮ್ ಕಾರ್ಯಗತಗೊಳಿಸುವಿಕೆ/ಫಾಲ್ಬ್ಯಾಕ್ ಕ್ರಮದ ಮೇಲೆ ಪ್ರಭಾವ ಬೀರುತ್ತದೆ
-- **ಸಿಸ್ಟಂ ಪ್ರಾಂಪ್ಟ್ ಟೆಂಪ್ಲೇಟ್ಗಳು** — ಕಾಂಬೊ `system_message` ಸರ್ವರ್-ಸೈಡ್
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ಮತ್ತು `{{FINGERPRINT}}`
-  ಪ್ಲೇಸ್ಹೋಲ್ಡರ್ಗಳನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ; ಡಿಸ್ಪ್ಯಾಚ್ ಮಾಡುವುದಕ್ಕೆ ಸ್ವಲ್ಪ ಮುನ್ನ ನಿಜವಾಗಿ ರೂಟ್ ಮಾಡಲಾದ ಗುರಿಯಿಂದ ಇವುಗಳನ್ನು ವಿಸ್ತರಿಸಲಾಗುತ್ತದೆ.
-  ಅನುಮತಿಪಟ್ಟಿಗೆ ಒಳಪಟ್ಟಿದ್ದು ಪುನರಾವರ್ತಿತವಲ್ಲ; ಅಜ್ಞಾತ ಪ್ಲೇಸ್ಹೋಲ್ಡರ್ಗಳು ಅಕ್ಷರಶಃ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ; ಖಾಲಿ ಮೌಲ್ಯಗಳು
-  ಖಾಲಿಯಾಗಿ ವಿಸ್ತರಿಸುತ್ತವೆ; ಕ್ಲೈಂಟ್ ಸಿಸ್ಟಂ ಪ್ರಾಂಪ್ಟ್ಗಳನ್ನು ಎಂದಿಗೂ ಮರುಬರೆಯಲಾಗುವುದಿಲ್ಲ. `{{FINGERPRINT}}`
-  ಸ್ಥಿರಗೊಳಿಸಿದ ಅಥವಾ ಸ್ವಯಂ-ಪರಿವರ್ತಿತ ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಹೊಂದಿರುವ ಫಿಂಗರ್ಪ್ರಿಂಟ್-ಆಧಾರಿತ ಉಚಿತ ಪೂರೈಕೆದಾರರಿಗೆ ಮಾತ್ರ
-  ಪರಿಹರಿಸಲ್ಪಡುತ್ತದೆ — ಇತರೆಡೆ ಅದು ಖಾಲಿಯಾಗಿ ವಿಸ್ತರಿಸುತ್ತದೆ (ಉದಾ.
-  ಏಕ-ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಸಂಪರ್ಕಗಳು, ಫಿಂಗರ್ಪ್ರಿಂಟ್ ರಹಿತ ಪೂರೈಕೆದಾರರು). ವಿಸ್ತರಣೆಯು
-  ಪ್ರಮಾಣಿತ ಡಿಸ್ಪ್ಯಾಚ್ ಲೂಪ್, round-robin ಮತ್ತು ಸ್ಥಿರಗೊಳಿಸಿದ context-cache ಸೆಷನ್ಗಳನ್ನು ಒಳಗೊಳ್ಳುತ್ತದೆ;
-  fusion, chaos, pipeline ಮತ್ತು nested-execute ಕಾರ್ಯತಂತ್ರಗಳು ಇನ್ನೂ
-  ಪ್ಲೇಸ್ಹೋಲ್ಡರ್ಗಳನ್ನು ವಿಸ್ತರಿಸುವುದಿಲ್ಲ.
+- **ರಚನಾತ್ಮಕ ಕಾಂಬೊ ಬಿಲ್ಡರ್** ಒದಗಿಸುವವರು, ಮಾದರಿ ಮತ್ತು ನಿಖರವಾದ account/connection ಆಯ್ಕೆ ಮಾಡುವ ಮೂಲಕ — ಪ್ರತಿ ಹಂತವನ್ನು ರಚಿಸುತ್ತದೆ
+- **ಪುನರಾವರ್ತಿತ ಪೂರೈಕೆದಾರರ ಬೆಂಬಲ** — `(provider, model, connection)` tuple ಅನನ್ಯವಾಗಿರುವವರೆಗೆ ಒಂದೇ ಪೂರೈಕೆದಾರರನ್ನು ಒಂದು ಕಾಂಬೊದಲ್ಲಿ ಹಲವು ಬಾರಿ ಮರುಬಳಕೆ ಮಾಡಿ
+- **ಕಾಂಬೊ ಗುರಿ ಆರೋಗ್ಯ** — ಅನಾಲಿಟಿಕ್ಸ್ ಮತ್ತು ಆರೋಗ್ಯ ಮೇಲ್ಮೈಗಳು ಈಗ ಎಲ್ಲವನ್ನೂ ಮಾಡೆಲ್ ಸ್ಟ್ರಿಂಗ್ಗಳಾಗಿ ಕುಸಿಯುವ ಬದಲು ಪ್ರತ್ಯೇಕ ಕಾಂಬೊ targets/steps ಪ್ರತ್ಯೇಕಿಸುತ್ತವೆ
+- **ಸಂಯೋಜಿತ ಶ್ರೇಣಿಯ ಆದೇಶ** — `defaultTier -> fallbackTier` ಈಗ ಉನ್ನತ ಮಟ್ಟದ ಕಾಂಬೊ ಹಂತಗಳಿಗಾಗಿ ರನ್ಟೈಮ್ execution/fallback ಆದೇಶವನ್ನು ಪ್ರಭಾವಿಸುತ್ತದೆ
+- **ಸಿಸ್ಟಮ್ ಪ್ರಾಂಪ್ಟ್ ಟೆಂಪ್ಲೇಟ್ಗಳು** — ಕಾಂಬೊ `system_message` ಸರ್ವರ್ ಸೈಡ್ `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ಮತ್ತು `{{FINGERPRINT}}` ಪ್ಲೇಸ್ಹೋಲ್ಡರ್ಗಳನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ, ರವಾನೆ ಮಾಡುವ ಮೊದಲು ವಾಸ್ತವವಾಗಿ-ರೂಟ್ ಮಾಡಿದ ಗುರಿಯಿಂದ ವಿಸ್ತರಿಸಲಾಗಿದೆ. ಅನುಮತಿಸಲಾದ ಮತ್ತು ಪುನರಾವರ್ತಿತವಲ್ಲದ; ಅಜ್ಞಾತ ಪ್ಲೇಸ್ಹೋಲ್ಡರ್ಗಳು ಅಕ್ಷರಶಃ ಉಳಿಯುತ್ತವೆ; ಖಾಲಿ ಮೌಲ್ಯಗಳು ಖಾಲಿಯಾಗಿ ವಿಸ್ತರಿಸುತ್ತವೆ; ಕ್ಲೈಂಟ್ ಸಿಸ್ಟಮ್ ಪ್ರಾಂಪ್ಟ್ಗಳನ್ನು ಎಂದಿಗೂ ಪುನಃ ಬರೆಯಲಾಗುವುದಿಲ್ಲ. `{{FINGERPRINT}}` ಫಿಂಗರ್ಪ್ರಿಂಟ್-ಆಧಾರಿತ ಉಚಿತ ಪೂರೈಕೆದಾರರಿಗೆ ಮಾತ್ರ ಪಿನ್ ಮಾಡಿದ ಅಥವಾ ಸ್ವಯಂ-ತಿರುಗಿದ ಫಿಂಗರ್ಪ್ರಿಂಟ್ — ಅನ್ನು ಪರಿಹರಿಸುತ್ತದೆ (ಉದಾಹರಣೆಗೆ ಏಕ-ಫಿಂಗರ್ಪ್ರಿಂಟ್ ಸಂಪರ್ಕಗಳು, fp ಅಲ್ಲದ ಪೂರೈಕೆದಾರರು) ಖಾಲಿಯಾಗಿ ವಿಸ್ತರಿಸುತ್ತದೆ. ವಿಸ್ತರಣೆಯು ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಡಿಸ್ಪ್ಯಾಚ್ ಲೂಪ್, ರೌಂಡ್-ರಾಬಿನ್, ಮತ್ತು ಪಿನ್ಡ್ ಕಾಂಟೆಕ್ಸ್ಟ್-ಕ್ಯಾಶ್ ಸೆಷನ್ಗಳನ್ನು ಒಳಗೊಂಡಿದೆ; ಸಮ್ಮಿಳನ, ಅವ್ಯವಸ್ಥೆ, ಪೈಪ್ಲೈನ್ ಮತ್ತು ನೆಸ್ಟೆಡ್-ಎಕ್ಸಿಕ್ಯೂಟ್ ತಂತ್ರಗಳು ಇನ್ನೂ ಪ್ಲೇಸ್ಹೋಲ್ಡರ್ಗಳನ್ನು ವಿಸ್ತರಿಸುವುದಿಲ್ಲ.
 
-![ಕಾಂಬೊಗಳ ಡ್ಯಾಶ್ಬೋರ್ಡ್](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -210,13 +198,13 @@ CLI ಏಜೆಂಟ್ಗಳನ್ನು ಪತ್ತೆಹಚ್ಚಲು ಮ�
 
 ---
 
-## 🔧 OAuth Env ದುರಸ್ತಿ _(v3.6.1+)_
+## 🔧 OAuth Env ದುರಸ್ತಿ _(v3.6.1 +)_
 
-ಕಾಣೆಯಾದ ಪರಿಸರ ವೇರಿಯಬಲ್ಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸುವ ಮತ್ತು ದೋಷಪೂರಿತ ದೃಢೀಕರಣ ಸ್ಥಿತಿಯನ್ನು ಸರಿಪಡಿಸುವ OAuth ಪೂರೈಕೆದಾರರಿಗಾಗಿ ಒಂದು-ಕ್ಲಿಕ್ "env ದುರಸ್ತಿ" ಕ್ರಿಯೆ. ಇದನ್ನು `ಡ್ಯಾಶ್ಬೋರ್ಡ್ → ಪೂರೈಕೆದಾರರು → [OAuth ಪೂರೈಕೆದಾರ] → env ದುರಸ್ತಿ` ಮೂಲಕ ಪ್ರವೇಶಿಸಬಹುದು. ಕೆಳಗಿನವುಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪತ್ತೆಹಚ್ಚಿ ದುರಸ್ತಿ ಮಾಡುತ್ತದೆ:
+ಕಾಣೆಯಾದ ಪರಿಸರದ ವೇರಿಯೇಬಲ್ಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸುವ ಮತ್ತು ಮುರಿದ ದೃಢೀಕರಣ ಸ್ಥಿತಿಯನ್ನು ಸರಿಪಡಿಸುವ OAuth ಪೂರೈಕೆದಾರರಿಗೆ ಒಂದು ಕ್ಲಿಕ್ "ರಿಪೇರಿ env" ಕ್ರಿಯೆ. `Dashboard → Providers → [OAuth Provider] → Repair env` ನಿಂದ ಪ್ರವೇಶಿಸಬಹುದು. ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪತ್ತೆ ಮತ್ತು ದುರಸ್ತಿ:
 
-- ಕಾಣೆಯಾದ OAuth ಕ್ಲೈಂಟ್ ರುಜುವಾತುಗಳು
-- ದೋಷಪೂರಿತ env ಫೈಲ್ ನಮೂದುಗಳು
-- ಬ್ಯಾಕಪ್ ಪಥದ ಶುದ್ಧೀಕರಣ
+- OAuth ಕ್ಲೈಂಟ್ ರುಜುವಾತುಗಳನ್ನು ಕಾಣೆಯಾಗಿದೆ
+- ದೋಷಪೂರಿತ ಎನ್ವಿ ಫೈಲ್ ನಮೂದುಗಳು
+- ಬ್ಯಾಕಪ್ ಮಾರ್ಗ ನೈರ್ಮಲ್ಯೀಕರಣ
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute ಈಗ `/v1/ws` ಅಪ್ಗ್ರೇಡ್ ಎಂಡ್ಪಾಯಿ�
 
 ---
 
-## 🛡️ ಸುರಕ್ಷಿತ ಔಟ್ಬೌಂಡ್ ಫೆಚ್ ಮತ್ತು SSRF ರಕ್ಷಣೆ _(v3.6.6+)_
+## 🛡️ ಸೇಫ್ ಔಟ್ಬೌಂಡ್ ಫೆಚ್ & SSRF ಗಾರ್ಡ್ _(v3.6.6 +)_
 
-ಎಲ್ಲಾ ಪೂರೈಕೆದಾರ ಮೌಲ್ಯೀಕರಣ ಮತ್ತು ಮಾಡೆಲ್ ಅನ್ವೇಷಣೆ ಕರೆಗಳು ಈಗ ಎರಡು-ಪದರದ ಔಟ್ಬೌಂಡ್ ರಕ್ಷಣೆಯ ಮೂಲಕ ಸಾಗುತ್ತವೆ:
+ಎಲ್ಲಾ ಪೂರೈಕೆದಾರರ ಮೌಲ್ಯೀಕರಣ ಮತ್ತು ಮಾದರಿ ಅನ್ವೇಷಣೆ ಕರೆಗಳು ಈಗ ಎರಡು-ಪದರದ ಹೊರಹೋಗುವ ಸಿಬ್ಬಂದಿ ಮೂಲಕ ಹೋಗುತ್ತವೆ:
 
-1. **URL ರಕ್ಷಣೆ** (`src/shared/network/outboundUrlGuard.ts`) — ಸಾಕೆಟ್ ತೆರೆಯುವ ಮೊದಲು ಖಾಸಗಿ/ಲೂಪ್ಬ್ಯಾಕ್/ಲಿಂಕ್-ಲೋಕಲ್ IP ಶ್ರೇಣಿಗಳನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ.
-2. **ಸುರಕ್ಷಿತ ಫೆಚ್ ರ್ಯಾಪರ್** (`src/shared/network/safeOutboundFetch.ts`) — URL ರಕ್ಷಣೆಯನ್ನು ಅನ್ವಯಿಸುತ್ತದೆ, ಕಾಲಮಿತಿಗಳನ್ನು ಸಾಮಾನ್ಯೀಕರಿಸುತ್ತದೆ ಮತ್ತು ಘಾತೀಯ ಬ್ಯಾಕ್ಆಫ್ನೊಂದಿಗೆ ತಾತ್ಕಾಲಿಕ ದೋಷಗಳಿಗೆ ಮರುಪ್ರಯತ್ನಿಸುತ್ತದೆ.
+1. **URL ಕಾವಲುಗಾರ** (`src/shared/network/outboundUrlGuard.ts`) — ಟಾರ್ಗೆಟ್ನ ಹೋಸ್ಟ್ನೇಮ್ ಅಥವಾ IP ಅಕ್ಷರಶಃ ಮೊದಲು ಬರೆದಂತೆ ಪರಿಶೀಲಿಸುತ್ತದೆ; ಸಾರ್ವಜನಿಕ-ಮಾತ್ರ ಮೋಡ್ನಲ್ಲಿ ಸುರಕ್ಷಿತ-ಪಡೆಯುವ ಹೊದಿಕೆಯು ಹೆಸರನ್ನು ಪರಿಹರಿಸುತ್ತದೆ ಮತ್ತು ಖಾಸಗಿ ಉತ್ತರಗಳನ್ನು ನಿರಾಕರಿಸುತ್ತದೆ. ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಇದು ಕ್ಲೌಡ್-ಮೆಟಾಡೇಟಾ ಅಂತ್ಯಬಿಂದುಗಳನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ — ಎಲ್ಲಾ 169.254.0.0/16 ಜೊತೆಗೆ ತಿಳಿದಿರುವ ಮೆಟಾಡೇಟಾ ಹೋಸ್ಟ್ ಹೆಸರುಗಳು; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` ಖಾಸಗಿ ಮತ್ತು ಲೂಪ್ಬ್ಯಾಕ್ ಹೋಸ್ಟ್ಗಳನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (ಅಥವಾ ಲೆಗಸಿ `OUTBOUND_SSRF_GUARD_ENABLED=false`) ಚೆಕ್ಗಳನ್ನು ಆಫ್ ಮಾಡುತ್ತದೆ. ಫ್ಲ್ಯಾಗ್ನ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಟಾಗಲ್ನಿಂದ ಉಳಿಸಲಾದ ಮೌಲ್ಯವು ಅದರ ವೇರಿಯೇಬಲ್ಗಿಂತ ಆದ್ಯತೆಯನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ ಮತ್ತು ಕೀ ಮೌಲ್ಯೀಕರಣದ ಸಮಯದಲ್ಲಿ ಅಂತರ್ನಿರ್ಮಿತ ಸ್ಥಳೀಯ ಪೂರೈಕೆದಾರರು ಗಾರ್ಡ್ ಅನ್ನು ಬಿಟ್ಟುಬಿಡುತ್ತಾರೆ. `docs/reference/ENVIRONMENT.md` ನೋಡಿ.
+2. **ಸುರಕ್ಷಿತ ತರಲು ಹೊದಿಕೆ** (`src/shared/network/safeOutboundFetch.ts`) — URL ಗಾರ್ಡ್ ಅನ್ನು ಅನ್ವಯಿಸುತ್ತದೆ, ಸಮಯ ಮೀರುವಿಕೆಯನ್ನು ಸಾಮಾನ್ಯಗೊಳಿಸುತ್ತದೆ ಮತ್ತು ಘಾತೀಯ ಬ್ಯಾಕ್ಆಫ್ನೊಂದಿಗೆ ಅಸ್ಥಿರ ದೋಷಗಳನ್ನು ಮರುಪ್ರಯತ್ನಿಸುತ್ತದೆ.
 
-ರಕ್ಷಣೆ ಉಲ್ಲಂಘನೆಗಳು HTTP 422 (`URL_GUARD_BLOCKED`) ರೂಪದಲ್ಲಿ ಗೋಚರಿಸುತ್ತವೆ ಮತ್ತು `providerAudit.ts` ಮೂಲಕ ಅನುಸರಣೆ ಆಡಿಟ್ ಲಾಗ್ಗೆ ಬರೆಯಲ್ಪಡುತ್ತವೆ.
+`getSafeOutboundFetchErrorStatus` (ಮಾದರಿ-ಆವಿಷ್ಕಾರ ಮಾರ್ಗದಲ್ಲಿ 400) — ಮೂಲಕ `URL_GUARD_BLOCKED` — HTTP 503 ನಂತೆ ಗಾರ್ಡ್ ಉಲ್ಲಂಘನೆಗಳು ಮೇಲ್ಮೈ ಮತ್ತು ಮೌಲ್ಯೀಕರಣದ ಸಮಯದಲ್ಲಿ ನಿಜವಾದ SSRF ಬ್ಲಾಕ್ಗಳನ್ನು `provider.validation.ssrf_blocked` ಈವೆಂಟ್ಗಳಾಗಿ ಆಡಿಟ್ ಲಾಗ್ಗೆ ಬರೆಯಲಾಗುತ್ತದೆ.
 
 ---
 

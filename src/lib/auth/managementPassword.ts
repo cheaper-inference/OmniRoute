@@ -1,12 +1,11 @@
 import bcrypt from "bcryptjs";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+// The well-known default password (CHANGEME): bootstrapping with it leaves the dashboard open
+// to anyone, so we warn loudly on boot (Seg2 hardening).
+import { INSECURE_DEFAULT_PASSWORDS } from "@/shared/constants/insecureDefaultPasswords";
 
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const MANAGEMENT_PASSWORD_SALT_ROUNDS = 12;
-
-// Well-known placeholder shipped in `.env.example` (INITIAL_PASSWORD=CHANGEME). Bootstrapping
-// with it leaves the dashboard open to anyone, so we warn loudly on boot (Seg2 hardening).
-const INSECURE_DEFAULT_PASSWORDS = new Set(["CHANGEME"]);
 
 type JsonRecord = Record<string, unknown>;
 
@@ -57,9 +56,41 @@ export async function hashManagementPassword(password: string) {
   return bcrypt.hash(password, MANAGEMENT_PASSWORD_SALT_ROUNDS);
 }
 
+// A management password never contains NUL. bcryptjs appends a NUL terminator to the key and
+// reads it cyclically, so an input made of whole repetitions of the stored password and NUL
+// verifies as the stored password itself. Refusing NUL keeps each password's set of accepted
+// inputs to the password alone.
+const NUL = "\u0000";
+
 export async function verifyManagementPassword(password: string, hash: string) {
   if (!isBcryptHash(hash)) return false;
+  if (typeof password !== "string" || password.includes(NUL)) return false;
   return bcrypt.compare(password, hash);
+}
+
+// One entry is enough: the stored hash changes whenever the password changes.
+let knownInsecureHashCache: { hash: string; insecure: boolean } | null = null;
+
+/**
+ * True when the STORED management password is one of the known placeholders.
+ *
+ * The off-host refusal used to compare the submitted string with the placeholder list, but
+ * bcrypt can accept inputs other than the placeholder itself, so a caller could pass the
+ * password check without matching the list. Deciding on the stored hash closes that for any
+ * input the hash accepts. The extra bcrypt comparison runs once per stored hash.
+ */
+export async function isStoredManagementPasswordKnownInsecure(hash: string): Promise<boolean> {
+  if (!isBcryptHash(hash)) return false;
+  if (knownInsecureHashCache?.hash === hash) return knownInsecureHashCache.insecure;
+  let insecure = false;
+  for (const placeholder of INSECURE_DEFAULT_PASSWORDS) {
+    if (await bcrypt.compare(placeholder, hash)) {
+      insecure = true;
+      break;
+    }
+  }
+  knownInsecureHashCache = { hash, insecure };
+  return insecure;
 }
 
 export async function ensurePersistentManagementPasswordHash(
@@ -102,7 +133,8 @@ export async function ensurePersistentManagementPasswordHash(
   const passwordHash = await hashManagementPassword(bootstrapPassword);
   const updates: JsonRecord = { password: passwordHash };
 
-  if (settings.setupComplete !== true) {
+  // A placeholder password is not a finished setup: the first-run wizard still has to replace it.
+  if (settings.setupComplete !== true && !INSECURE_DEFAULT_PASSWORDS.has(bootstrapPassword)) {
     updates.setupComplete = true;
   }
   if (!storedPassword) {

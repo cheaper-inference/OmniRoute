@@ -4,10 +4,33 @@
 
 ---
 
-Storingen worden geclassificeerd voordat beslissingen over nieuwe pogingen worden genomen.
+Mislukkingen worden geclassificeerd voordat er beslissingen over nieuwe pogingen worden genomen.
 
-Bij tijdelijke storingen, zoals time-outs, netwerkfouten, snelheidslimieten en 5xx-responsen van providers, kan worden overgeschakeld naar een andere provider. Authenticatiefouten, machtigingsfouten, ongeldige aanvragen, niet-beschikbare modellen en onbekende storingen worden niet zonder meer opnieuw geprobeerd.
+Tijdelijke fouten zoals time-outs, netwerkfouten, snelheidslimieten en provider 5xx-reacties kunnen een failover veroorzaken. Opgebruikte quota of tegoeden (een quotum 429 of 402 Betaling vereist) worden nooit opnieuw geprobeerd bij dezelfde provider, maar worden wel overgezet naar een andere provider, waarvan het quotum gescheiden is. Authenticatiefouten, toestemmingsfouten, ongeldige verzoeken, niet-beschikbare modellen en onbekende fouten worden niet blindelings opnieuw geprobeerd.
 
-Het standaardbeleid voor meerdere providers staat maximaal drie providerpogingen toe, probeert aanvragen bij snelheidslimieten en time-outs opnieuw en houdt administratieve uitschakeling gescheiden van de tijdelijke circuitstatus.
+Het standaard beleid voor meerdere providers staat maximaal drie providerpogingen toe, probeert de snelheidslimieten en time-outs opnieuw uit te voeren, faalt over op uitgeputte quota en houdt administratieve uitschakeling gescheiden van de tijdelijke circuitstatus.
 
-Circuitstatussen zijn `closed`, `open` en `half_open`. Na een afkoelperiode wordt een begrensde test gepland; bij een geslaagde test wordt het circuit gesloten en bij een mislukte test wordt het opnieuw geopend.
+## Waar het van toepassing is
+
+- **Combo's** failover tussen hun doelen volgens de eigen strategie en instellingen van de combo.
+- **Een kaal model-ID** (geen `provider/` voorvoegsel) dat verschillende actieve providers bedienen, zonder combinatie van die exacte naam, wordt eerst naar de inferentiekeuzes van de provider gestuurd. Als die poging mislukt op een manier waarop het beleid mislukt, wordt hetzelfde verzoek verzonden naar de volgende actieve provider die de ID levert. Het antwoord bevat `x-omniroute-fallback-attempts` met het aantal geprobeerde providers vóór degene die antwoordde.
+  - Elke plaatsvervanger is precies geautoriseerd alsof de gevolgtrekking deze had gekozen. Een doel dat door de API -sleutel wordt geblokkeerd of niet toegeeft, wordt overgeslagen zonder een upstream-oproep, en de client krijgt de echte upstream-fout, geen beleidsafwijzing voor een doel dat het nooit heeft genoemd.
+  - Alleen een mislukt antwoord gaat verder: er mislukt niets na de eerste gestreamde byte.
+  - De nood-fallback-modelwissel is alleen van toepassing nadat elke aanbieder van het aangevraagde model is uitgevallen.
+  - Een verzoek dat is vastgemaakt aan een verbinding (`x-omniroute-connection`) blijft hierop staan.
+  - Een voorvoegsel-ID (`provider/model`) wordt nooit omgeleid naar een andere provider.
+
+## Hoe een kaal model-ID zijn provider kiest
+
+Een model-ID zonder `provider/` -voorvoegsel gaat naar de eigen leverancier van het model, waar OmniRoute dit kan zien. De regels leven in `resolveModelByProviderInference` (`open-sse/services/model.ts`), en ze noemen alleen Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic en Gemini. Geen enkele regel noemt een sponsoraanbieder; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` mislukt als dat wel het geval is.
+
+- Een id in de catalogus van OpenAI, zoals `gpt-5.5`, gaat naar OpenAI zelfs als je geen OpenAI verbinding hebt. De uitzondering is Codex. Als er een Codex -verbinding actief is, gaan de standaardmodellen van Codex CLI, zoals `gpt-5.5`, naar Codex zelfs als OpenAI ook verbonden is, en andere id's die beide catalogi delen, gaan naar Codex als OpenAI niet verbonden is.
+- Claude Code krijgt alleen kale `claude-*` ID's wanneer u de**Claude Code standaard** schakel op de Claude Code provider-pagina. Het is standaard uitgeschakeld.
+- De afgebroken id's van Claude Code, zoals `claude-sonnet-4-6`, komen ook overeen met de gestippelde vorm die andere catalogi gebruiken (`claude-sonnet-4.6`). Als één actieve aanbieder het gestippelde formulier aanbiedt, krijgt hij het verzoek. Als meerdere dat doen en Anthropic er één van is, krijgt Anthropic het. Anders krijgt de provider waarmee u verbinding hebt gemaakt het eerst en worden de anderen failoverdoelen. Verbindingen die in dezelfde milliseconde zijn gemaakt, behouden de catalogusvolgorde. Als er geen actief is, is de id dubbelzinnig en heeft deze een voorvoegsel nodig.
+- Als er geen regel van toepassing is, dient de eerste actieve aanbieder in de catalogusvolgorde de id: de volgorde van de ingebouwde modelcatalogus van OmniRoute, en vervolgens de providers waarvan de gesynchroniseerde modellijst de id heeft. De andere actieve providers die het bedienen, worden failoverdoelen (zie hierboven). Omdat er meerdere kandidaten zijn en er geen enkele actief is, mislukt het verzoek als dubbelzinnig.
+- Providers die de id alleen in hun gesynchroniseerde of aangepaste modellenlijst vermelden, worden gerangschikt op basis van uw oudste actieve verbinding met elk, zodat de provider waarmee u verbinding hebt gemaakt als eerste leidt.
+- Een `provider/model` voorvoegsel wint altijd.
+
+Circuitstatussen zijn `closed`, `open` en `half_open`. Een cooldown plant een begrensde sonde; een succesvolle sonde sluit het circuit en een mislukte sonde heropent het.
+
+De failover van de provider wordt binnen de gateway uitgevoerd. Zie [Wanneer OmniRoute zelf onbereikbaar is](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) voor clientgedrag tijdens een gatewaystoring.

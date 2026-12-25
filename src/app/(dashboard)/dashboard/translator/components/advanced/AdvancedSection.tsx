@@ -39,27 +39,30 @@ export default function AdvancedSection({ forceOpenSlug, children }: AdvancedSec
   };
 
   return (
-    <Card id="translator-advanced-section" className="border-warning/20 bg-warning/[0.02]">
+    <Card
+      id="translator-advanced-section"
+      className="w-full min-w-0 border-warning/20 bg-warning/[0.02] max-sm:p-0"
+    >
       <div className="p-4 space-y-3">
         {/* Header */}
         <div className="flex items-start gap-3">
           <Icon name="tune" size={20} className="text-warning mt-0.5" />
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-text-main">
+            <h3 className="ci-heading" data-size="sm">
               {tr("advancedSectionTitle", "Advanced")}
             </h3>
             <p className="text-xs text-text-muted">
               {tr(
                 "advancedSectionSubtitle",
-                "Raw JSON, pipeline e ferramentas técnicas. Tudo aqui é igual às tabs antigas — apenas reorganizado."
+                "Raw JSON, pipeline and technical tools. Everything here is the same as the old tabs — just reorganized."
               )}
             </p>
           </div>
         </div>
 
-        {/* Accordion slots — children provided by F9 (TranslateTab) */}
+        {/* Let accordion and disclosure headings and subtitles wrap on phones. */}
         <div
-          className="space-y-2"
+          className="min-w-0 space-y-2 max-sm:[&_:is([data-slot=accordion-trigger],[data-slot=disclosure-trigger])_.truncate]:whitespace-normal max-sm:[&_:is([data-slot=accordion-trigger],[data-slot=disclosure-trigger])_.truncate]:wrap-anywhere"
           data-advanced-container="true"
           data-slug={forceOpenSlug ?? "none"}
         >

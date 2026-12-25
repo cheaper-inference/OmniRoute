@@ -25,6 +25,7 @@
   "allowedExpressions": [
     "MIT*",
     "MIT AND ISC",
+    "MIT AND ISC AND BSD-3-Clause",
     "Apache-2.0 AND MIT",
     "(MIT OR Apache-2.0)",
     "(MIT OR CC0-1.0)",

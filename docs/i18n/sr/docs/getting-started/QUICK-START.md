@@ -12,24 +12,24 @@
 
 Изаберите жељени метод:
 
-### Опција A: npm (препоручено)
+### Опција А: нпм (препоручено)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Опција B: Docker
+### Опција Б: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` је највиша **објављена** стабилна SemVer верзија. Она **не** прати git грану `main`. За GitOps фиксирајте `diegosouzapw/omniroute:X.Y.Z`. Погледајте [ознаке слика / канале издања](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` је највиши** објављено** стабилан SemVer. Има** не** трацк гит `main`. Пин `cheaperinference/omniroute:X.Y.Z` за GitOps. Погледајте [Ознаке слика / Канали издања](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Опција C: Из изворног кода
+### Опција Ц: Из извора
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -69,20 +69,20 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ## Корак 5: Усмерите свој IDE или CLI на OmniRoute
 
-У свом IDE или CLI алату подесите:
+У свом IDE или CLI алату, поставите:
 
 ```
-Основни URL: http://localhost:20128/v1
-API кључ:    [копирајте са Контролна табла → Крајње тачке]
-Модел:       auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-То је све! Ваш IDE сада користи OmniRoute са аутоматским избором добављача.
+То је то! Ваш IDE сада користи OmniRoute са аутоматским избором провајдера.
 
-### Пример за IDE: VSCode/Continue.dev
+### IDE Пример: VSCode/Continue.dev
 
-1. У VSCode-у инсталирајте проширење [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Ажурирајте датотеку `~/.continue/config.yaml` додавањем следећих редова:
+1. У VSCode, инсталирајте проширење [Цонтинуе.дев](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Ажурирајте свој `~/.continue/config.yaml` да бисте додали следеће редове:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ API кључ:    [копирајте са Контролна табла → Кр
     apiKey: <YOUR_KEY>
 ```
 
-3. У Continue.dev окну за ћаскање изаберите `OmniRoute - Auto` и слаћете захтеве систему OmniRoute.
-4. (Опционално) Вежба за читаоца — нека ваш IDE ажурира `config.yaml` свим осталим унапред припремљеним конфигурацијама 😊
+3. У окну за ћаскање Цонтинуе.дев изаберите `OmniRoute - Auto` и упутићете захтеве за OmniRoute.
+4. (Опционо) Вежба за читаоца - нека ваш IDE ажурира `config.yaml` са свим осталим унапред изграђеним конфигурацијама 😊
 
-### Пример за CLI: Codex CLI
+### CLI Пример: Codex CLI
 
-1. У оперативном систему трајно подесите променљиву окружења.
-   За macOS/Linux (додајте у `~/.bashrc` или `~/.zshrc`):
+1. У свом оперативном систему, стално подесите променљиву окружења. За macOS/Linux (додајте у свој `~/.bashrc` или `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-За Windows (Command Prompt):
+За Windows (командни редак):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Сада покренимо Codex, али конфигурисан за OmniRoute. Покрените:
+2. Сада покренимо Codex, али конфигурисан за OmniRoute. Покрени:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Ово можете урадити ручно преко команде `codex` и параметара командне линије којима се задају крајња тачка и API кључ, али уз горњу команду OmniRoute све обавља уместо вас.
+Ово можете урадити ручно преко `codex` и параметара командне линије да бисте одредили крајњу тачку и апи кључ, али са горњом командом, OmniRoute ће се побринути за све уместо вас.
 
-Исто покретање једном командом функционише и за друге CLI алате преко генеричког покретача — `omniroute run <target>` подржава `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` и `gemini` (погледајте [CLI интеграције](../guides/CLI-INTEGRATIONS.md)).
+Исто покретање са једном командом ради за друге CLIs преко генеричког покретача — `omniroute run <target>` подржава `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` и `gemini` (погледајте [CLI интеграције](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI би сада требало да шаље захтеве систему OmniRoute.
+3. CLI сада треба да шаље захтеве OmniRoute.
 
-### Потврдите да ваш алат усмерава саобраћај на OmniRoute
+### Потврдите да ваш алат рутира на OmniRoute
 
-Детаље захтева можете видети тако што ћете на левој бочној траци кликнути на [Надзор/евиденције](http://localhost:20128/dashboard/logs). Даљим кликовима можете видети више детаља. Узгред, можете видети које се информације шаљу из вашег омиљеног окружења. Ово је корисно за учење и отклањање грешака.
+Можете видети детаље захтева кликом на [Monitoring/Logs](http://localhost:20128/dashboard/logs) са леве бочне траке. Кликом на њих приказује се више детаља. Као споредна напомена, можете видети које информације се шаљу са вашег омиљеног појаса. Ово је корисно из образовне перспективе и из перспективе отклањања грешака.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute аутоматски прескаче провајдере код ко
 
 ## Потребна вам је помоћ?
 
-- **[Решавање проблема](../guides/TROUBLESHOOTING.md)** — Уобичајени проблеми и решења
+- **[Решавање проблема](../guides/TROUBLESHOOTING.md)** — Уобичајени проблеми и исправке
 - **[Discord](https://discord.gg/U47eFqAXCn)** — Подршка заједнице
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Пријавите грешке
+- **[GitHub Иссуес](https://github.com/cheaper-inference/OmniRoute/issues)** — Пријави грешке

@@ -4,9 +4,7 @@
 
 ---
 
-Šajā dokumentā ir fiksēts ieviešanas lēmums saistībā ar
-[problēmu #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Publiskie produkti ir
-attēloti kā četras pakalpojumu sniedzēju saimes. Reģions ir savienojuma dati, nevis atsevišķs produkts.
+Šajā dokumentā ir ierakstīts [#7854 jautājuma](https://github.com/cheaper-inference/OmniRoute/issues/7854) īstenošanas lēmums. Publiskie produkti ir pārstāvēti kā četras pakalpojumu sniedzēju ģimenes. Reģions ir savienojuma dati, nevis atsevišķs produkts.
 
 ## Lēmums
 
@@ -26,17 +24,16 @@ izpildlaika resursdatorus, taču tie joprojām ir atsevišķas pakalpojumu snied
 kontus dažādās produktu saskarnēs. Alibaba un Qwen Cloud Token Plan produkti izmanto
 atšķirīgas galapunktu saimes, tādēļ visi četri produkti joprojām izmanto atsevišķus pakalpojumu sniedzēju ID.
 
-## Galapunktu matrica
+## Gala punktu matrica
 
-| Pakalpojumu sniedzēja saime | `global-sg`                                                              | `china-beijing`                                                      | Datu formāts |
-| --------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
-| `alibaba`                   | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `bailian-coding-plan`       | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
-| `qwen-cloud`                | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `qwen-cloud-token-plan`     | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
+| Apgādātāja ģimene       | `global-sg`                                                              | `china-beijing`                                                      | Vadu formāts |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-API atslēgai un galapunktam ir jāpieder vienam un tam pašam produktam un reģionam. Izvēloties reģionu, tiek mainīts
-iepriekšiestatītais galapunkts, ko izmanto validācijai un parastajiem pieprasījumiem.
+API atslēgai un galapunktam ir jāpieder vienam un tam pašam produktam un reģionam. Atlasot reģionu, tiek mainīts iepriekš iestatītais beigu punkts, ko izmanto validācijai un parastajiem pieprasījumiem.
 
 ## Savienojuma kontrakts
 

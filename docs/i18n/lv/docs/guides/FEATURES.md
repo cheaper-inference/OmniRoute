@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Valodas:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Vizuāls ceļvedis par katru OmniRoute informācijas paneļa sadaļu.
-
-> 📅 **Pēdējoreiz atjaunināts:** 2026-06-28 — **v3.8.40**
+Vizuāls ceļvedis uz katru OmniRoute informācijas paneļa sadaļu.
 
 ---
 
@@ -57,31 +55,19 @@ OpenRouter savienojumos sadaļā Advanced Settings var saglabāt katram savienoj
 
 ---
 
-## 🎨 Kombinācijas
+## 🎨 Combos
 
-Izveidojiet modeļu maršrutēšanas kombinācijas ar 19 publiskām stratēģijām: prioritāte, svērtā izvēle, cikliskā izvēle, konteksta pārsūtīšana, pirmā aizpildīšana, p2c (divu iespēju izvēle), nejauša izvēle, vismazāk izmantotā, izmaksu optimizēta, atiestatīšanai pielāgota, atiestatīšanas logs, rezerves kapacitāte, stingri nejauša izvēle, automātiska, lkgp (pēdējais zināmais labais pakalpojumu sniedzējs), kontekstam optimizēta, kešatmiņai optimizēta, **fusion** (paralēli nosūta pieprasījumu modeļu panelim un pēc tam sintezē vienu atbildi, izmantojot vērtētāju) un **pipeline**. Katra kombinācija sasaista vairākus modeļus ar automātisku atkāpšanos un ietver ātrās veidnes un gatavības pārbaudes.
+Izveidojiet modeļu maršrutēšanas kombinācijas ar 22 publiskām stratēģijām: prioritārā, svērtā, apļveida, konteksta pārsūtīšanas, aizpildīšanas vispirms, p2c (divu iespēju jauda), nejauša, vismazāk izmantota, izmaksu optimizēta, atiestatīšanas, atiestatīšanas logs, derīguma termiņš vispirms, slodze, kvotas svērtais, strikts-randgod, (automātiski izsvērts, stingri-randgod) konteksta optimizēta, kešatmiņai optimizēta,** saplūšana** (paralēli izplūst modeļu panelī, pēc tam ar tiesneša starpniecību sintezē vienu atbildi),** cauruļvads** , un** jev** (izvēles TypeSafe Jev ieeja jūsu ranžēto sarakstā). Katra kombinācija apvieno vairākus modeļus ar automātisku atkāpšanos un ietver ātras veidnes un gatavības pārbaudes.
 
-Jaunākie kombināciju uzlabojumi:
+Nesenie kombinētie uzlabojumi:
 
-- **Strukturēts kombināciju veidotājs** — izveidojiet katru darbību, atlasot pakalpojumu sniedzēju, modeli un konkrēto kontu/savienojumu
-- **Atkārtoti izmantojamu pakalpojumu sniedzēju atbalsts** — izmantojiet vienu un to pašu pakalpojumu sniedzēju vienā kombinācijā vairākas reizes, ja vien `(provider, model, connection)` kortežs ir unikāls
-- **Kombinācijas mērķu veselība** — analītikas un veselības pārskati tagad atšķir atsevišķus kombinācijas mērķus/darbības, nevis apvieno visu modeļu virknēs
-- **Saliktā līmeņa secība** — `defaultTier -> fallbackTier` tagad ietekmē augstākā līmeņa kombinācijas darbību izpildes/atkāpšanās secību
-- **Sistēmas uzvedņu veidnes** — kombinācijas `system_message` atbalsta servera pusē
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` un `{{FINGERPRINT}}`
-  vietturus, kas tiek izvērsti no faktiski maršrutētā mērķa tieši pirms nosūtīšanas.
-  Tie ir atļauto vietturu sarakstā un nav rekursīvi; nezināmi vietturi paliek
-  burtiskā veidā; tukšas vērtības tiek izvērstas par tukšu tekstu; klienta sistēmas
-  uzvednes nekad netiek pārrakstītas. `{{FINGERPRINT}}` tiek atrisināts tikai
-  pirkstu nospiedumā balstītiem bezmaksas pakalpojumu sniedzējiem ar piesaistītu vai
-  automātiski rotētu pirkstu nospiedumu — citur tas tiek izvērsts par tukšu tekstu
-  (piemēram, viena pirkstu nospieduma savienojumos un pakalpojumu sniedzējiem, kas
-  nav balstīti uz pirkstu nospiedumu). Izvēršana aptver standarta nosūtīšanas ciklu,
-  ciklisko izvēli un piesaistītas konteksta kešatmiņas sesijas;
-  stratēģijas fusion, chaos, pipeline un nested-execute pagaidām vietturus
-  neizvērš.
+- **Strukturēts kombinētais veidotājs** — izveidojiet katru darbību, atlasot pakalpojumu sniedzēju, modeli un precīzu account/connection
+- **Atkārtots pakalpojumu sniedzēja atbalsts** — atkārtoti izmanto vienu un to pašu pakalpojumu sniedzēju vairākas reizes vienā kombinācijā, ja vien `(provider, model, connection)` korte ir unikāla
+- **Kombinētā mērķa veselība** — analytics un veselības virsmas tagad izšķir atsevišķus kombinētos targets/steps, nevis sakļauj visu modeļu virknēs
+- **Salikto līmeņu pasūtīšana** — `defaultTier -> fallbackTier` tagad ietekmē izpildlaika execution/fallback secību augstākā līmeņa kombinētajām darbībām
+- **Sistēmas uzvedņu veidnes** — combo `system_message` atbalsta servera puses `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` un `{{FINGERPRINT}}` vietturus, kas izvērsti no faktiski maršrutētā mērķa tieši pirms nosūtīšanas. Atļauts un nerekursīvs; nezināmi vietturi paliek burtiski; tukšas vērtības izvēršas par tukšām; klienta sistēmas uzvednes nekad netiek pārrakstītas. `{{FINGERPRINT}}` atrisina tikai tiem bezmaksas pakalpojumu sniedzējiem, kuru pamatā ir pirkstu nospiedumi un kuriem ir piesprausts vai automātiski pagriezts pirksta nospiedums. — tas tiek izvērsts, lai iztukšotu citur (piemēram, savienojumi ar vienu pirksta nospiedumu, pakalpojumu sniedzēji, kas nav fp nodrošinātāji). Paplašināšana aptver standarta nosūtīšanas cilpas, apļveida un piespraustās konteksta kešatmiņas sesijas; saplūšana, haoss, konveijera un ligzdotas izpildes stratēģijas vēl nepaplašina vietturus.
 
-![Kombināciju informācijas panelis](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -318,14 +304,14 @@ Konfigurācijas pakotni izveido `src/lib/sync/bundle.ts`. Patērētāji salīdzi
 
 ---
 
-## 🛡️ Draudzīga izejošā iegūšana un SSRF aizsardzība _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch & SSRF Guard _(v3.6.6 +)_
 
-Visi nodrošinātāja validācijas un modeļa atklāšanas izsaukumi tagad iet caur divslāņu izejošo aizsargu:
+Visi pakalpojumu sniedzēja validācijas un modeļa atklāšanas zvani tagad tiek nodrošināti ar divu slāņu izejošo aizsardzību:
 
-1. **URL aizsargs** (`src/shared/network/outboundUrlGuard.ts`) — Bloķē privātus/loopback/saites-lokālus IP diapazonus pirms ligzda atvēršanas.
-2. **Draudzīga iegūšanas iesaiņojums** (`src/shared/network/safeOutboundFetch.ts`) — Piemēro URL aizsargu, normalizē noildzes un atkārto pārejošas kļūdas ar eksponenciālu atpakaļkārtību.
+1. **URL aizsargs** (`src/shared/network/outboundUrlGuard.ts`) — Pārbauda mērķa resursdatora nosaukumu vai IP literālu, kā tas ir rakstīts pirmais; tikai publiskajā režīmā drošas ielādes iesaiņotājs arī atrisina nosaukumu un atsakās sniegt privātas atbildes. Pēc noklusējuma tas bloķē mākoņa metadatu galapunktus — visus 169.254.0.0/16 plus zināmos metadatu resursdatora nosaukumus; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` bloķē arī privātos un atgriezeniskās saites saimniekdatorus; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (vai mantotais `OUTBOUND_SSRF_GUARD_ENABLED=false`) izslēdz pārbaudes. Vērtībai, kas saglabāta no karoga informācijas paneļa pārslēgšanas, ir prioritāte pār tās mainīgo, un iebūvētie vietējie nodrošinātāji izlaiž aizsargu atslēgas validācijas laikā. Skatiet `docs/reference/ENVIRONMENT.md`.
+2. **Drošas atneses iesaiņojums** (`src/shared/network/safeOutboundFetch.ts`) — Lieto URL aizsargu, normalizē taimautus un atkārtoti mēģina radīt pārejošas kļūdas ar eksponenciālu atkāpšanos.
 
-Aizsarga pārkāpumi parādās kā HTTP 422 (`URL_GUARD_BLOCKED`) un tiek rakstīti atbilstības audita žurnālā, izmantojot `providerAudit.ts`.
+Apsardzes pārkāpumi tiek parādīti kā `URL_GUARD_BLOCKED` — HTTP 503, izmantojot `getSafeOutboundFetchErrorStatus` (400 modeļa atklāšanas maršrutā) — un oriģinālie SSRF bloki validācijas laikā tiek ierakstīti audita žurnālā kā `provider.validation.ssrf_blocked` notikumi.
 
 ---
 

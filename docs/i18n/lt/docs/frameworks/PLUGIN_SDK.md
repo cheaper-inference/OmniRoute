@@ -4,7 +4,7 @@
 
 ---
 
-## Greitoji pradžia
+## Greita pradžia
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,36 +25,36 @@ export default definePlugin({
 });
 ```
 
-## API žinynas
+## API nuoroda
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Gamyklinė funkcija, kuri sukuria Plugin objektą su numatytosiomis reikšmėmis.
+Gamyklos funkcija, kuri sukuria papildinio objektą su numatytaisiais parametrais.
 
 **Parametrai:**
 
-- `name` (string, privalomas) — Papildinio pavadinimas kebab-case formatu
-- `priority` (number, neprivalomas, numatytoji reikšmė: 100) — Mažesnė reikšmė vykdoma pirmiau
-- `enabled` (boolean, neprivalomas, numatytoji reikšmė: true) — Ar pradėti įjungus?
-- `onRequest` (function, neprivalomas) — Vykdoma prieš pokalbio apdorojimo funkciją
-- `onResponse` (function, neprivalomas) — Vykdoma po pokalbio apdorojimo funkcijos
-- `onError` (function, neprivalomas) — Vykdoma įvykus apdorojimo funkcijos klaidai
+- `name` (eilutė, būtina) — Įskiepio pavadinimas kebabo dėkle
+- `priority` (skaičius, neprivaloma, numatytasis: 100) — Apatinis paleidžiamas pirmiausia
+- `enabled` (bulio reikšmė, neprivaloma, numatytoji: tiesa) — Pradėti įjungta?
+- `onRequest` (funkcija, neprivaloma) — Paleidžiama prieš pokalbių tvarkyklę
+- `onResponse` (funkcija, neprivaloma) — Vyksta po pokalbių tvarkyklės
+- `onError` (funkcija, neprivaloma) — Vykdo tvarkyklės klaidą
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Užblokuoja užklausą ir pasirinktinai grąžina pasirinktinį atsakymą.
+Užblokuokite užklausą ir pasirinktinai grąžinkite tinkintą atsakymą.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Pakeičia užklausos turinį prieš jam pasiekiant teikėją.
+Pakeiskite užklausos turinį, kol jis pasiekia teikėją.
 
 ```ts
 onRequest: (ctx) => {
@@ -62,9 +62,11 @@ onRequest: (ctx) => {
 };
 ```
 
+Kabliuko rezultatas yra pleistras su fiksuota apimtimi. `stream` visada išlaiko reikšmę, su kuria buvo priimta užklausa, todėl kabliukas negali perjungti skambučio iš srautinio perdavimo į nesrautinį. Kabliukas, kuris pakeičia `model` dar kartą patikrinamas pagal API rakto modelio taisykles: taikomas modelis, kurį gali naudoti raktas, o modelis, kurio raktas negali naudoti, blokuoja užklausą, pažymėtą 403 `plugin_block` (žurnalo eilutė `plugin_body_patch_denied` tai įrašo). Užklausa be API rakto arba raktas be modelio taisyklės nėra ribojamas. Pranešimus ir mėginių ėmimo laukus vis tiek galima keisti.
+
 ### `addMetadata(metadata): PluginResult`
 
-Prie užklausos konteksto prideda metaduomenis.
+Pridėkite metaduomenis prie užklausos konteksto.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +76,18 @@ onRequest: (ctx) => {
 
 ## Papildinio kontekstas (`PluginContext`)
 
-| Laukas      | Tipas                     | Aprašymas                           |
-| ----------- | ------------------------- | ----------------------------------- |
-| `requestId` | `string`                  | Unikalus užklausos identifikatorius |
-| `model`     | `string`                  | Prašomo modelio pavadinimas         |
-| `provider`  | `string`                  | Tikslinio teikėjo ID                |
-| `body`      | `Record<string, unknown>` | Užklausos turinys                   |
-| `headers`   | `Record<string, string>`  | Užklausos antraštės                 |
-| `metadata`  | `Record<string, unknown>` | Keičiami metaduomenys               |
-| `timestamp` | `number`                  | Užklausos laiko žyma                |
+| Laukas       | Tipas                     | Aprašymas                            |
+| ------------ | ------------------------- | ------------------------------------ |
+| `requestId`  | `string`                  | Unikalus užklausos identifikatorius  |
+| `model`      | `string`                  | Prašomo modelio pavadinimo           |
+| `provider`   | `string`                  | Tikslinis teikėjas ID                |
+| `body`       | `Record<string, unknown>` | Prašymo įstaiga                      |
+| `headers`    | `Record<string, string>`  | Užklausų antraštės (žr. pastabą)     |
+| `metadata`   | `Record<string, unknown>` | Keičiami metaduomenys                |
+| `timestamp`  | `number`                  | Prašyti laiko žymą                   |
+| `apiKeyInfo` | `object` (neprivaloma)    | API rakto metaduomenys (žr. pastabą) |
+
+Kontekstas niekada neperduoda kliento kredencialų: `authorization`, `x-api-key`, `proxy-authorization` ir `cookie` antraštės pašalinamos (bet kokia didžioji raidė), o `apiKeyInfo` išsaugo rakto metaduomenis (pvz., `id`, `name` ir `scopes`), bet ne rakto reikšmę ar jo `src/lib/plugins/hooks.ts` `redactPluginContext()`. Tai taikoma `onRequest`, `onResponse` ir `onError`.
 
 ## Manifestas (`plugin.json`)
 
@@ -140,21 +145,30 @@ Arba kaip paprastas logines reikšmes (numatytasis prioritetas 100):
 
 ## Leidimų sistema
 
-Papildiniai vykdomi izoliuotame VM kontekste. Prieigai prie išorinių išteklių reikalingi aiškiai suteikti leidimai:
+Pagal numatytuosius nustatymus įskiepiai yra** ne smėlio dėžė** . Kiekvienas aktyvus įskiepis veikia kaip atskiras įprastas Node.js antrinis procesas (`loadPlugin()` in `src/lib/plugins/loader.ts`) naudojant tą patį operacinės sistemos vartotoją kaip ir OmniRoute, be VM konteksto ir be Node.js leidimo vėliavėlių. Įskiepio kodas gali naudoti `node:fs`, `node:child_process`, `fetch` ir visus kitus Node.js API: jis gali skaityti ir rašyti bet kokį failą, kurį gali OmniRoute vartotojas (įskaitant duomenų katalogą), paleisti programas ir pasiekti tinklą.
 
-| Leidimas     | Suteikia prieigą                                             |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Tik skaitymui skirtas `process.env` tarpinis objektas        |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+Manifesto `requires.permissions` priima `network`, `file-read`, `file-write`, `env` ir `exec`. Naudojant numatytuosius nustatymus, vykdymo metu veikia tik `env`.
 
-Neturint leidimo, atitinkami globalieji objektai izoliuotoje aplinkoje tiesiog nepasiekiami.
+### Pasirinkimo leidimo modelis (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-## Konfigūracijos schema
+`PLUGIN_PERMISSION_MODEL_ENABLED` funkcijos vėliavėlė (kategorija `security`,** išjungtas pagal numatytuosius nustatymus** ) pradeda kiekvieną papildinio procesą su [Node.js leidimo modeliu](https://nodejs.org/api/permissions.html) (`--permission`, priimama kiekvienoje palaikomoje Node.js eilutėje: 22.22 +, 24 ir 26). Vėliavos yra sukurtos iš manifesto `buildPermissionModelArgs()` `src/lib/plugins/permissionModel.ts`. Vėliava nuskaitoma, kai įskiepis suaktyvinamas, todėl ji taikoma po pakeitimo aktyvuotiems įskiepiams; išjunkite ir suaktyvinkite veikiantį papildinį, kad jį pritaikytumėte.
 
-Konfigūruojamus nustatymus apibrėžkite `configSchema`:
+Papildinio duomenų katalogas yra `plugin-data/<plugin-name>` šalia papildinio šaknies (`~/.omniroute/plugin-data/<plugin-name>` pagal numatytuosius nustatymus, `getPluginDataDir()`). Kai vėliavėlė įjungta, jos kelias perduodamas įskiepiui kaip `PLUGIN_DATA_DIR`.
+
+| Leidimas     | Žymėjimas išjungtas (numatytasis)                                                                                                                                                                                              | Vėliava įjungta                                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (nėra)       | Visos OmniRoute vartotojo privilegijos.                                                                                                                                                                                        | Failas skaitomas tik įskiepių kataloge. Jokie failai neįrašo, nėra antrinių procesų, nėra darbuotojo gijų, nėra vietinių priedų, nėra WASI.                                                                                                         |
+| `env`        | Įskiepio procesas taip pat gauna `PORT`, `HOSTNAME`, `TZ` ir `TMPDIR`. Be jo jis gauna tik `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ir `PLUGIN_NAME` (plius `SystemRoot` ir `windir` ant Windows). | Lygiai taip pat, kaip ir išjungus vėliavą.                                                                                                                                                                                                          |
+| `file-read`  | Nėra (tik deklaracija).                                                                                                                                                                                                        | Įskiepio duomenų katalogas taip pat tampa skaitomas (jei trūksta, sukuriamas).                                                                                                                                                                      |
+| `file-write` | Nėra (tik deklaracija).                                                                                                                                                                                                        | Papildinio duomenų katalogas tampa skaitomas ir įrašomas (`--allow-fs-write`). Daugiau nieko nerašo.                                                                                                                                                |
+| `exec`       | Nėra (tik deklaracija).                                                                                                                                                                                                        | Vaiko procesai leidžiami (`--allow-child-process`). Node.js perduoda leidimų vėliavėles antriniams Node.js procesams per `NODE_OPTIONS`, tačiau bet kuri kita programa veikia be apribojimų, todėl `exec` veiksmingai pakelia failų sistemos ribas. |
+| `network`    | Nėra (tik deklaracija).                                                                                                                                                                                                        | Nėra. Node.js leidimo modelis neriboja išeinančio tinklo prieigos, todėl `network` lieka deklaracija ir niekada nėra vykdomas.                                                                                                                      |
+
+Įjungus vėliavėlę, sustabdomi įskiepiai, kurie nuskaito failus, esančius už savo katalogo ribų (pavyzdžiui, modulį, išspręstą iš pirminio `node_modules`), rašo bet kur, išskyrus savo duomenų katalogą, arba sukuria procesus nedeklaruodami `exec`. Net ir su vėliavėle papildinys išlaiko prieigą prie tinklo ir veikia kaip OmniRoute vartotojas, todėl įdiekite tik tuos papildinius, kurių šaltiniu pasitikite.
+
+## Konfigūravimo schema
+
+Apibrėžkite konfigūruojamus nustatymus `configSchema`:
 
 ```json
 {
@@ -169,9 +183,13 @@ Konfigūruojamus nustatymus apibrėžkite `configSchema`:
 
 Laukų tipai: `string`, `number`, `boolean`, `select`
 
-Laukų parinktys: `default`, `min`, `max`, `enum`, `description`
+Lauko parinktys: `default`, `min`, `max`, `enum`, `description`
 
-Konfigūracijos reikšmės išsaugomos duomenų bazėje ir yra pasiekiamos valdymo skydelio konfigūracijos puslapyje.
+Konfigūracijos reikšmės išlieka duomenų bazėje ir pasiekiamos prietaisų skydelio konfigūracijos puslapyje.
+
+Diske įdiegtas įskiepis gauna savo konfigūraciją kaip `ctx.config` ant kiekvieno kabliuko: `configSchema` numatytosios reikšmės yra nepaisomos išsaugotomis reikšmėmis, nuskaitomomis skambučio metu. `onResponse` vadinamas `(ctx, response)`, o `onError` kaip `(ctx, error)`, o `error` sumažintas iki `{ name, message }`; abi vertės taip pat galimos kaip `ctx.response` ir `ctx.error`.
+
+Tai, ką `onRequest` rašo į `ctx.metadata`, grąžino ar ne, mato tos pačios kliento užklausos `onResponse` ir `onError`, įskaitant nesėkmės perkėlimo bandymą, kuris praleidžia `onRequest`. Srauto užbaigimo įvykis neturi metaduomenų: susiekite jį su `requestId`.
 
 ## Integruotieji įvykiai
 
@@ -194,7 +212,7 @@ Konfigūracijos reikšmės išsaugomos duomenų bazėje ir yra pasiekiamos valdy
 
 ## Pavyzdžiai
 
-### Užklausų registravimo priemonė
+### Užklausų registratorius
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +225,7 @@ export default definePlugin({
 });
 ```
 
-### Dažnio ribotuvas
+### Normos ribotuvas
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +236,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minutė
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +252,7 @@ export default definePlugin({
 });
 ```
 
-### Atsakymo transformavimo priemonė
+### Reagavimo transformatorius
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

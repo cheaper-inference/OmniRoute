@@ -26,10 +26,10 @@ Ha abụọ na-anabata ihe ruru ndenye 500 nke ruru mkpụrụedemede 200 nke �
 
 ## Abụọ chokepoint, ọ bụghị otu
 
-Ihe nkuzi sitere na #6512 (a `hidePaidModels` -only katalọgụ nzacha ka na-ahapụ ụzọ `auto/*` gaa n'ụdị akwụ ụgwọ, ebe ọ bụ na e wuru ọdọ mmiri n'onwe ya) na-emetụta n'otu aka ahụ. A na-akpọ predicate `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) site na BOTH:
+Ihe nkuzi sitere na #6512 (nzacha katalọgụ `hidePaidModels` -only ka na-ahapụ ụzọ `auto/*` gaa n'ụdị akwụ ụgwọ, ebe ọ bụ na e wuru ọdọ mmiri n'onwe ya) na-emetụta n'otu aka ahụ. A na-akpọ predicate `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) dabara na BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — nke `/v1/models` na-edepụta onwe ya, n'otu ebe ahụ 5 kwa-isi iyi chokepoints `shouldHidePaid()` ugbua ọnụ ụzọ (static `PROVIDER_MODELS`, ahịrị ndị na-eweta synced, ahịrị omenala, ahịrị ndị na-akwado utu aha, ahịrị ndị a na-achịkwa-adaghachi azụ).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — a na-akpọ site na `virtualFactory.ts::buildPreparedPool`, ozugbo oku `filterPaidOnlyCandidates()` dakọtara, yabụ enweghị ike ịhọrọ ụdị agọnarị n'ime ọdọ mmiri `auto/*` nke ọ bụla.
+- `src/app/api/v1/models/catalog.ts` — na `/v1/models` na-edepụta onwe ya, n'otu 5 kwa-isi iyi chokepoints `shouldHidePaid()` ugbua ọnụ ụzọ (static `PROVIDER_MODELS`, ahịrị ndị na-eweta synced, ahịrị omenala, ahịrị ndị na-akwado utu aha, ahịrị ndị na-adaghachi azụ), gbakwunyere Codex-#20970 afọ bare-id loop (`CODEX_NATIVE_UNPREFIXED_MODELS`) na OpenRouter live-catalog.
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — a na-akpọ site na `virtualFactory.ts::buildPreparedPool`, ozugbo oku `filterPaidOnlyCandidates()` dakọtara, yabụ enweghị ike ịhọrọ ụdị agọnarị n'ime ọdọ mmiri onye ndoro-ndoro `auto/*`.
 
 ## Gịnị bụ NOT filter
 
@@ -48,3 +48,24 @@ Dị ka ndepụta ndị dị n'elu, ọ na-agbanwe naanị mgbasa ozi:
 - `provider/model` id doro anya ka na-ezipụ, ma `GET /v1/models/{id}` ka na-edozi ya;
 - katalọgụ dashboard (`GET /api/models/catalog`, nke ndị na-ahọrọ ihe nlereanya na-eji) adịghị warara;
 - anaghị egosipụta ya n'ime ọdọ mmiri ndị chọrọ `auto/*`, yabụ `auto/*` combos na-edobe ọdọ mmiri ha zuru oke.
+
+## Katalọgụ siri ike (`leanCatalog`)
+
+Nbanye boolean, `false` na ndabara, maka ndị ahịa na-akpagbu na ndepụta `/v1/models` ogologo juputara na ụdị sịntetik (#9418, #13562). Otu mgbanwe na-emetụta, naanị na ndepụta ọha:
+
+- `hideAutoCombos` — a naghị akpọsa combos ndị arụnyere n'ime `auto/*` ;
+- `hideNoThinkVariants` — a naghị akpọsa `no-think/*` ;
+- ọ dịghị mgbalị-suffix variants (`-low` / `-medium` / `-high`), otu mmetụta dị ka `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefixes canonical naanị — ụdị ọ bụla ka edepụtara otu ugboro n'okpuru ezigbo onye na-eweta ya kama ugboro abụọ (utu aha + canonical). Ajụjụ `?prefix=alias|canonical|dual` doro anya ka na-emeri.
+
+Ngwakọta nke gị na-anọ na ndepụta. Gbanwee ya n'ime ya** Ntọala → ụzọ → Model API ndepụta** , ma ọ bụ ya na `PATCH /api/settings {"leanCatalog": true}`.
+
+Dị ka ndepụta ndị ọzọ na ibe a ọ na-agbanwe naanị mgbasa ozi: id ọ bụla zoro ezo ka na-aga mgbe ezigara ya nke ọma, na katalọgụ dashboard (`GET /api/models/catalog`) adịghị ebelata.
+
+## Onye na-enye aha n'ụdị (`catalogProviderInName`)
+
+Nbanye boolean, `false` na ndabara, maka ndị ahịa na-egosi naanị `name` ihe nlereanya na enweghị ike ịgwa onye na-eweta ụzọ ahịrị gaa (#20369, #4516). Mgbe ọ bụ `true`, `name` ahịrị onye na-eweta ọrụ na ndepụta ọha na-ejedebe na ` · <Provider>`, dịka ọmụmaatụ `Claude Haiku 5.5 · OpenRouter`. Labelụ a chọrọ ka emee ọkọlọtọ `MODEL_CATALOG_INCLUDE_NAMES`, nke bụ ndabara ya. Mgbe ọkọlọtọ ahụ nwere nkwarụ, ndepụta ahụ na-ewepụ `name` n'ahịrị ọ bụla, yabụ suffix anaghị apụta ọbụlagodi mgbe `catalogProviderInName` bụ eziokwu.
+
+Gbanwee ya n'ime ya** Ntọala → ụzọ → Model API ndepụta** , ma ọ bụ ya na `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Ntọala na-agbanwe aha ngosi mgbe ị na-echekwa ụdị IDs, ntụgharị na nzacha katalọgụ. Enwere ike ịgbanye ya n'adabereghị na `leanCatalog`.

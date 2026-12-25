@@ -1,6 +1,7 @@
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
 const ADAPTA_APP_URL = "https://agent.adapta.one";
 const ADAPTA_CLERK_URL = "https://clerk.agent.adapta.one";
@@ -43,11 +44,12 @@ function evictOldest(cache: Map<string, CachedSession>): void {
   }
 }
 
-// Keyed by the first 32 chars of the stored __client JWT
+// Keyed by a fingerprint of the whole __client JWT: its first characters are the same for every
+// account, because Clerk signs them all with the same header.
 const sessionCache = new Map<string, CachedSession>();
 
 function cacheKey(clientJwt: string): string {
-  return clientJwt.slice(0, 32);
+  return opaqueTokenFingerprint(clientJwt);
 }
 
 function cachedJwt(clientJwt: string): string | null {

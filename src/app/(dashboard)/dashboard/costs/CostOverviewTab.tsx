@@ -3,11 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { dateKeyInTimeZone } from "@/shared/utils/displayTimeZone";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
 import { MetricCard } from "@omniroute/ui-kit/metric-card";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Progress } from "@omniroute/ui-kit/progress";
 import type { StatProps } from "@omniroute/ui-kit/stat";
+
 import {
   Table,
   TableBody,
@@ -16,7 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { Card, EmptyState, SegmentedControl, CardSkeleton } from "@/shared/components";
+import { EmptyState, SegmentedControl, CardSkeleton } from "@/shared/components";
+import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
@@ -129,6 +134,7 @@ interface UsageAnalyticsServiceTierRow {
 
 interface UsageAnalyticsPayload {
   summary: UsageAnalyticsSummary;
+  hasUtcRollups?: boolean;
   byProvider: UsageAnalyticsProviderRow[];
   byModel: UsageAnalyticsModelRow[];
   byApiKey: UsageAnalyticsApiKeyRow[];
@@ -356,10 +362,18 @@ function downloadFile(content: string, filename: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+/** The outcome of one `GET /api/usage/analytics` read, with the query it answers. */
+interface CostReport {
+  query: string;
+  data: UsageAnalyticsPayload | null;
+  error: string | null;
+}
+
 export default function CostOverviewTab() {
   const t = useTranslations("costs");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const nodeMap = useProviderNodeMap();
   const searchParams = useSearchParams();
   const apiKeyIdsParam = searchParams.get("apiKeyIds");
@@ -368,15 +382,8 @@ export default function CostOverviewTab() {
   const apiKeyFilter = useMemo(() => selectedApiKeyIds.join(","), [selectedApiKeyIds]);
   const currencyFormatter = useMemo(() => createCurrencyFormatter(locale), [locale]);
   const [range, setRange] = useState<CostRange>(() => parseCostRange(searchParams.get("range")));
-  const [analytics, setAnalytics] = useState<UsageAnalyticsPayload | null>(null);
-  const [presetCosts, setPresetCosts] = useState<Record<"1d" | "7d" | "30d", number>>({
-    "1d": 0,
-    "7d": 0,
-    "30d": 0,
-  });
-  const [loading, setLoading] = useState(true);
-  const [summaryLoading, setSummaryLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<CostReport | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [explorerGroupBy, setExplorerGroupBy] = useState<CostExplorerGroupBy>(() =>
     parseExplorerGroupBy(searchParams.get("groupBy"))
   );
@@ -390,51 +397,53 @@ export default function CostOverviewTab() {
     save: saveApiKeyUsageLimits,
   } = useApiKeyUsageLimits(selectedApiKeyId);
 
+  const analyticsParams = new URLSearchParams({
+    range,
+    timeZone,
+    presets: "1d,7d,30d",
+    includeFlatRateEstimates: "true",
+  });
+  if (apiKeyFilter) analyticsParams.set("apiKeyIds", apiKeyFilter);
+  const analyticsQuery = analyticsParams.toString();
+  // A report, or its failure, counts only for the query it answers: after the period or the key
+  // filter changes, the figures of the query before are neither shown nor exported.
+  const currentReport = report?.query === analyticsQuery ? report : null;
+  const analytics = currentReport?.data ?? null;
+  const error = currentReport?.error ?? null;
+
   useEffect(() => {
     let active = true;
 
-    async function loadRange() {
+    async function loadReport() {
       try {
-        setLoading(true);
-        setSummaryLoading(true);
-        const params = new URLSearchParams({
-          range,
-          presets: "1d,7d,30d",
-          includeFlatRateEstimates: "true",
-        });
-        if (apiKeyFilter) params.set("apiKeyIds", apiKeyFilter);
-        const response = await fetch(`/api/usage/analytics?${params.toString()}`);
+        const response = await fetch(`/api/usage/analytics?${analyticsQuery}`);
         if (!response.ok) {
           throw new Error(t("overviewLoadFailed"));
         }
         const payload = (await response.json()) as UsageAnalyticsPayload;
         if (!active) return;
-        setAnalytics(payload);
-        if (payload.presetSummaries) {
-          setPresetCosts({
-            "1d": payload.presetSummaries["1d"]?.totalCost || 0,
-            "7d": payload.presetSummaries["7d"]?.totalCost || 0,
-            "30d": payload.presetSummaries["30d"]?.totalCost || 0,
-          });
-        }
-        setError(null);
+        setReport({ query: analyticsQuery, data: payload, error: null });
       } catch (loadError) {
         if (!active) return;
-        setError(loadError instanceof Error ? loadError.message : t("overviewLoadFailed"));
-      } finally {
-        if (active) {
-          setLoading(false);
-          setSummaryLoading(false);
-        }
+        const message = loadError instanceof Error ? loadError.message : t("overviewLoadFailed");
+        setReport({ query: analyticsQuery, data: null, error: message });
       }
     }
 
-    void loadRange();
+    void loadReport();
 
     return () => {
       active = false;
     };
-  }, [apiKeyFilter, range, t]);
+  }, [analyticsQuery, attempt, t]);
+
+  function retryReport() {
+    setReport(null);
+    setAttempt((count) => count + 1);
+  }
+
+  const presetCost = (preset: "1d" | "7d" | "30d") =>
+    analytics?.presetSummaries?.[preset]?.totalCost || 0;
 
   const selectedRangeLabel = t(
     RANGE_OPTIONS.find((option) => option.value === range)?.labelKey || "range30d"
@@ -492,11 +501,12 @@ export default function CostOverviewTab() {
     recentDays.length > 0
       ? recentDays.reduce((sum, day) => sum + (day.cost || 0), 0) / recentDays.length
       : 0;
-  const today = new Date();
+  const today = new Date(`${dateKeyInTimeZone(new Date(), timeZone)}T00:00:00Z`);
   const daysRemainingInMonth =
-    new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate();
+    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() -
+    today.getUTCDate();
   const projectedMonthEnd =
-    (presetCosts["30d"] || summary.totalCost) + avgDailyCost * daysRemainingInMonth;
+    (presetCost("30d") || summary.totalCost) + avgDailyCost * daysRemainingInMonth;
   const trendLength = dailyTrend.length;
   const halfLength = Math.floor(trendLength / 2);
   const firstHalf = dailyTrend.slice(0, halfLength);
@@ -532,123 +542,155 @@ export default function CostOverviewTab() {
     setExplorerSortDirection(sortKey === "name" ? "asc" : "desc");
   }
 
-  if (loading && !analytics) {
-    return <CardSkeleton />;
-  }
+  const header = (
+    <PageHeader
+      compact
+      title={t("overviewTitle")}
+      description={t("overviewDescription")}
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
+          {summary.streak > 0 && (
+            <Badge variant="warning" icon={<Icon name="local_fire_department" size={14} />}>
+              <span className="font-semibold">{summary.streak}</span>
+              <span className="opacity-80">{t("dayStreak")}</span>
+            </Badge>
+          )}
+          {analytics && summary.totalCost > 0 && (
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                icon="download"
+                onClick={() => {
+                  const csv = generateCSV(analytics, locale);
+                  const dateStr = new Date().toISOString().slice(0, 10);
+                  downloadFile(csv, `omniroute-costs-${range}-${dateStr}.csv`, "text/csv");
+                }}
+                title={t("exportCSV")}
+                aria-label={t("exportCSV")}
+              >
+                CSV
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                icon="download"
+                onClick={() => {
+                  const json = generateJSON(analytics);
+                  const dateStr = new Date().toISOString().slice(0, 10);
+                  downloadFile(
+                    json,
+                    `omniroute-costs-${range}-${dateStr}.json`,
+                    "application/json"
+                  );
+                }}
+                title={t("exportJSON")}
+                aria-label={t("exportJSON")}
+              >
+                JSON
+              </Button>
+            </div>
+          )}
+          <SegmentedControl
+            semantics="radio"
+            aria-label={tc("timeRange")}
+            options={RANGE_OPTIONS.map((option) => ({
+              value: option.value,
+              label: t(option.labelKey),
+            }))}
+            value={range}
+            onChange={(value) => setRange(value as CostRange)}
+          />
+        </div>
+      }
+    />
+  );
 
-  if (error && !analytics) {
+  const metricCards = (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <MetricCard
+        stat={spendStat(
+          locale,
+          t("spendToday"),
+          presetCost("1d"),
+          "[&_.ci-stat__value]:text-chart-4-ink"
+        )}
+        state={analytics ? "ready" : "loading"}
+        loadingLabel={tc("loading")}
+      />
+      <MetricCard
+        stat={spendStat(
+          locale,
+          t("spend7d"),
+          presetCost("7d"),
+          "[&_.ci-stat__value]:text-chart-2-ink"
+        )}
+        state={analytics ? "ready" : "loading"}
+        loadingLabel={tc("loading")}
+      />
+      <MetricCard
+        stat={spendStat(
+          locale,
+          t("spend30d"),
+          presetCost("30d"),
+          "[&_.ci-stat__value]:text-chart-3-ink"
+        )}
+        state={analytics ? "ready" : "loading"}
+        loadingLabel={tc("loading")}
+      />
+      <MetricCard
+        stat={spendStat(
+          locale,
+          t("selectedWindow"),
+          summary.totalCost,
+          "[&_.ci-stat__value]:text-chart-5-ink",
+          selectedRangeLabel
+        )}
+        state={analytics ? "ready" : "loading"}
+        loadingLabel={tc("loading")}
+      />
+    </div>
+  );
+
+  // The key keeps this card, and what is typed in it, mounted while a new period loads.
+  const usageLimitCard = selectedApiKeyId ? (
+    <ApiKeyUsageLimitCard
+      key="usage-limit"
+      payload={apiKeyUsageLimits}
+      loading={apiKeyUsageLimitsLoading}
+      locale={locale}
+      onSave={saveApiKeyUsageLimits}
+    />
+  ) : null;
+
+  if (!analytics) {
     return (
-      <Card className="p-6">
-        <EmptyState icon="payments" title={t("overviewTitle")} description={error} />
-      </Card>
+      <div className="flex flex-col gap-6">
+        {header}
+        {!error && metricCards}
+        {usageLimitCard}
+        {error ? (
+          <Card className="p-6">
+            <EmptyState
+              icon="payments"
+              title={t("overviewTitle")}
+              description={error}
+              actionLabel={tc("retry")}
+              onAction={retryReport}
+            />
+          </Card>
+        ) : (
+          <CardSkeleton />
+        )}
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        compact
-        title={t("overviewTitle")}
-        description={t("overviewDescription")}
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            {summary.streak > 0 && (
-              <Badge variant="warning" icon={<Icon name="local_fire_department" size={14} />}>
-                <span className="font-semibold">{summary.streak}</span>
-                <span className="opacity-80">{t("dayStreak")}</span>
-              </Badge>
-            )}
-            {analytics && summary.totalCost > 0 && (
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  icon="download"
-                  onClick={() => {
-                    const csv = generateCSV(analytics, locale);
-                    const dateStr = new Date().toISOString().slice(0, 10);
-                    downloadFile(csv, `omniroute-costs-${range}-${dateStr}.csv`, "text/csv");
-                  }}
-                  title={t("exportCSV")}
-                  aria-label={t("exportCSV")}
-                >
-                  CSV
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  icon="download"
-                  onClick={() => {
-                    const json = generateJSON(analytics);
-                    const dateStr = new Date().toISOString().slice(0, 10);
-                    downloadFile(
-                      json,
-                      `omniroute-costs-${range}-${dateStr}.json`,
-                      "application/json"
-                    );
-                  }}
-                  title={t("exportJSON")}
-                  aria-label={t("exportJSON")}
-                >
-                  JSON
-                </Button>
-              </div>
-            )}
-            <SegmentedControl
-              semantics="radio"
-              aria-label={tc("timeRange")}
-              options={RANGE_OPTIONS.map((option) => ({
-                value: option.value,
-                label: t(option.labelKey),
-              }))}
-              value={range}
-              onChange={(value) => setRange(value as CostRange)}
-            />
-          </div>
-        }
-      />
+      {header}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("spendToday"),
-            presetCosts["1d"],
-            "[&_.ci-stat__value]:text-chart-4-ink"
-          )}
-          state={summaryLoading ? "loading" : "ready"}
-          loadingLabel={tc("loading")}
-        />
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("spend7d"),
-            presetCosts["7d"],
-            "[&_.ci-stat__value]:text-chart-2-ink"
-          )}
-          state={summaryLoading ? "loading" : "ready"}
-          loadingLabel={tc("loading")}
-        />
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("spend30d"),
-            presetCosts["30d"],
-            "[&_.ci-stat__value]:text-chart-3-ink"
-          )}
-          state={summaryLoading ? "loading" : "ready"}
-          loadingLabel={tc("loading")}
-        />
-        <MetricCard
-          stat={spendStat(
-            locale,
-            t("selectedWindow"),
-            summary.totalCost,
-            "[&_.ci-stat__value]:text-chart-5-ink",
-            selectedRangeLabel
-          )}
-        />
-      </div>
+      {metricCards}
 
       {includesFlatRateEstimates && (
         <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning-bg px-4 py-3">
@@ -657,14 +699,7 @@ export default function CostOverviewTab() {
         </div>
       )}
 
-      {selectedApiKeyId && (
-        <ApiKeyUsageLimitCard
-          payload={apiKeyUsageLimits}
-          loading={apiKeyUsageLimitsLoading}
-          locale={locale}
-          onSave={saveApiKeyUsageLimits}
-        />
-      )}
+      {usageLimitCard}
 
       <Card className="p-5">
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -706,7 +741,7 @@ export default function CostOverviewTab() {
       />
 
       <Card className="p-5">
-        <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+        <h3 className="ci-eyebrow mb-4" data-weight="medium">
           {t("tokenUsage")}
         </h3>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -741,12 +776,12 @@ export default function CostOverviewTab() {
 
       {summary.totalRequests > 0 && (
         <Card className="p-5">
-          <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+          <h3 className="ci-eyebrow mb-4" data-weight="medium">
             {t("routingEfficiency")}
           </h3>
           <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">
+            <Card.Section>
+              <p className="ci-eyebrow" data-weight="medium">
                 {t("fallbackCount")}
               </p>
               <p className="text-lg font-semibold text-text-main mt-1">
@@ -757,9 +792,9 @@ export default function CostOverviewTab() {
                   total: new Intl.NumberFormat(locale).format(summary.totalRequests),
                 })}
               </p>
-            </div>
-            <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">
+            </Card.Section>
+            <Card.Section>
+              <p className="ci-eyebrow" data-weight="medium">
                 {t("fallbackRate")}
               </p>
               <div className="flex items-center gap-2 mt-1">
@@ -786,16 +821,16 @@ export default function CostOverviewTab() {
                   }
                 />
               </div>
-            </div>
-            <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">
+            </Card.Section>
+            <Card.Section>
+              <p className="ci-eyebrow" data-weight="medium">
                 {t("modelCoverage")}
               </p>
               <p className="text-lg font-semibold text-text-main mt-1">
                 {(summary.requestedModelCoveragePct || 0).toFixed(1)}%
               </p>
               <p className="text-xs text-text-muted mt-1">{t("modelCoverageDesc")}</p>
-            </div>
+            </Card.Section>
           </div>
         </Card>
       )}
@@ -805,7 +840,7 @@ export default function CostOverviewTab() {
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-3">
               <Icon name="trending_up" size={18} className="text-info" />
-              <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide">
+              <h3 className="ci-eyebrow" data-weight="medium">
                 {t("monthlyForecast")}
               </h3>
             </div>
@@ -831,7 +866,7 @@ export default function CostOverviewTab() {
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-3">
               <Icon name="compare_arrows" size={18} className="text-chart-3" />
-              <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide">
+              <h3 className="ci-eyebrow" data-weight="medium">
                 {t("periodComparison")}
               </h3>
             </div>
@@ -894,6 +929,9 @@ export default function CostOverviewTab() {
         </Card>
       ) : (
         <>
+          {analytics?.hasUtcRollups && (
+            <p className="text-xs text-text-muted">{tc("usageEvidence.utcRollupDates")}</p>
+          )}
           {hasCostData && (
             <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4">
               <CostTrendCard
@@ -924,6 +962,7 @@ export default function CostOverviewTab() {
             <TopListCard
               title={t("topModels")}
               nameKey="model"
+              qualifierKey="provider"
               valueKey="cost"
               secondaryKey="totalTokens"
               secondaryLabel={t("tokens")}
@@ -1078,7 +1117,9 @@ function CostExplorerCard({
         <div>
           <div className="flex items-center gap-2">
             <Icon name="travel_explore" size={20} className="text-success" />
-            <h3 className="text-lg font-semibold text-text-main">{t("costExplorerTitle")}</h3>
+            <h3 className="ci-heading" data-size="lg">
+              {t("costExplorerTitle")}
+            </h3>
           </div>
           <p className="text-sm text-text-muted mt-1">{t("costExplorerDescription")}</p>
         </div>
@@ -1104,19 +1145,18 @@ function CostExplorerCard({
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-border bg-bg-subtle p-6">
-          <EmptyState
-            icon="manage_search"
-            title={t("noMatchingCostRows")}
-            description={t("noMatchingCostRowsDescription")}
-          />
-        </div>
+        <EmptyState
+          icon="manage_search"
+          title={t("noMatchingCostRows")}
+          description={t("noMatchingCostRowsDescription")}
+        />
       ) : (
         <>
           <Table
             scrollbarLabel={t("costExplorerTitle")}
+            scrollLabel={t("costExplorerTitle")}
             className="min-w-205"
-            containerClassName="rounded-none border-0"
+            variant="plain"
           >
             <TableHeader>
               <TableRow>
@@ -1137,7 +1177,7 @@ function CostExplorerCard({
             <TableBody>
               {rows.map((row) => (
                 <TableRow key={row.id}>
-                  <TableCell className="pr-4">
+                  <TableCell>
                     <div className="flex flex-col">
                       <span className="font-medium text-text-main">{row.name}</span>
                       {row.detail ? (
@@ -1147,28 +1187,31 @@ function CostExplorerCard({
                       ) : null}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-text-muted">
+                  <TableCell numeric className="text-text-muted">
                     {formatCost(row.cost)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-text-muted">
+                  <TableCell numeric className="text-text-muted">
                     {numberFormatter.format(row.requests)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-text-muted">
+                  <TableCell numeric className="text-text-muted">
                     {compactFormatter.format(row.totalTokens)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-text-muted">
+                  <TableCell numeric className="text-text-muted">
                     {row.avgCostPerRequest > 0
                       ? currencyFormatter.format(row.avgCostPerRequest)
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell numeric>
                     <div className="flex items-center justify-end gap-2">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-border/60">
-                        <div
-                          className="h-full rounded-full bg-success"
-                          style={{ width: `${Math.min(Math.max(row.sharePct, 0), 100)}%` }}
-                        />
-                      </div>
+                      <Progress
+                        value={row.sharePct}
+                        size="sm"
+                        tone="success"
+                        animate={false}
+                        aria-label={row.name}
+                        aria-valuetext={`${row.sharePct.toFixed(1)}%`}
+                        className="w-16"
+                      />
                       <span className="w-12 font-mono text-text-muted">
                         {row.sharePct.toFixed(1)}%
                       </span>
@@ -1187,10 +1230,12 @@ function CostExplorerCard({
 
 function CompactMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-      <p className="text-xs uppercase tracking-wide text-text-muted font-semibold">{label}</p>
+    <Card.Section>
+      <p className="ci-eyebrow" data-weight="medium">
+        {label}
+      </p>
       <p className="text-lg font-semibold text-text-main mt-1">{value}</p>
-    </div>
+    </Card.Section>
   );
 }
 
@@ -1211,7 +1256,7 @@ function ActivityHeatmap({
 }) {
   return (
     <Card className="p-5">
-      <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+      <h3 className="ci-eyebrow mb-4" data-weight="medium">
         {title}
       </h3>
       <ActivityCalendar
@@ -1264,17 +1309,14 @@ function CostBreakdownTable({
 
   return (
     <Card className="p-5">
-      <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+      <h3 className="ci-eyebrow mb-4" data-weight="medium">
         {title}
       </h3>
-      <Table scrollbarLabel={title} containerClassName="rounded-none border-0">
+      <Table scrollbarLabel={title} scrollLabel={title} variant="plain">
         <TableHeader>
           <TableRow>
             {columns.map((column) => (
-              <TableHead
-                key={column.key}
-                className={column.align === "right" ? "text-right" : "text-left"}
-              >
+              <TableHead key={column.key} numeric={column.align === "right"}>
                 {column.label}
               </TableHead>
             ))}
@@ -1286,10 +1328,11 @@ function CostBreakdownTable({
               {columns.map((column) => (
                 <TableCell
                   key={column.key}
+                  numeric={column.align === "right"}
                   className={
                     column.align === "right"
-                      ? "text-right font-mono text-text-muted"
-                      : "max-w-50 truncate text-left text-text-main"
+                      ? "text-text-muted"
+                      : "max-w-50 truncate text-text-main"
                   }
                 >
                   {formatValue(row[column.key], column.format)}

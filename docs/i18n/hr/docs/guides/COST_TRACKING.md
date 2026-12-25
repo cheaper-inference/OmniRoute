@@ -48,13 +48,13 @@ Troškovi dolaze iz spojene tablice cijena u [`src/lib/db/settings/pricing.ts`](
 3. **LiteLLM sinkronizacija** — cijene dohvaćene iz LiteLLM-ovog javnog `model_prices_and_context_window.json` ( `pricing_synced` imenskog prostora).
 4. **Tvrdo kodirane zadane postavke** — cijene isporučene u [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Za isti provider/model, vrijednosti iz slojeva višeg prioriteta prepisuju odgovarajuća polja u nižim slojevima; polja koja su odsutna u gornjem sloju ipak mogu dolaziti iz nižeg sloja. Redoslijed je fiksan čak i kada se oba nezavisna zadatka sinkronizacije izvode u isto vrijeme. `GET /api/pricing?includeSources=1` vraća `pricing` i `sourceMap`, čije oznake po modelu (`user`, `modelsDev`, `litellm`, `default`) identificiraju sloj najvišeg prioriteta koji sadrži taj model.
+Za isti provider/model, vrijednosti iz slojeva višeg prioriteta prepisuju odgovarajuća polja u nižim slojevima; polja koja su odsutna u gornjem sloju ipak mogu doći iz nižeg sloja. Redoslijed je fiksan čak i kada se oba nezavisna zadatka sinkronizacije izvode u isto vrijeme. `GET /api/pricing?includeSources=1` vraća `pricing` i `sourceMap`, čije oznake po modelu (`user`, `modelsDev`, `litellm`, `default`) identificiraju sloj najvišeg prioriteta koji sadrži taj model.
 
 **LiteLLM sinkronizacija** je opt-in, onemogućen prema zadanim postavkama. Njegove varijable okruženja (vidi [`.env.example`](../../.env.example) ) su:
 
 | Env var                 | Zadano    | Svrha                                                                         |
 | ----------------------- | --------- | ----------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Omogući pozadinsku LiteLLM sinkronizaciju cijena.                             |
+| `PRICING_SYNC_ENABLED`  | `false`   | Omogući pozadinsku sinkronizaciju cijena LiteLLM.                             |
 | `PRICING_SYNC_INTERVAL` | `86400`   | Interval sinkronizacije u sekundama (dnevno).                                 |
 | `PRICING_SYNC_SOURCES`  | `litellm` | Odabir izvora samo za ovu sinkronizaciju; trenutno je podržan samo `litellm`. |
 
@@ -77,13 +77,13 @@ Trošak se izračunava po zahtjevu iz broja tokena i stope po milijun tokena u [
 - **Izlazni žetoni** × `output` stopa.
 - **Tokeni obrazloženja** × `reasoning` stopa (vraća se na izlaznu brzinu).
 
-Sve se stope tumače kao USD za 1.000.000 tokena. Codex "brza"/"prioritetna" ili "fleksibilna" razina usluge primjenjuje multiplikator troškova (`getCodexFastCostMultiplier`) — npr. flex se naplaćuje s popustom od 50% simbola, pojavljuje se kao** fleksibilna štednja** u nadzornoj ploči.
+Sve se stope tumače kao USD po 1.000.000 tokena. Codex "brza"/"prioritetna" ili "fleksibilna" razina usluge primjenjuje multiplikator troškova (`getCodexFastCostMultiplier`) — npr. flex se naplaćuje s popustom od 50% simbola, pojavljuje se kao** fleksibilna štednja** u nadzornoj ploči.
 
 Nazivi modela prvo se normaliziraju (prefiksi staza pružatelja usluga kao što su `openai/` ili `accounts/fireworks/models/` se uklanjaju) tako da povijesni redovi i dalje odgovaraju cijeni.
 
 ### Kako se bilježi potrošnja
 
-- Trošak po zahtjevu izračunava se nakon odgovora i bilježi paljenje i zaboravljanje tako da nikada ne dodaje kašnjenje klijentu. Potrošnja dijeljene kvote zakazana je na sljedećem otkucaju petlje događaja putem [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
+- Trošak po zahtjevu izračunava se po završetku zahtjeva. Potrošnja dijeljene kvote zakazana je na sljedećem otkucaju petlje događaja putem [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - Potrošnja API ključa sprema se u međuspremnik i ispire u serijama od strane [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (zadani interval ispiranja od 60 s, međuspremnik od 1000 unosa). Podesivo putem:
 
   | Env var                             | Zadano  | Svrha                                     |
@@ -91,7 +91,29 @@ Nazivi modela prvo se normaliziraju (prefiksi staza pružatelja usluga kao što 
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | Interval ispiranja u milisekundama.       |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | Maks. međuspremnik unosa prije ispiranja. |
 
-Cifre troškova nadzorne ploče su** ne** čitaju iz pohranjenog iznosa u dolarima po retku — ponovno se izračunavaju u hodu iz broja tokena i trenutne tablice cijena svaki put kada se pokrene krajnja točka analitike. To znači da ispravljanje pogrešne cijene (i ponovna sinkronizacija) retroaktivno ažurira povijesne procjene troškova.
+Troškovi preferiraju točnu naknadu koju je prijavio pružatelj (`provider_cost_usd`), zatim snimku zahtjeva prema kataloškoj cijeni (`calculated_cost_usd`), zatim ponovno određivanje cijene tokena iz trenutnog kataloga. Pohranjeni troškovi ne naplaćuju se ponovno putem broja tokena. Redovi samo naslijeđenih tokena i dalje se mijenjaju kada se promijeni njihova kataloška cijena.
+
+### OCR i ugradnje
+
+- Uspješni `/v1/ocr` zahtjevi koriste uzvodni `usage_info.pages_processed`, a ne zatraženi raspon stranica ili broj vraćenih objekata stranice. Procjena je stranica × `ocr_cost_per_page` (apsolutni USD/page,** ne** USD/million).
+- Zahtjevi s primjedbama na dokumentima ili graničnim okvirima zahtijevaju zasebnu `ocr_cost_per_annotated_page` tarifu. Bez toga, cijena ostaje nepoznata; obična OCR tarifa nije tiho zamijenjena.
+- LiteLLM sync preslikava svoje uzvodno `annotation_cost_per_page` polje u `ocr_cost_per_annotated_page`, zadržavajući apsolutnu USD/page vrijednost i unose samo za komentare, uključujući eksplicitnu nulu. Isporučeno kanonsko polje ima prednost; nevažeće vrijednosti pseudonima se zanemaruju. Nadjačavanja korisničkih cijena zadržavaju svoj uobičajeni prioritet. Pogledajte [LiteLLMOCR ključeve cijena](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
+- OCR usage pohranjuje broj stranica, jediničnu cijenu, izračunatu USD cijenu, API ključ i odabranu vezu. Stranice se nikada ne predstavljaju kao tokeni. Zapisnici poziva sadrže metapodatke o naplati, a ne dokument URLs, PDF bajtove ili izdvojeni tekst.
+- Uspješni `/v1/embeddings` zahtjevi bilježe jedan red upotrebe po fizičkoj seriji, uključujući odvojene serije dovršene u istoj milisekundi. Naknade koje prijavljuje pružatelj usluga imaju prednost pred procjenama tokena; kombinirani omoti ne dodaju naknadu.
+- Povijest korištenja, analitika troškova, provider/account prozori, ograničenja potrošnje ključeva API-ja, knjiga troškova zahtjeva i skupna dnevna upotreba uključuju ove naknade. Ključevi bez dnevnika zadržavaju numerički obračun bez zadržavanja izvornog teksta.
+- Nedostaju korištenje ili tarife** nepoznato** , nije besplatno: zaglavlje cijene odgovora je izostavljeno, a postojeća pravila upotrebe bez cijene primjenjuju se na ograničene API ključeve. Eksplicitno konfigurirane nulte stope ostaju važeće bez troška korištenja.
+
+Ovo je računovodstvo samo za unaprijed. Stari OCR/embedding pozivi koji nikada nisu napisali povijest korištenja ne mogu se rekonstruirati iz ove migracije. Kataloške procjene su USD procjene, a ne faktura i ne uključuju konverziju valuta, porez ili popuste.
+
+### Govor i slike
+
+- Uspješni `/v1/audio/transcriptions`, `/v1/audio/speech` i pokušaji generiranja slika dijele numeričko računovodstvo. Izravni i kombinirani pozivi nose API ključ pozivatelja i odabranu vezu; kombinirani omotač nikada ne dodaje drugo zaduženje.
+- USD kojeg je prijavio pružatelj nadmašuje katalošku procjenu, uključujući eksplicitnu nultu naknadu. OpenRouter-ov JSON `usage.cost` je normaliziran na `cost_usd`. U suprotnom, izmjereni tokeni koriste cijene tokena, sekunde transkripcije koriste cijene po sekundi, govorni unos koristi broj Unicode znakova, a slike fiksne cijene koriste stvarno vraćeni broj, a ne traženi `n`.
+- Binarni OpenRouter TTS nema JSON tijelo upotrebe. Nakon što zvuk završi ili pozivatelj otkaže, OmniRoute postavlja upit o svojoj generaciji ID na** isti** konfigurirano OpenRouter porijeklo. Zahtjev EU nikada se ne vraća na globalno izvorište. Ovo je ograničeno pretraživanje samo za čitanje; sinteza se ne pokušava ponovno za računovodstvo. Zapisi o naplati mogu se pojaviti nakon završetka zvuka: ponovni pokušaji pretraživanja izvode se u pozadini do otprilike 52 sekunde, uključujući mrežne rokove.
+- Tijekom tog traženja, audio odgovor ima `X-OmniRoute-Cost-Status: pending` i nema zaglavlje cijene odgovora. Njegovo konačno terećenje pojavljuje se u povijesti korištenja, analitici i glavnoj knjizi nakon usklađivanja. Ako metapodaci nisu dostupni, koristi se konfigurirana snimka tarife; inače trošak ostaje nepoznat.
+- Brojevi sekundi, znakova i slika imaju zasebna polja obračunske jedinice, nikad lažni brojevi tokena. Računovodstvo zadržava samo numeričku upotrebu, ne govorni tekst, transkripte ili bajtove slika. Postojeća izuzeća za slike bez cijene su nepromijenjena: tarifa za slike koje stvarno nedostaju ne zaključava ograničeni ključ, a odgovor izostavlja zaglavlje cijene umjesto da proglašava poziv besplatnim. Neuspješna trgovina s cijenama još uvijek zadržava dokaze o korištenju za provedbu zatvaranja nakon pogreške.
+
+Nikakva povijesna naknada speech/image nije izmišljena ili zatrpana. Naplata davatelja usluga ostaje referenca za fakture i za pozive čija cijena nije prijavljena.
 
 ---
 
@@ -186,40 +208,41 @@ Sve to zahtijeva autorizaciju upravljanja (loopback/JWT, putem `requireManagemen
 
 ## CLI
 
-OmniRouteov CLI pruža naredbe za troškove, upotrebu i cijene (registrirane u
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute-ov CLI izlaže naredbe za troškove, upotrebu i cijene (registrirane u [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Izvješće o troškovima agregirano iz `/api/usage/analytics`.
+Izvješće o troškovima prikupljeno iz `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # posljednjih 30 dana, grupirano prema pružatelju
-omniroute cost --period 7d              # posljednjih 7 dana
-omniroute cost --group-by model         # grupiranje prema provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Stupci: grupa, zahtjevi, ulazni/izlazni tokeni, trošak (USD) i % ukupnog iznosa. Redak sa sveukupnim iznosom
-ispisuje se na kraju (ne prikazuje se uz `--quiet` ili `--output json`).
+Stupci: grupa, zahtjevi, tokeni in/out, trošak (USD) i % od ukupnog broja. Ukupna linija ispisuje se na kraju (prigušena sa `--quiet` ili `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # sažetak troškova po pružatelju
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Proračuni
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Pokrenite `omniroute usage agy` na računalu na kojem se prijavljujete na Antigravity CLI. Prosljeđuje [izvorno izvješće o kvotama](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) iz `agy usage`. I `--json` i `--output json` vraćaju izvorni JSON odgovor. Izvješće pripada računu koji je prijavljen na taj lokalni CLI. Za kupljena kreditna stanja otvorite matičnu [`/credits` ploču](https://antigravity.google/docs/cli/commands/credits/). Upotreba kredita je opt-in. Omogućite [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) u postavkama Antigravity CLI za kvalificirani osobni račun za potrošnju kredita nakon što istekne vaša kvota plana.
 
 ### `omniroute pricing`
 
@@ -232,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` čita `GET /api/pricing/defaults`. Za uređivanje cijena pojedinačnih modela
-> umjesto toga upotrijebite stranicu **Cijene** na nadzornoj ploči ili `PATCH /api/pricing`.
+> `pricing defaults show` se čita `GET /api/pricing/defaults`. Za uređivanje cijena pojedinačnih modela umjesto toga upotrijebite** Cijene** stranica nadzorne ploče ili `PATCH /api/pricing`.
 
 ---
 

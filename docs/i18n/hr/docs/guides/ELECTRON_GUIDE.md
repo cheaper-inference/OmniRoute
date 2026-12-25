@@ -4,9 +4,9 @@
 
 ---
 
-> **Izvor istine:** `electron/` radni prostor** Zadnje ažuriranje:** 2026-06-28 — v3.8.40
+> **Izvor istine:** `electron/` radni prostor
 
-OmniRoute isporučuje višeplatformsku aplikaciju za stolna računala (Windows / macOS / Linux) izgrađenu na**Electron 41** +** elektron-graditelj 26.10** . Aplikacija za radnu površinu stvara Next.js samostalni poslužitelj kao podređeni proces, usmjerava `BrowserWindow` na njega i dodaje sistemsku traku, automatsko ažuriranje, IPC most i tajni bootstrap bez konfiguracije.
+OmniRoute isporučuje višeplatformsku aplikaciju za stolna računala (Windows / macOS / Linux) izgrađenu na**Electron 45** +** elektron-graditelj 26.18** . Aplikacija za radnu površinu stvara Next.js samostalni poslužitelj kao podređeni proces, usmjerava `BrowserWindow` na njega i dodaje sistemsku traku, automatsko ažuriranje, IPC most i tajni bootstrap bez konfiguracije.
 
 ## Arhitektura
 
@@ -35,11 +35,11 @@ Potvrđeno od `electron/package.json`:
 
 | Paket              | Verzija                                                         |
 | ------------------ | --------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                       |
-| `electron-builder` | `^26.15.3`                                                      |
-| `electron-updater` | `^6.8.9`                                                        |
-| `better-sqlite3`   | root `^13.0.2` (Node-API unaprijed gradi — no Electron rebuild) |
-| Verzija aplikacije | `3.8.0`                                                         |
+| `electron`         | `^45.8.2`                                                       |
+| `electron-builder` | `^26.18.0`                                                      |
+| `electron-updater` | `^6.8.11`                                                       |
+| `better-sqlite3`   | root `^13.0.3` (Node-API unaprijed gradi — no Electron rebuild) |
+| Verzija aplikacije | `3.8.56`                                                        |
 | ID aplikacije      | `online.omniroute.desktop`                                      |
 | Naziv proizvoda    | `OmniRoute`                                                     |
 
@@ -149,6 +149,16 @@ Izdvajamo:
 - `before-quit` čeka do 5 s za graciozni SIGTERM (kontrolna točka WAL ) zatim šalje SIGKILL.
 - Prebacivač priključaka u ladici (`20128`, `3000`, `8080`) zaustavlja i ponovno pokreće poslužitelj, a zatim ponovno učitava BrowserWindow.
 
+### Sljedeći besplatni priključak (uključivanje)
+
+Ugrađeni poslužitelj prema zadanim postavkama traži priključak `20128` i tu se zaustavlja. Uz `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (oznaka značajke potrebnog ponovnog pokretanja, zadano isključeno), zauzeti `20128` tjera aplikaciju da pokuša `20129` na `20133`, jednu po jednu, i koristi prvu koju može povezati.
+
+- **Gdje se čita zastava.** Glavni proces Electron je CommonJS i pokreće poslužitelj prije nego što postoji bilo kakva baza podataka ili nadzorna ploča, tako da čita oznaku iz svog okruženja: okruženje procesa, `<DATA_DIR>/.env` ili `<DATA_DIR>/server.env`. Glavni proces ne čita nadjačavanje oznake nadzorne ploče; postavite varijablu okruženja i ponovno pokrenite aplikaciju. Zapakirana aplikacija ne ovisi o zod-u, tako da se vrijednost oznake i IPC događaji provjeravaju ručno u `electron/lib/localServerStartup.js` (striktni tip, raspon priključaka, ograničeni kod, odgovarajući token).
+- **Računa se samo potvrđeno vezanje.** Omotač poslužitelja (`server-ws.mjs`) prijavljuje `listening` ili pogrešku slušanja ljusci preko privatnog IPC kanala, označenog tokenom po pokušaju koji ljuska prolazi kroz okolinu (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Ljuska se pomiče na sljedeći port samo nakon `EADDRINUSE` koji prijavi aktivno dijete i izlaska tog djeteta. Drugi program koji odgovara `200` na `20128` nikada ništa ne autorizira: prozor URL, tray, `port-changed`, `server-status`, `get-app-info` i `PORT`/`OMNIROUTE_PORT` poslužitelja svi slijede port koji je aktivno dijete potvrdilo (i prošlo provjeru zdravlja).
+- **Opseg.** Lokalni grafički način samo sa zadanim priključkom. Eksplicitni `PORT` ili `OMNIROUTE_PORT`, podijeljeni `API_PORT`/`DASHBOARD_PORT`, udaljeni poslužitelj, dev mod i headless mod zadržavaju pokretanje s jednim portom. Ponovno se pokreće i izmjenjivač priključaka na ladici nastavlja koristiti potvrđeni priključak i nikada više ne traži. Ne postoji rezervni port nasumično.
+- **Kad je svaki port zauzet** (ili povezivanje ne uspije iz nekog drugog razloga kao što je `EACCES`) aplikacija prikazuje okvir s pogreškom i zatvara se umjesto da otvori prozor.
+- **Naslijeđeni paketi.** Paket čiji `server-ws.mjs` ne prijavljuje svoje vezanje (starije verzije ili goli `server.js`) ne može potvrditi priključak, tako da pretraga ostaje isključena, a pokretanje je naslijeđeno.
+
 ## Zero-config Secret Bootstrap
 
 Pri prvom pokretanju, glavni proces automatski generira i održava nedostajuće tajne:
@@ -198,7 +208,7 @@ Postavite putem `session.defaultSession.webRequest.onHeadersReceived`. Značajne
 
 ## Automatsko ažuriranje
 
-Koristi `electron-updater` s pružateljem GitHub (`diegosouzapw/OmniRoute`).
+Koristi `electron-updater` s pružateljem GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Događaji proslijeđeni rendereru putem `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (sa `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Koristi `electron-updater` s pružateljem GitHub (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → ponovno postavlja u `.next/electron-standalone` i prepisuje apsolutne putanje unutar `server.js` + `required-server-files.json` tako da se paket može premjestiti.
 3. `electron-builder` paketi `main.js`, `preload.js`, `node_modules` i `extraResources: { ../.next/electron-standalone → app }`.
 
+### Instalirajte s onemogućenim skriptama životnog ciklusa
+
+Pokrenite `npm ci --ignore-scripts` u `electron/`. Datoteka za zaključavanje radne površine nema odobrene kuke za instalaciju. Tijek rada izdanja koristi istu korijensku instalaciju bez skripti za dijeljenu samostalnu verziju i zamjenu po pokretaču, zatim hidratizira opcije platforme prije pakiranja.
+
+`prepare:bundle` zahtijeva postupni `better-sqlite3` paket i predizgrađeni Node-API za host. Za unakrsno pakiranje, postavite `ELECTRON_TARGET_PLATFORM` i `ELECTRON_TARGET_ARCHS` da odgovaraju ciljevima programa za instalaciju. Linux izdanje koristi `linux` i `x64,arm64` za provjeru obje glibc predizgrađenosti.
+
 ### Izgradite ciljeve
 
 | OS      | Mete                                          |
@@ -220,6 +236,44 @@ Koristi `electron-updater` s pružateljem GitHub (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
 NSIS postavke: `oneClick: false`, omogućuje korisniku odabir direktorija za instalaciju, stvara prečace na radnoj površini i izborniku Start.
+
+### Microsoft Store izdanje
+
+Izgradite x64 MSIX na Windows. Nakon što rezervirate aplikaciju u Partnerskom centru, kopirajte ime identiteta paketa, prepoznatljivo ime izdavača i ime za prikaz izdavača iz pojedinosti o identitetu aplikacije. S instaliranim ovisnostima root i Electron, pokrenite ove naredbe iz korijena repoa u PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Izgradnja trgovine postavlja samostalni paket i zapisuje `.msix` u `.build/electron-store/`. Trgovina potpisuje poslani paket ako nije dostavljen certifikat za potpisivanje. Ponovno generirajte slike pločica nakon promjene ikone aplikacije pomoću `node scripts/build/generate-appx-tiles.mjs`.
+
+Paketi trgovine automatski omogućuju ovo izdanje. Da biste primijenili ograničenja trgovine u redovnoj gradnji radne površine, postavite `OMNIROUTE_STORE_EDITION=1` ili `true` u Electron glavno procesno okruženje prije pokretanja. Glavni proces postavlja izdanje za svoj ugrađeni poslužitelj. Koristite `.env` ili `server.env` za ovu oznaku samo kada poslužitelj radi sam.
+
+Izdanje Store onemogućuje automatsko pokretanje radne površine, MITM i kontrole presretanja prometa, upravljani cloudflared tunel (binarno preuzimanje i pokretanje) i Tailscale instalacijski program. ngrok i Tailscale klijent koji je već instaliran ostaju dostupni. Blokira sve zahtjeve upućene rukovateljima ugrađenim uslugama pod `/api/services`, preskače automatsko pokretanje ugrađenih usluga i označava njihove pohranjene modele nedostupnima. Također blokira mutacije pod `/api/local` (lokalni pokretači usluga), `/api/vnc-session` i `/api/system/version`.
+
+Izdanje Store blokira instaliranje tržnice dodataka putem `POST /api/plugins/marketplace/install` i blokira traženje CLIProxyAPI ažuriranja na `/api/version-manager/check-update` za svaku HTTP metodu kojom upravlja politika upravljanja, uključujući `GET`. Instalirani dodaci i dodaci iz lokalnih mapa ostaju dostupni. Lokalna očitavanja statusa za cloudflared i AgentBridge ostaju dostupna. Ugrađene vještine `eval_code` i `execute_command` odbijaju zahtjeve prije pokretanja spremnika sandboxa.
+
+Gdje je kontrola onemogućena, nadzorna ploča prikazuje "Nedostupno u izdanju Microsoft Store." umjesto da dopusti da akcija propadne. Obavijest se pojavljuje na Antigravity MITM kartici, radnjama Cloudflare tunela i Tailscale instalacije, Agent Bridge, Traffic Inspector i stranicama ugrađenih usluga i sandboxu vještina.
+
+Microsoft Store isporučuje ažuriranja aplikacija. Nadzorna ploča preskače traženje izdanja i skriva natpis ažuriranja i vezu za preuzimanje. [Pravila trgovine Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Nadzorna ploča također skriva partnerske kartice na početnoj stranici (Kimi, Cheaper Inference i OmniCopilot) i Kimi Coding unaprijed na stranici Combos.
+
+U izdanju Store, automatsko traženje verzije za Claude kod, GitHub Copilot CLI i Codex CLI zahtijeva aktivnu vezu za odgovarajućeg pružatelja usluga. Statistika OpenRouter pružatelja usluga osvježava se na zahtjev, a zagrijavanje kataloga modela za pokretanje preskače osvježavanje uživo AI Horde. Izbornici jezika nadzorne ploče i dokumentacije koriste zapakirane oznake, a otkrivanje globalnog prefiksa npm-a onemogućuje npm-ov obavještajnik ažuriranja.
+
+#### Izgradnja .msix
+
+Nakon što je tijek rada na zadanoj grani spremišta, otvorite** Akcije → Izradi Microsoft Pohrani MSIX → Pokreni tijek rada** . Kopirajte vrijednosti iz svoje aplikacije** Upravljanje proizvodima → Identitet proizvoda** stranicu u Partnerskom centru.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Nakon što izvođenje uspije, preuzmite `omniroute-store-msix` s** Artefakti** . Sadrži nepotpisani x64 `.msix` i čuva se tri dana.
 
 ## Ispitivanje dima pakirane građe
 
@@ -273,7 +327,7 @@ Artefakti slijeću u `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Izdanja se objavljuju u GitHub izdanjima (`diegosouzapw/OmniRoute`), gdje `electron-updater` također provjerava nove verzije.
+Izdanja se objavljuju u GitHub izdanjima (`cheaper-inference/OmniRoute`), gdje `electron-updater` također provjerava nove verzije.
 
 ## Rješavanje problema
 

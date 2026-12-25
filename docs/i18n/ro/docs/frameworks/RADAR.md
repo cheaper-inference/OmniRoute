@@ -4,736 +4,581 @@
 
 ---
 
-> **Sursa de referință:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Ultima actualizare:** 2026-09-01 — v3.8.51
-> **Limita dovezilor privind serviciul găzduit:** regulile de pe server descrise aici au fost verificate la
-> 2026-09-01 în raport cu serverul Radar menținut în mod intenționat privat, la revizia exactă
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Implementarea respectivă nu este distribuită în
-> acest depozit OSS; disponibilitatea serviciului găzduit rămâne o stare operațională separată.
+> **Sursa adevărului:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Limita dovezilor serviciului găzduit:** regulile serverului descrise aici au fost verificate pe 2026-12-18 față de serverul Radar privat intenționat la revizuirea exactă `main@13c768c1649439566a4979a67dc0b388df09d224`. Această implementare nu este distribuită în acest depozit OSS ; disponibilitatea găzduită rămâne o stare operațională separată.
+>
+> **Pagina publica:** [radar.omniroute.online](https://radar.omniroute.online/) arată catalogul live în engleză, cu tabelul complet la [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Pagina portugheză este [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar este un **modul suplimentar opțional** care suprapune un catalog semnat și recent
-actualizat de modele gratuite peste baza de referință a versiunii (`FREE_MODEL_BUDGETS` din
-`open-sse/config/freeModelCatalog.data.ts`). Acesta există deoarece ecosistemul nivelurilor gratuite
-se schimbă mai rapid decât ritmul lansărilor — furnizorii adaugă, reduc sau elimină cotele gratuite între
-lansări, iar catalogul de referință poate fi actualizat numai atunci când este publicată o versiune nouă.
+Radarul este un** supliment opțional** care suprapune un catalog de modele gratuit semnat, proaspăt îngrijit peste linia de bază a lansării (`FREE_MODEL_BUDGETS` în `open-sse/config/freeModelCatalog.data.ts`). Există deoarece peisajul nivelului gratuit se mișcă mai repede decât furnizorii — cu cadență de lansare adaugă, micșorează sau întrerup cote gratuite între versiuni, iar catalogul de referință poate fi reîmprospătat numai atunci când se livrează o nouă versiune.
 
-**Nimic din ceea ce este gratuit astăzi nu încetează să fie gratuit din cauza fluxului de la distanță.** Radar nu
-restricționează niciodată contra cost o intrare din baza de referință; acesta doar actualizează câmpurile privind limitele/starea la citire și poate
-adăuga modele gratuite nou descoperite între lansări. Un operator poate în continuare să ascundă local un
-model și îl poate restaura din același panou de control. Catalogul de referință în sine
-nu este niciodată modificat pe disc — consultați
-[Regulile de îmbinare prin suprapunere la citire](#read-time-overlay-merge-rules) de mai jos.
+Catalogul de lansări este disponibil fără o stea GitHub. Radar reîmprospătează limitele și starea în timpul citirii și poate adăuga modele nou descoperite între versiuni. Operatorii pot ascunde și restaura modele la nivel local. Consultați [Regulile de îmbinare a suprapunerii în timp de citire](#read-time-overlay-merge-rules).
 
 ---
 
-## Starea livrării în v3.8.51
+## Starea livrării
 
-Următoarea stare diferențiază ceea ce implementează această versiune OSS de fluxurile de lucru Radar
-ulterioare. Este o stare la nivel de cod, nu o promisiune că o anumită implementare găzduită
-sau integrare externă este disponibilă în prezent.
-
-| Domeniu                                    | Starea în această versiune                                                                                                                                                                                                                                                         |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client pentru catalogul semnat             | Implementat în spatele `RADAR_ENABLED`, cu înscriere separată, verificare Ed25519, setări/cache locale criptate, suprascrieri persistente pentru afișare/activare, marcaje de ștergere reversibile, planificator și panou de control.                                              |
-| Activarea contribuitorilor                 | Panoul de control oferă un link către fluxul GitHub de revendicare găzduit pe server și acceptă o cheie `omr_…` existentă. Eligibilitatea contribuitorilor este stabilită de serviciul privat; clientul OSS nu conține niciun token GitHub sau logică de emitere.                  |
-| Activarea prin cheia de susținător         | Implementată. Cheia brută este validată, criptată în repaus, mascată la citire și trimisă numai prin sincronizarea de pe server. Modificarea sau ștergerea cheii invalidează toate cele patru cache-uri de flux sensibile la drepturi.                                             |
-| Linkuri de recomandare                     | Implementate ca un flux semnat separat, reîmprospătat din oră în oră. Linkurile fixe sunt disponibile imediat nivelului comunității; campaniile limitate rămân date ale nivelului live.                                                                                            |
-| Oferte pentru susținători                  | Implementate ca un flux separat, semnat și exclusiv live, precum și ca o pagină în panoul de control. Clientul revalidează schema închisă a beneficiilor, păstrează ultimul cache valid, filtrează intrările expirate și etichetează explicit ofertele partenerilor.               |
-| Informații și recunoașterea susținătorilor | Implementate ca un flux strict, semnat și exclusiv live, cu ELO administrat de Radar, informații factuale despre actualitatea/tendința catalogului, o insignă locală verificată de susținător, o pagină în panoul de control și comenzi CLI doar locale pentru stare/sincronizare. |
-| Plăți și e-mailuri tranzacționale          | Neimplementate în clientul OSS. Achiziția, donația, verificarea chitanțelor, recuperarea și livrarea e-mailurilor aparțin serviciului privat; disponibilitatea găzduită depinde în continuare de implementarea sa supravegheată și de configurarea furnizorului.                   |
-| Fluxul de lucru al agentului de cercetare  | Nu face parte din această versiune a clientului. Conținutul organizat al fluxului rămâne reprezentat de date de pe server; niciun agent autonom de cercetare nu rulează într-o instalare OmniRoute.                                                                                |
+| Zonă                   | Comportamentul clientului                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog semnat         | `RADAR_ENABLED` activează Radar. Optarea activează descărcările pe partea serverului cu verificare Ed25519, stocare locală în cache și suprascrieri ale modelelor la citire. |
+| Linkuri de recomandare | Un flux semnat separat furnizează linkuri fixe și campanii conform propriului program de reîmprospătare.                                                                     |
+| Promoții               | Un flux semnat furnizează pagina Promoții. Cardurile afișează valoarea, condițiile, datele și starea verificării.                                                            |
+| Intel                  | Un flux semnat separat furnizează clasamentele, prospețimea catalogului și modificările catalogului. Pagina Radar trimite către Intel atunci când este disponibil un cache.  |
+| CLI                    | Comenzile `omniroute radar status` și `omniroute radar sync` utilizează API-ul local.                                                                                        |
 
 ---
 
-## Cititorul de anunțuri publice
+## Cititor de anunțuri publice
 
-Cititorul generic de anunțuri este separat de flagul de funcționalitate Radar. Pagina principală a panoului de control și
-vizualizatorul Jurnalului de modificări preiau fișierul public `news.json` al depozitului printr-un simplu `GET` către
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Acestea nu trimit nicio setare Radar, niciun prompt, nicio configurație
-de furnizor, nicio înregistrare de utilizare și nicio stare locală de ignorare.
+Cititorul generic de anunțuri este separat de indicatorul de funcționalitate Radar. Pagina principală
+a tabloului de bord și vizualizatorul Jurnal de modificări preiau fișierul public `news.json` al
+repository-ului printr-un simplu `GET` către `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`).
+Nu trimit nicio setare Radar, solicitare, configurație de furnizor, înregistrare de utilizare sau
+stare locală de închidere.
 
-`news.json` utilizează schema v2 închisă implementată de `parseNewsPayload()`:
+`news.json` utilizează schema închisă v2 implementată de `parseNewsPayload()`:
 
 - `schemaVersion: 2` și o colecție `items[]` cu dimensiune limitată;
-- valori `id` stabile și unice pentru anunțuri;
-- câmpuri explicite `active` și ISO `publishedAt`;
-- text în limba engleză obligatoriu, cu text localizat opțional;
-- linkuri HTTPS opționale, care nu necesită acreditări, și o pictogramă dintr-o listă de permisiuni;
-- selectarea celui mai nou anunț activ, revenirea la limba engleză când localizarea nu este disponibilă și ignorarea locală per ID.
+- valori stabile și unice pentru `id`-urile anunțurilor;
+- câmpuri explicite `active` și `publishedAt` în format ISO;
+- text în engleză obligatoriu, cu text localizat opțional;
+- linkuri HTTPS opționale, fără credențiale, și o pictogramă din lista permisă;
+- selectarea anunțurilor active de la cel mai nou la cel mai vechi, revenire la limba engleză în lipsa
+  traducerii și închiderea locală per ID.
 
-Parserul acceptă temporar vechiul format singular `{ active, title, message, ... }`, astfel încât
-forkurile mai vechi să poată migra fără ca vizualizarea Jurnalului de modificări să fie nefuncțională. Fluxurile nevalide sunt inactive. Intrarea de
-lansare Radar este livrată cu `active: false`; schimbarea acesteia la `true` este o acțiune de lansare separată,
-efectuată după îmbinare și implementare, și nu modifică `RADAR_ENABLED` sau opțiunea independentă de sincronizare a fluxului.
+Parserul acceptă temporar forma singulară anterioară `{ active, title, message, ... }`, astfel încât
+fork-urile mai vechi să poată migra fără ca vizualizarea Jurnalului de modificări să se defecteze.
+Fluxurile invalide sunt inactive. Intrarea de lansare Radar este livrată cu `active: false`;
+schimbarea acesteia la `true` este o acțiune separată de lansare, efectuată după integrare și după
+implementare, și nu modifică `RADAR_ENABLED` sau opțiunea independentă de sincronizare a fluxului.
+
+### Severitate și expirare (v3, opțional)
+
+Când indicatorul de funcționalitate `ANNOUNCEMENT_SEVERITY_ENABLED` este activat (implicit este
+dezactivat), cititorul înțelege și o reprezentare v3 a aceluiași canal, publicată la
+`public/announcements/v3.json` (`NEWS_V3_JSON_URL` în `src/shared/utils/releaseNotes.ts`). Când
+indicatorul este dezactivat, tabloul de bord citește numai `news.json`, exact ca mai sus, și nu
+solicită niciodată fișierul v3.
+
+`parseSeverityNewsPayload()` validează schema închisă v3:
+
+- `schemaVersion: 3`, aceleași câmpuri pentru elemente ca în v2, plus un `severity` obligatoriu cu
+  valoarea `info`, `warning` sau `critical` și un `expiresAt` opțional (dată-oră ISO, ulterioară
+  lui `publishedAt`);
+- o intrare `critical` trebuie să conțină `expiresAt`; nu există nicio fereastră modală blocantă,
+  o intrare critică este un banner evidențiat care poate fi închis;
+- aceleași limite ca în v2: ID-uri unice, linkuri HTTPS fără credențiale, o pictogramă din lista
+  permisă și text în engleză obligatoriu.
+
+Regulile de citire (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- solicitarea v3 este un `GET` fără credențiale, cu o limită de dimensiune (64 KiB) și o limită de
+  timp (5 s);
+- un flux v3 valid este autoritar, inclusiv unul gol, astfel încât o retragere publicată în v3 să
+  nu readucă o intrare v2; un fișier v3 indisponibil, prea mare sau invalid revine la `news.json`;
+- v2 și forma singulară anterioară își păstrează comportamentul și sunt citite ca `info`;
+- o intrare este vizibilă cât timp `publishedAt <= now < expiresAt`; tabloul de bord reevaluează la
+  următorul moment de publicare sau expirare (`nextNewsTransitionMs()`), astfel încât un anunț cu
+  durată limitată să dispară dintr-o pagină deschisă fără reîncărcare sau solicitare nouă;
+- Pagina principală afișează un singur anunț, ordonat după severitate și apoi după dată, ignorând
+  ID-urile închise (închiderea rămâne per ID); fila de știri din Jurnalul de modificări păstrează
+  ordinea cronologică și indică severitatea fiecărei intrări.
+
+Fișierul v3 trebuie să păstreze aceleași ID-uri și aceeași stare de activare ca `news.json` (intrările
+Radar rămân `active: false`); `tests/unit/news-feed-contract.test.ts` impune acest lucru.
 
 ---
 
-## Flag: `RADAR_ENABLED` (dezactivat implicit)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar este protejat integral de flagul de funcționalitate `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, categoria `policies`,
-`defaultValue: "false"`).
+## Indicator: `RADAR_ENABLED` (ecranele sunt activate implicit; sincronizarea este opțională)
 
-**Când flagul este dezactivat, suprafața nu există:**
+Indicatorul de funcționalitate `RADAR_ENABLED` afișează implicit ecranele Radar
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, categoria `policies`,
+`defaultValue: "true"`). Descărcările fluxului necesită un consimțământ separat.
 
-- Toate endpointurile `/api/radar/*`, inclusiv citirile și scrierile locale ale stării modelului,
-  returnează `404` înainte de a accesa orice modul Radar.
-- Ecranele panoului de control (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) redau
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) returnează baza de referință nemodificată —
-  același număr de intrări, aceleași valori, fiecare intrare etichetată cu `origin: "baseline"` — și nu
-  citește niciodată memoria cache a fluxului.
-- Nu este efectuat niciodată niciun apel Radar în rețea; fiecare modul de sincronizare returnează `{ status: "disabled" }`
-  înainte de a apela `fetch`.
+**Când indicatorul este dezactivat explicit:**
 
-Aceasta este o barieră strictă de tip superset: activarea flagului deblochează doar _ecranele_,
-nimic mai mult. Nu încarcă date, nu pornește o sincronizare în fundal și nu modifică
-rutarea sau selectarea modelului — consultați opțiunea separată de mai jos.
+- Citirile și scrierile API Radar returnează `404` înainte de autentificare, inclusiv
+  endpointurile locale pentru starea modelului.
+- Paginile de catalog Radar, combinații, oferte și Intel redau `notFound()`.
+  Configurarea ghidată afișează un mesaj privind dezactivarea indicatorului atunci când încearcă să încarce un furnizor.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) returnează baza nemodificată —
+  același număr de intrări, aceleași valori, fiecare intrare etichetată cu `origin: "baseline"` — și nu citește niciodată memoria cache a fluxului.
+- Fiecare modul de sincronizare returnează `{ status: "disabled" }` înainte de a contacta serviciul fluxului.
 
 ---
 
-## Sincronizarea datelor este o opțiune SEPARATĂ — promisiunea privind confidențialitatea
+## Sincronizarea datelor este o opțiune separată — promisiunea privind confidențialitatea
 
-Activarea `RADAR_ENABLED` deblochează doar interfața cu utilizatorul. Sincronizarea fluxului necesită o a doua
-opțiune independentă, stocată în `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migrarea `136_radar_cache_settings.sql`). `syncRadar()` verifică flagul _și_ opțiunea
-înainte de a efectua orice apel în rețea:
+Opțiunea de sincronizare este stocată în `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migrarea `136_radar_cache_settings.sql`). `syncRadar()` verifică indicatorul și consimțământul înainte de a contacta serviciul de feed:
 
 ```
-Flag dezactivat  → { status: "disabled" }   — niciun apel în rețea
-Opțiune refuzată → { status: "opt_out" }    — niciun apel în rețea
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Când ambele sunt activate, calea de sincronizare este:
+Înainte de activarea opțiunii, planificatorul rămâne inactiv, catalogul furnizează versiunea de bază a lansării, iar cititoarele de feed nu transmit datele și metadatele din cache.
 
-1. `GET <URL de bază al fluxului>/v1/catalog/latest` cu `x-omniroute-radar-schema: 2` și un antet opțional
-   `Authorization: Bearer <cheie de susținător>` (consultați mai jos). În absența antetului schemei, serverele utilizează implicit
-   artefactul de tranziție v1 semnat separat, astfel încât clienții instalați mai vechi să continue
-   să primească actualizări.
-2. Acesta este un flux al aplicației exclusiv pentru descărcare, dar reprezintă totuși o solicitare HTTPS. Infrastructura
-   găzduită primește metadate obișnuite ale conexiunii, precum adresa IP sursă. Când este configurată o cheie de susținător,
-   sincronizarea trimite și cheia respectivă în antetul Bearer, astfel încât serviciul să poată determina
-   drepturile de acces. La revizia exactă a serverului privat identificată în limita dovezilor de mai sus,
-   contabilizarea solicitărilor fluxului utilizează hashuri ale cheilor, utilizare agregată și un HMAC trunchiat, cu rotație
-   zilnică, al adresei IP pentru verificarea manuală a abuzurilor; aceste tabele nu păstrează nici cheia, nici adresa IP în formă brută.
-   Jurnalele de acces ale infrastructurii și căsuța de livrare criptată reprezintă limite operaționale
-   separate.
-3. OmniRoute nu trimite niciodată prompturi, răspunsuri, conversații, acreditări ale furnizorilor, trafic al modelelor,
-   disponibilitate, latență sau configurația locală a furnizorilor către serviciul Radar.
-4. Răspunsul este verificat, validat și stocat local în cache (consultați
-   [Modelul de securitate](#security-model)). Radar are exact patru căi de rețea pe partea de server:
-   `syncRadar()` pentru catalog, `syncRadarReferrals()` pentru recomandări și
-   `syncRadarOffers()` / `syncRadarIntel()` pentru oferte și informații Intel destinate exclusiv susținătorilor.
+Când indicatorul și opțiunea sunt activate, sincronizarea pe server descarcă feedurile Radar publicate prin HTTPS. Solicitarea catalogului folosește `x-omniroute-radar-schema: 2`. Administratorii care își găzduiesc singuri instanța pot publica un artefact v1 semnat separat pentru clienții care omit antetul de schemă.
 
-**Cheia de susținător** este un token Bearer opțional (`radar_settings.supporter_key`)
-care permite serviciului de flux să decidă ce nivel să furnizeze (consultați
-[Niveluri](#tiers-community-and-live)). Aceasta este:
+Serviciul de feed vede adresa IP sursă. Dacă autorizezi [deblocarea Star](#star-unlock), OmniRoute trimite tokenul GitHub către Radar doar pentru a verifica steaua. Trimite permisul stocat, care conține ID-ul și autentificarea utilizatorului GitHub, cu fiecare sincronizare a catalogului, promoțiilor, ofertelor sau Intel. Solicitările de sănătate și referrals nu includ niciun permis.
 
-- Stocată **criptat în repaus** cu aceleași funcții auxiliare AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`) utilizate pentru acreditările furnizorilor.
-- Setată prin `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) și
-  **nu este niciodată returnată integral** — răspunsul returnează o formă mascată (`omr_****abcd`).
-- Modificarea sau ștergerea acesteia invalidează atomic cache-urile pentru catalog, recomandări, oferte și Intel.
-  Următoarea sincronizare/citire determină noile drepturi de acces pe partea de server; salvarea unei chei nu efectuează
-  în sine o solicitare de rețea și nu consumă o cheie de activare de unică folosință.
-- Trimisă serviciului de flux ca token Bearer în solicitarea GET de sincronizare — nicio altă informație despre
-  cheie nu părăsește vreodată clientul.
+Sincronizarea Radar nu trimite solicitări, răspunsuri, conversații, acreditările furnizorilor, traficul modelelor, disponibilitatea, latența sau configurația locală a furnizorilor. OmniRoute verifică fiecare răspuns al feedului înainte de a-i stoca conținutul în cache. Consultă [Modelul de securitate](#security-model).
+
+Planificatorul verifică catalogul, ofertele legacy și Intel aproximativ o dată pe zi. Pentru aceste feeduri, o versiune identică poate reînnoi `fetchedAt` fără a înlocui conținutul din cache. Referrals și promoțiile au ferestre de prospețime de șase ore. Referrals se pot reîmprospăta și la citire. Dezactivarea sincronizării șterge cache-urile feedurilor semnate, permisul Star și tokenul GitHub. Suprascrierile modelelor locale sunt păstrate.
 
 ---
 
-## Reguli de acces și siguranță afișate înainte de înscriere
+## Reguli de acces și siguranță afișate înainte de activare
 
-Panoul de control inactiv afișează aceste reguli din
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **înainte** de oricare dintre acțiunile de activare.
-Scala canonică de acces este:
-
-| Nivel                    | Eligibilitate                                                                                               | Acces                                                 | Regulă privind repetarea/expirarea                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Comunitate               | Oricine; fără cheie                                                                                         | Catalog complet întârziat cu aproximativ 30 de zile   | Disponibil permanent; fără emitere                                           |
-| Stea + urmărire          | GitHub OAuth verifică atât acordarea unei stele repository-ului, cât și urmărirea proprietarului            | O citire a catalogului live, apoi acces de Comunitate | O emitere per autentificare; nu se reemite niciodată                         |
-| Contributor Top 10       | Pozițiile 1–10 în cel mai recent clasament săptămânal complet                                               | 365 de zile de acces live                             | Revendicat la cerere; ieșirea din clasament nu scurtează o perioadă acordată |
-| Contributor Top 100      | Pozițiile 11–100 în acel clasament                                                                          | 90 de zile de acces live                              | Aceeași regulă de revendicare la cerere/idempotentă                          |
-| Achiziție de susținător  | Achiziție unică pentru 6 luni, 1 an sau pe viață                                                            | Catalog live, oferte live semnate și Intel            | Fără reînnoire automată                                                      |
-| Donație/acordare manuală | Donație verificată de proprietar sau acordare de către proprietar pentru un număr explicit de zile/pe viață | Același drept de acces live pentru perioada acordată  | Acordare auditată, idempotentă                                               |
-
-PR-urile fuzionate, commit-urile și liniile modificate sunt **doar date de intrare pentru clasament**. O autentificare din afara Top 100 nu primește
-niciun drept de acces pentru contributori, indiferent de numărul de PR-uri. Achizițiile finite, donațiile, perioadele pentru contributori și
-acordările manuale se cumulează începând de la data expirării curente; accesul pe viață prevalează. O schimbare de clasament nu
-revocă și nu scurtează retroactiv perioada deja acordată.
-
-Licența găzduită este personală, iar regula prezentată utilizatorului permite o singură instalare activă la un moment dat. Această
-versiune **nu** pretinde că folosește o blocare hardware: sincronizarea OSS nu generează amprente hardware și nu menține un
-contract criptografic de închiriere a dispozitivului. La revizia verificată a serverului privat menționată mai sus, mecanismul de aplicare implementat
-constă în validarea drepturilor de acces plus un semnal pentru verificare manuală atunci când aceeași cheie live este detectată de la o a patra
-adresă IP distinctă în decurs de 24 de ore. Semnalul respectiv nu blochează și nu revocă niciodată automat o cheie. Recuperarea
-revocă și înlocuiește cheia pierdută, păstrând data de expirare existentă; aceasta nu reîncepe
-perioada achiziționată sau acordată.
-
-Ofertele live sunt gestionate manual și se pot modifica sau pot expira. Ecranul de înscriere precizează, de asemenea, limita exactă
-a confidențialității: sunt descărcate metadatele semnate ale catalogului/recomandărilor; o cheie validă deblochează suplimentar
-ofertele semnate și Intel; cheia Bearer și metadatele normale ale conexiunii ajung la serviciul găzduit;
-prompturile, răspunsurile, conversațiile, datele de autentificare ale furnizorilor, traficul modelelor, timpul de funcționare, latența și configurația locală
-a furnizorilor nu ajung la acesta.
+Tabloul de bord inactiv afișează regulile de acces și confidențialitate pentru sincronizare înaintea
+butonului de activare. Consultați [Deblocarea cu stea](#star-unlock) pentru regulile de acces ale serverului de flux.
+Promoțiile cu o dată de încheiere expiră la momentul indicat în flux.
 
 ---
 
-## Obținerea unei chei de susținător
+## Activarea completă și configurarea ghidată
 
-Ecranul de activare (`/dashboard/radar`) oferă linkuri către două fluxuri pentru **obținerea** unei
-chei de susținător. Repo-ul OSS nu emite niciodată o astfel de cheie, nu execută cod pentru plăți și
-**nu menționează niciodată un preț** — prețurile sunt stabilite și afișate în întregime pe
-paginile de destinație, nu în acest repo (decizia de specificație D14).
+1. Deschide `/dashboard/radar` și selectează **Menține catalogul actualizat** sau acceptă
+   actualizările live pe `/dashboard/free-tiers`. Ambele acțiuni salvează consimțământul cu
+   `POST /api/radar/settings` și `{ optIn: true }`.
+2. Lasă pagina să sincronizeze catalogul sau selectează **Sincronizează acum**, apoi confirmă
+   versiunea afișată și ora preluării. Un `GET /api/radar/status` autentificat afișează
+   activarea și starea cache-ului pentru fiecare flux. `POST /api/radar/sync-all` poate reîmprospăta toate fluxurile.
+3. Deschide `/dashboard/radar/setup?provider=<provider>` și urmează ghidul de configurare al furnizorului. Salvează conexiunea prin tabloul de bord Providers, revino la
+   Radar și selectează **Testează conexiunea**.
+4. Deschide `/dashboard/radar/combos` după ce conexiunile compatibile ale furnizorilor sunt active.
+   Analizează familia sugerată și creează o combinație.
+5. Reîncarcă Radar și pagina de configurare pentru a confirma că activarea, catalogul din cache și
+   conexiunea furnizorului persistă.
 
-- **„Sunt contribuitor”** — deschide `RADAR_CONTRIBUTOR_CLAIM_URL` (implicit
-  `https://radar.omniroute.online/auth/github`), un flux de revendicare GitHub OAuth găzduit pe
-  serverul Radar privat. Acesta verifică cel mai recent clasament săptămânal complet: primii 10 primesc 365 de zile,
-  iar pozițiile 11–100 primesc 90 de zile. În afara primilor 100, numărul de PR-uri nu acordă niciodată acces; fluxul
-  verifică în schimb nivelul separat, cu utilizare unică, bazat pe acordarea unei stele + urmărire.
-- **„Susține proiectul”** — deschide `RADAR_SUPPORTER_PLANS_URL` (implicit
-  `https://radar.omniroute.online/planos`), pagina găzduită pentru opțiunile cu plată unică pentru 6 luni, 1 an și
-  pe viață. Pagina OSS continuă să nu afișeze nicio valoare monetară.
+## Link privat către panoul de administrare
 
-Ambele URL-uri sunt rezolvate pe server (`src/lib/radar/links.ts`, același model de suprascriere
-prin variabile de mediu ca `RADAR_FEED_URL`) și transmise către panoul de control prin răspunsul existent
-`GET /api/radar/settings` (`contributorClaimUrl`, `supporterPlansUrl`) — componenta
-client nu citește niciodată direct `process.env`.
+`RADAR_ADMIN_URL` adaugă opțional **Radar Admin ↗** imediat după elementul Radar vizibil pentru utilizator în secțiunea Costuri din bara laterală. Nu are în mod deliberat nicio valoare implicită: atunci când variabila nu este setată sau este invalidă, bara laterală statică, paleta de comenzi și ecranul de personalizare a barei laterale nu conțin niciun element de administrare și nicio adresă URL privată.
 
-| Variabilă                     | Scop                                                                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Suprascrie URL-ul de revendicare pentru contribuitori (implicit `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Suprascrie URL-ul planurilor pentru susținători (implicit `https://radar.omniroute.online/planos`).            |
+Valoarea este rezolvată pe server și transmisă prin răspunsul `GET /api/settings` autentificat pentru gestionare numai unei sesiuni autentificate a tabloului de bord sau proprietarului de încredere al buclei locale în timpul inițializării locale fără autentificare. Autentificarea CLI, a serviciilor interne și cu chei API cu domeniul de gestionare nu primește această valoare. Browserul validează din nou răspunsul înainte de a materializa linkul extern, care se deschide cu `noopener noreferrer`.
 
-### Recuperarea unei chei de susținător pierdute
-
-Punctul de intrare pentru recuperare al serviciului găzduit este `https://radar.omniroute.online/recover`; acesta este, de asemenea,
-accesibil printr-un link de pe pagina planurilor. Recuperarea rămâne în întregime în afara clientului OSS, deoarece instalarea locală
-nu primește niciodată adresa de e-mail a cumpărătorului/contribuitorului și nu poate reconstrui o cheie brută din
-setările sale criptate.
-
-1. Trimiteți adresa de e-mail asociată cheii. Serviciul returnează aceeași pagină de confirmare indiferent dacă
-   există sau nu o licență recuperabilă, astfel încât formularul nu permite enumerarea conturilor.
-2. Dacă există eligibilitate, procesul de livrare trimite un link cu durată scurtă de valabilitate și care poate fi utilizat o singură dată. Deschiderea acestuia mută imediat
-   tokenul într-un cookie criptat temporar `HttpOnly`/`Secure` și redirecționează către URL-ul curat
-   `/recover`; pagina nu conține niciun token, nicio adresă de e-mail, nicio cheie veche și nicio cheie de înlocuire.
-3. Confirmați revocarea. Serviciul privat revocă cheia anterioară, creează cheia de înlocuire cu
-   același plan/aceeași expirare și o plasează în coada de trimitere prin e-mail în cadrul unei singure tranzacții. Cheia de înlocuire nu este niciodată
-   returnată browserului.
-4. Lipiți cheia de înlocuire în `/dashboard/radar`. Cheia veche trebuie acum să retrogradeze la `community`;
-   cheia de înlocuire trebuie să producă o sincronizare `live` verificată. Redeschiderea aceluiași link de recuperare trebuie să eșueze cu
-   un răspuns generic de tip nevalid/expirat.
-
-Ruta de recuperare găzduită și procesul de e-mail pot fi prezente în cod, dar totuși indisponibile într-o anumită
-implementare. Nu considerați fluxul pregătit pentru producție până când serverul nu a fost implementat, furnizorul de
-livrare nu a fost configurat cu un destinatar controlat, iar linkul complet cu utilizare unică nu a fost testat.
-
-După ce un vizitator are o cheie (`omr_` + 40 de caractere hexazecimale), ecranul de activare
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) oferă ca flux principal un câmp pentru lipirea cheii:
-lipirea unei chei și trimiterea formularului efectuează `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) într-un singur apel — lipirea unei chei o setează și activează participarea,
-deblocând ecranul. Formatul (`omr_` + 40 de caractere hexazecimale) este verificat mai întâi pe partea de client
-cu funcția auxiliară partajată `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`),
-pentru o experiență de utilizare mai bună; schema Zod a serverului reprezintă în orice caz verificarea autoritativă. După ce o
-cheie este setată, ecranul de activare afișează forma mascată (`supporterKeyMasked` din
-`GET /api/radar/settings`) în locul unui câmp gol, împreună cu un control „schimbă cheia” pentru
-lipirea uneia noi — cheia brută nu este afișată din nou niciodată. Cele două butoane de revendicare/planuri de mai sus
-rămân modalitatea de a _obține_ inițial o cheie; acest câmp este locul în care un operator
-care are deja una o activează.
-
-### Activarea integrală și configurarea ghidată
-
-Serviciul privat de flux și acest client OSS au o delimitare restrânsă în mod intenționat: serviciul
-emite și validează cheia de susținător, în timp ce instalarea locală OmniRoute criptează cheia,
-sincronizează artefactele semnate pe server și ghidează configurarea furnizorului. Ordinea validării asistate este:
-
-1. Obțineți o cheie nou emisă sau recuperată din revendicarea contributorului, fluxul pentru planuri/finalizarea comenzii, procesul de recuperare sau de la un operator autorizat al unui server privat. Nu inserați cheia brută în jurnale, capturi de ecran, comentarii la probleme sau argumente în linia de comandă.
-2. Activați indicatorul de funcționalitate `RADAR_ENABLED` în instalarea locală OmniRoute. Acesta expune interfața, dar nu inițiază activitate de rețea până când opțiunea separată de participare este salvată.
-3. Deschideți `/dashboard/radar`, inserați cheia și activați. Browserul trimite local o singură solicitare `POST /api/radar/settings` cu `{ optIn: true, supporterKey }`; cheia este criptată local, iar răspunsul conține numai `omr_****<last4>`.
-4. Permiteți ecranului de activare să execute sincronizarea catalogului sau selectați **Sincronizați acum**. Confirmați că pagina raportează `live`, o versiune a fluxului și ora preluării. Pentru o diagnosticare locală autentificată, `GET /api/radar/status` raportează starea participării/prezenței cheii și cele patru stări ale memoriei cache, fără a returna cheia. `POST /api/radar/sync-all` poate reîmprospăta în mod explicit catalogul, recomandările, ofertele și Intel.
-5. Deschideți `/dashboard/radar/setup?provider=<provider>`. Accesați URL-ul pentru acreditări gestionat de furnizor, selectați **Adăugați cheia API**, salvați prin formularul real al furnizorului, reveniți la ghid și executați **Testați conexiunea**. Ghidul utilizează rutele obișnuite `/api/providers` și `/api/providers/<connection-id>/test`; acesta nu creează o acreditare Radar paralelă.
-6. Deschideți `/dashboard/radar/combos` după ce sunt active cel puțin două conexiuni de furnizor compatibile. Examinați familia sugerată și creați combinația prin API-ul existent pentru combinații. Ofertele și Intel rămân memorii cache semnate separate, disponibile numai în modul live, și pot fi verificate în paginile Radar dedicate.
-7. Reîncărcați `/dashboard/radar` și pagina de configurare. Participarea, starea cheii mascate, memoria cache verificată, conexiunea salvată a furnizorului și acțiunea de testare trebuie să persiste după reîncărcare. Capturați dovezi numai după ce cheia brută și acreditarea furnizorului nu mai sunt vizibile.
-
-Salvarea unei chei nu reprezintă în sine dovada unui drept de acces live. Dovada constă în combinația dintre rezultatul `GET /v1/license/check` al serviciului privat, nivelul `live` furnizat de catalogul OSS, o memorie cache semnată și verificată și fluxul real de conectare/testare a furnizorului. O cheie nevalidă, expirată sau revocată retrogradează în siguranță catalogul la `community`; aceasta nu trebuie raportată drept validare reușită a unei chei live.
-
-### Link către panoul privat de administrare
-
-`RADAR_ADMIN_URL` adaugă opțional **Administrare Radar ↗** imediat după elementul Radar destinat utilizatorilor din secțiunea Costuri a barei laterale. În mod deliberat, acesta nu are nicio valoare implicită: când variabila nu este setată sau este nevalidă, bara laterală statică, paleta de comenzi și ecranul de personalizare a barei laterale nu conțin niciun element de administrare și niciun URL privat.
-
-Valoarea este rezolvată pe server și transmisă prin răspunsul `GET /api/settings`, autentificat pentru administrare, numai unei sesiuni autentificate a tabloului de bord sau proprietarului de încredere de pe interfața loopback în timpul inițializării locale fără autentificare. Autentificarea prin CLI, servicii interne și chei API cu domeniu de administrare nu primește această valoare. Browserul validează din nou răspunsul înainte de a crea linkul extern, care se deschide cu `noopener noreferrer`.
-
-Utilizați un URL HTTPS de tunel/tailnet fără acreditări. HTTP simplu este acceptat numai pentru o redirecționare SSH prin interfața loopback, precum `http://127.0.0.1:9351`; alte scheme, acreditările încorporate, URL-urile incorect formate și destinațiile HTTP la distanță sunt respinse în mod sigur și lasă navigarea inactivă.
+Utilizați un URL de tunel HTTPS fără credențiale sau un URL tailnet. HTTP simplu este acceptat numai pentru o redirecționare SSH către bucla locală, precum `http://127.0.0.1:9351`; celelalte scheme, credențialele incluse, URL-urile malformate și destinațiile HTTP la distanță eșuează în mod sigur și lasă navigarea inactivă.
 
 ---
 
 ## Model de securitate
 
-### Semnătură Ed25519 aplicată octeților exacți
+### Semnătura Ed25519 pe octeți exacti
 
-Conținutul fluxului este semnat cu Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) verifică semnătura aplicată **octeților exacți ai răspunsului**
-primiți prin rețea — conținutul nu este niciodată serializat din nou înainte de verificare,
-astfel încât o recodificare octet cu octet nu poate invalida sau ocoli în mod neobservat
-verificarea semnăturii. Eșecul verificării (`invalid_signature`) întrerupe sincronizarea
-înainte ca acel conținut să fie analizat sau stocat în cache.
+Sarcina utilă de feed este semnată cu Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) verifică semnătura peste** octeți de răspuns exact** primită prin cablu — sarcina utilă nu este niciodată re-serializată înainte de verificare, astfel încât o re-codificare octet pentru octet nu poate invalida sau ocoli verificarea semnăturii. Eșecul verificării (`invalid_signature`) anulează sincronizarea înainte ca sarcina utilă să fie analizată sau memorată în cache.
 
-### Cheie publică fixată + rotație
+### Rotirea + a cheii publice fixate
 
-Cheia publică de verificare este fixată în `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), o matrice în care o cheie nouă poate fi adăugată la
-început înaintea unei rotații, în timp ce fluxurile vechi din cache, semnate cu o cheie
-anterioară, rămân valide până la resincronizare.
+Cheile publice de verificare sunt fixate în `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Cheia care semnează astăzi vine pe primul loc, iar o cheie de rezervă offline este deja fixată după ea, așa că o rotație nu așteaptă lansarea clientului. Un feed verifică când o cheie fixată acceptă semnătura acesteia. La rotație, noua cheie de semnare se mută în față, iar cea veche rămâne până când fiecare feed din cache a fost resemnat. `RADAR_FEED_PUBKEY` înlocuiește întreaga matrice, așa că o furcă nu moștenește cheia de rezervă.
 
-### Suprascrieri prin variabile de mediu, adecvate pentru fork-uri
+### Anulări de mediu prietenos cu furculița
 
-Două variabile de mediu permit fork-urilor și instanțelor găzduite individual să
-direcționeze clientul către propriul flux în locul serviciului OmniRoute implicit —
-consultați mai jos
-[Cum să găzduiți individual un flux](#how-to-self-host-a-feed):
+Două env vars lasă fork-urilor și self-hosters-ului să orienteze clientul către propriul lor feed în loc de serviciul OmniRoute implicit — vezi [Cum să auto-găzduiești un feed](#how-to-self-host-a-feed) de mai jos:
 
-| Variabilă           | Scop                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | Suprascrie URL-ul de bază al fluxului (implicit `https://radar.omniroute.online`).                                             |
-| `RADAR_FEED_PUBKEY` | Suprascrie cheia publică fixată (SPKI DER codificat în base64 sau PEM), înlocuind matricea încorporată cu această cheie unică. |
+| Var                 | Scop                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Ignoră baza de alimentare URL (implicit `https://radar.omniroute.online`).                                    |
+| `RADAR_FEED_PUBKEY` | Ignoră cheia publică fixată (base64-DER SPKI sau PEM), înlocuind matricea încorporată cu această cheie unică. |
 
-### Versiune minimă
+### Versiune podea
 
-`syncRadar()` respinge un flux descărcat a cărui `version` nu este strict mai nouă decât
-versiunea aflată în prezent în cache (comparație `compareVersions()`, în formatul
-punctat `YYYY.MM.DD.n`) — `{ status: "stale" }`. Acest lucru împiedică un endpoint de
-flux compromis sau configurat greșit să readucă un client la un conținut mai vechi,
-semnat diferit.
+`syncRadar()` compară `version` semnat al unui catalog descărcat cu versiunea stocată în cache. `compareVersions()` citește `YYYY.MM.DD.n` câte o componentă numerică la un moment dat. O versiune superioară înlocuiește memoria cache. O versiune mai veche sau egală returnează `{ status: "stale" }`, iar sarcina utilă din cache rămâne. Acest lucru împiedică un punct final de feed compromis sau configurat greșit să transfere un client înapoi la o sarcină utilă mai veche. O versiune egală servită cu același nivel încă reînnoiește `fetchedAt`.
 
-### Două date și motivul pentru care sunt păstrate ambele
+Două cazuri de compatibilitate înlocuiesc memoria cache la sau sub podea:
 
-Un flux stocat în cache conține două date distincte, iar evitarea confundării lor este
-tocmai motivul pentru care sunt păstrate ambele:
+- Un catalog servit ca `community` înlocuiește un catalog `live` stocat în cache, chiar și atunci când versiunea sa este mai veche.
+- Un catalog schema v2 înlocuiește un catalog schema v1 stocat în cache cu aceeași versiune și nivel de difuzare.
 
-| Câmp          | Provine din               | Indică                                    |
-| ------------- | ------------------------- | ----------------------------------------- |
-| `generatedAt` | corpul semnat al fluxului | cât de vechi sunt **datele**              |
-| `fetchedAt`   | ceasul acestei instalări  | când le-a **descărcat** această instalare |
+### Două date și de ce sunt păstrate ambele
 
-Un flux preluat cu câteva minute în urmă poate conține cifre vechi de câteva săptămâni,
-astfel încât `fetchedAt` singur nu îi poate indica unui operator dacă suprapunerea este
-mai recentă decât baza pe care este aplicată. Ambele sunt păstrate în
-`radar_feed_cache`, returnate de `getRadarCatalog().meta` și raportate separat de
-`GET /api/radar/status`. Un rând stocat în cache înainte de existența coloanei
-`generated_at` (migrarea 163) este citit ca `null` — o valoare necunoscută rămâne
-necunoscută, în loc să preia momentul descărcării. `radar_referrals_cache` și-a păstrat
-propriul `generated_at` începând cu migrarea 142.
+Un feed stocat în cache conține două date distincte, iar confuzia este scopul principal al păstrării ambelor:
 
-Versiunea minimă de mai sus compară `version`, nu vreuna dintre date.
+| Domeniu       | Vine de la                  | Răspunsuri                                                   |
+| ------------- | --------------------------- | ------------------------------------------------------------ |
+| `generatedAt` | corpul de alimentare semnat | cati ani** date** este                                       |
+| `fetchedAt`   | ceasul acestei instalări    | când această instalare a confirmat ultima dată memoria cache |
 
-Au rămas două lacune, ambele intenționate: tabloul de bord afișează în continuare doar
-`Last fetched`, astfel încât afișarea acolo a datei versiunii necesită o etichetă nouă
-(și cele 41 de intrări localizate ale acesteia); iar cache-urile pentru oferte și informații
-nu păstrează deloc data versiunii, chiar dacă schemele fluxurilor lor includ una —
-`GET /api/radar/status` omite, așadar, câmpul pentru acestea două, în loc să raporteze
-un `null` care ar fi interpretat drept „necunoscut”.
+Un feed preluat cu câteva minute în urmă poate conține cifre vechi de câteva săptămâni, așa că `fetchedAt` singur nu poate spune unui operator dacă suprapunerea este mai proaspătă decât linia de bază pe care se află. Ambele sunt persistente în `radar_feed_cache`, returnate de `getRadarCatalog().meta` și raportate separat de `GET /api/radar/status`. Un rând stocat în cache înainte ca coloana `generated_at` să existe (migrarea 163) citește înapoi, deoarece `null` — unknown rămâne necunoscut, mai degrabă decât să împrumute timpul de preluare. `radar_referrals_cache` și-a păstrat propriul `generated_at` de la migrația 142.
+
+Versiunea de mai sus compară `version`, nu nici data.
+
+Tabloul de bord arată `Last fetched`. Ofertele și memoria cache Intel stochează doar `fetchedAt`, așa că intrările lor în `GET /api/radar/status` omit `generatedAt`.
 
 ### Validarea schemei
 
-Octeții descărcați sunt analizați și validați în raport cu `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, o schemă Zod) **după** verificarea semnăturii. O
-nepotrivire a schemei returnează `{ status: "invalid_schema" }`, iar cache-ul rămâne
-nemodificat. Conținutul din cache este revalidat preventiv la fiecare citire
-(`getRadarCatalog()`) — un rând de cache corupt sau editat manual determină revenirea
-la baza implicită, în loc să fie furnizat.
+Octeții descărcați sunt analizați și validați față de `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, o schemă Zod )** după** verificarea semnăturii. O nepotrivire a schemei returnează `{ status: "invalid_schema" }` și memoria cache este lăsată neatinsă. Sarcina utilă din cache este din nou revalidată defensiv la fiecare citire (`getRadarCatalog()`) — un rând de cache corupt sau editat manual revine la linia de bază, mai degrabă decât să fie servit.
 
 ### Limită pentru dimensiunea răspunsului (10 MB)
 
-`syncRadar()` impune o **limită strictă de 10 MB** pentru corpul răspunsului fluxului —
-fluxul semnat este un document JSON de ordinul kiloocteților, astfel încât orice
-depășește această dimensiune indică un `RADAR_FEED_URL` configurat greșit sau ostil
-(ori o sursă din amonte care furnizează date nevalide), nu un catalog legitim.
-Aplicarea limitei are două niveluri:
+`syncRadar()` impune a** 10 MB hard cap** pe corpul de răspuns al feedului — feedul semnat este un document JSON la scară KB, deci orice lucru care trece peste acest punct punctează un `RADAR_FEED_URL` configurat greșit sau ostil (sau un gunoi care servește în amonte), nu un catalog legitim. Executarea are două straturi:
 
-1. O verificare preliminară a `Content-Length` omite complet citirea corpului atunci
-   când antetul declară deja o valoare care depășește limita.
-2. O verificare continuă a totalului în timpul citirii corpului impune limita chiar și
-   atunci când `Content-Length` lipsește sau declară o dimensiune mai mică decât cea
-   reală — antetul nu este niciodată considerat suficient de unul singur. Concatenarea
-   fragmentelor acumulate păstrează octeții exacți necesari pentru verificarea
-   ulterioară a semnăturii Ed25519.
+1. O verificare preflight `Content-Length` omite citirea în întregime a corpului atunci când antetul declară deja o valoare peste limita.
+2. O verificare totală în timpul citirii corpului impune limita chiar și atunci când `Content-Length` este absent sau subestimează dimensiunea reală — antetul nu este niciodată de încredere singur. Concatenarea bucăților acumulate păstrează octeții exacti necesari pentru verificarea semnăturii Ed25519 ulterior.
 
-Depășirea limitei returnează `{ status: "too_large" }` și lasă cache-ul nemodificat,
-urmând același model nedistructiv ca orice alt eșec de sincronizare
-(`invalid_signature`, `invalid_schema`, `stale`).
+Depășirea limitei returnează `{ status: "too_large" }` și lasă cache-ul neatins, urmând același model nedistructiv ca orice alt eșec de sincronizare (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Contract de gazduire si feed
+
+Gazda oficială Radar este un site static. Publică fișiere JSON semnate și nu ia nicio decizie la cerere cu privire la conținutul acestora. OmniRoute verifică semnătura Ed25519 pe octeții exacti de răspuns înainte de a analiza sau pune în cache un flux. Consultați [Modelul de securitate](#security-model).
+
+O gazdă de feed răspunde la aceste solicitări. Este necesar doar catalogul.
+
+| Cerere                      | Ce citește OmniRoute                                                 |
+| --------------------------- | -------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Catalogul de model gratuit semnat.                                   |
+| `GET /v1/referrals/latest`  | Feedul de linkuri de recomandare semnat.                             |
+| `GET /v1/promotions/latest` | Fluxul de promoții semnat.                                           |
+| `GET /v1/offers/latest`     | Moștenirea semnată oferă feed.                                       |
+| `GET /v1/intel/latest`      | Feed-ul Intel semnat.                                                |
+| `GET /health`               | Statutul poarta stelară în `starGate`. Acest răspuns nu este semnat. |
+
+Contractul folosește trei anteturi.
+
+| Antet                        | Direcţie           | Contracta                                                                               |
+| ---------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Răspuns            | Semnătura Base64 Ed25519 a octeților exacti ai corpului, pe fiecare feed semnat.        |
+| `x-omniroute-feed-tier`      | Răspuns            | Eticheta de compatibilitate. Vezi [niveluri](#tiers-community-and-live).                |
+| `x-omniroute-radar-schema`   | Solicitare catalog | OmniRoute trimite `2`. Gazda oficială servește același fișier schema v2 cu sau fără el. |
+
+### Versiuni și cadență de publicare
+
+Editorul oficial derivă catalogul `version` din minutul UTC de publicare. Formatul este `YYYY.MM.DD.n`, unde `n` este 100 plus minutele scurse de la miezul nopții UTC. Un minut mai târziu oferă o versiune mai mare, astfel încât fiecare publicație trece de [nivelul de versiune](#version-floor) chiar și atunci când datele din catalog nu s-au schimbat. Gazda oficială publică cel puțin o dată pe zi.
+
+După înscriere, OmniRoute verifică vârsta cache-urilor sale la fiecare oră. Descarcă catalogul, ofertele vechi și Intel din nou după 24 de ore. Recomandările și promoțiile au o fereastră de șase ore.
+
+### Câmpuri de catalog aditive
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` și `priceReference` sunt completări opționale la catalog. Dacă unul dintre ei nu reușește validarea, clientul îl tratează ca absent și totuși acceptă feedul. `priceReference` este un obiect cu două numere pozitive, `yearlyUsd` și `lifetimeUsd`, și o dată `checkedAt` în format `YYYY-MM-DD`.
+
+### Rânduri cu porți
+
+Editorul oficial oferă un rând de catalog care listează `gates` a `budget.kind` de `rate_only`, care nu are nicio alocare lunară. Când cota gated este cunoscută, rândul o poartă separat în `gatedTokensPerMonth`, cu un `gatedPoolId` opțional. OmniRoute folosește acea sumă numai atunci când rândul are o altă poartă decât `new-accounts-only`.
 
 ---
 
 ## Niveluri: `community` și `live`
 
-Schema fluxului conține un câmp `tier: "community" | "live"`, stabilit **pe server**
-de serviciul de flux pe baza cererii (prezența și validitatea cheii de susținător)
-— clientul nu își stabilește niciodată propriul nivel.
+Gazda statică publică un fișier semnat per feed. Fiecare client care poate prelua un feed primește același conținut. Nivelul este o etichetă de compatibilitate. Gazda trimite `community` cu catalogul și recomandări și `live` cu promoții, oferte vechi și Intel. Schema de catalog acceptă în continuare ambele valori.
 
-- **`community`** — catalogul gratuit, decalat cu aproximativ 30 de zile față de cele
-  mai recente date. Acesta este primit de o cerere neautentificată sau cu o cheie nevalidă.
-- **`live`** — cel mai recent catalog, furnizat cererilor care conțin o cheie de
-  susținător validă.
+Cu aplicarea stea activă, o solicitare către un feed cu stele are nevoie de un permis valid. Dacă serviciul respinge cererea pentru lipsa unui permis valid, sincronizarea poate returna `star_required` și păstrează memoria cache existentă.
 
-**O cheie de susținător nevalidă sau expirată retrogradează la `community` — nu reprezintă
-niciodată o eroare.** Calea de sincronizare face distincție doar între eșecurile de semnătură/schemă/versiune (toate
-recuperabile, toate nefatale pentru starea din cache) și un rezultat reușit `{ status:
-"updated", version, tier }`. Nu există o cale de eroare specifică nivelului pe care clientul trebuie să o
-gestioneze.
+### Cum citește OmniRoute nivelul servit
 
-### Nivelul furnizat provine dintr-un antet de răspuns, nu din corpul semnat
+Nivelul servit provine din antetul de răspuns `x-omniroute-feed-tier`. Pe gazda oficială, corpul catalogului semnat spune `live`, iar antetul spune `community`. OmniRoute are încredere în antet.
 
-Câmpul `tier` din **corpul** fluxului semnat este întotdeauna `"live"` — serviciul de flux livrează
-**două artefacte semnate pentru fiecare versiune**: cel live include campaniile curente, iar cel community
-le omite. Fiecare artefact este semnat pe baza propriilor octeți exacți. Corpul tot nu
-servește drept decizie privind drepturile de acces; nivelul selectat efectiv pentru o cerere este transmis
-în **antetul de răspuns `x-omniroute-feed-tier`**, stabilit pe server pe baza cheii
-`Authorization` din cerere.
+Pentru catalog și recomandări, `parseServedTierHeader()` acceptă `community` sau `live`. Dacă antetul lipsește sau este invalid, cititorul de catalog utilizează câmpul `tier` al corpului semnat, iar cititorul de referințe folosește `community`. OmniRoute memorează în cache valoarea rezolvată și o afișează în tabloul de bord.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) este singurul loc
-care determină nivelul în care un client trebuie să aibă încredere:
+Promoțiile necesită `live` în antet și returnează `wrong_tier` pentru orice altă valoare. Ofertele vechi și Intel nu citesc antetul. Ei stochează `live` odată ce acceptă feedul semnat.
 
-1. Analizează `x-omniroute-feed-tier` cu `RadarTierSchema` (Zod) — un antet absent sau
-   o valoare care nu este exact `"community"` ori `"live"` este tratată ca **nefiind
-   prezentă** (nu este niciodată considerată ca atare de încredere în cache/UI; aceasta acoperă și serverele de flux
-   mai vechi, anterioare antetului).
-2. Revine la câmpul `tier` din corpul semnat (întotdeauna `"live"`) numai atunci când pasul 1
-   nu produce niciun rezultat.
-3. Nivelul determinat este cel memorat în cache și returnat ca `{ status: "updated",
-version, tier }` — aceasta este valoarea afișată de panoul de control, niciodată câmpul brut din
-   corp.
+---
+
+## Deblocare cu stea
+
+`GET /health` al feedului raportează `starGate` cu `mode` (`off` sau `enforce`) și `enforceAfter` (un marcaj temporal sau `null`). Accesul se modifică numai atunci când serverul de feed setează `mode` la `enforce` și a fost atins orice marcaj de timp `enforceAfter`. Cu `enforceAfter` setat la `null`, aplicarea începe imediat.
+
+Odată ce începe aplicarea, actualizările live ale catalogului, promoțiile, ofertele și Intel necesită o stea în [depozitul OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Paginile publice, totalurile catalogului și metodologia, recomandările și sănătatea hranei sunt deschise fără o stea. Catalogul de lansări rămâne, de asemenea, disponibil. Routing, `/v1/models` și `auto` folosesc catalogul de lansări.
+
+### Autorizați și verificați
+
+1. Selecta** Deblocați cu GitHub** pe tabloul de bord Radar sau Free Tiers când apare cardul de deblocare. Într-un terminal, rulați `omniroute radar star`.
+2. Introduceți codul afișat la [github.com/login/device](https://github.com/login/device) și autorizați dispozitivul. Fluxul dispozitivului GitHub nu solicită niciun scop OAuth.
+3. OmniRoute trimite jetonul la serverul de feed Radar. Radarul vă verifică steaua și returnează un permis semnat. Tabloul de bord reîncearcă sincronizarea când verificarea reușește și sincronizarea este activată. Dacă Radar nu poate găsi steaua, marcați cu stea depozitul și selectați** Verificați din nou** sau utilizați `--recheck` pentru a reutiliza jetonul stocat.
+
+OmniRoute apelează `POST https://github.com/login/device/code` pentru a solicita codul și `POST https://github.com/login/oauth/access_token` pentru a interoga pentru token. Radar se ocupă de verificarea stea din depozit pe serverul său de feed. În timpul sincronizării, OmniRoute încearcă să reînnoiască un permis aproape de expirare sau după ce feedul raportează că a expirat.
+
+### Depozitare și îndepărtare
+
+OmniRoute stochează permisul, simbolul GitHub, autentificarea și expirarea permisului în tabelul local SQLite `radar_settings`. Criptează permisul și tokenul în repaus atunci când `STORAGE_ENCRYPTION_KEY` este configurat. Fără acea cheie, le stochează ca text simplu. Serverul de feed nu persistă jetonul sau trecerea.
+
+Pentru a elimina autorizarea, rulați `omniroute radar star --forget` sau trimiteți un `DELETE /api/radar/star` autentificat la tabloul de bord. Ambele șterg permisul și simbolul stocat, împreună cu datele de conectare și expirarea permisului. Dezactivarea sincronizării radar le șterge și ele.
+
+### opțiuni CLI
+
+| Opţiune     | Comportament                                                                |
+| ----------- | --------------------------------------------------------------------------- |
+| `--status`  | Afișează starea curentă de deblocare.                                       |
+| `--forget`  | Ștergeți autorizația locală.                                                |
+| `--recheck` | Verificați din nou steaua cu simbolul stocat.                               |
+| `--json`    | Scrieți rezultatul ca JSON. Trimiteți promptul dispozitivului către stderr. |
+
+Utilizați unul dintre `--status`, `--forget` sau `--recheck` pentru fiecare invocare. `--json` poate fi combinat cu oricare dintre ele.
+
+### Rute locale din tabloul de bord
+
+Aceste rute necesită autentificare și un semnalizator `RADAR_ENABLED` activat.
+
+| Metodă   | Traseu                    | Comportament                                                         |
+| -------- | ------------------------- | -------------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Porniți autorizarea dispozitivului și returnați codul de utilizator. |
+| `POST`   | `/api/radar/star/poll`    | Sondați pentru autorizare și verificați steaua.                      |
+| `POST`   | `/api/radar/star/recheck` | Verificați steaua folosind simbolul salvat.                          |
+| `DELETE` | `/api/radar/star`         | Ștergeți autorizația salvată.                                        |
 
 ---
 
 ## Reguli de îmbinare a suprapunerii la citire
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) îmbină fluxul din cache **peste**
-referința statică la **momentul citirii**, în interiorul `getRadarCatalog()`. Matricea de referință
-(`FREE_MODEL_BUDGETS`) nu este modificată niciodată — un `MergedEntry[]` este calculat de la zero la fiecare
-apel.
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) îmbină feed-ul din cache **peste**
+linia de bază statică **la momentul citirii**, în interiorul `getRadarCatalog()`. Array-ul
+de bază (`FREE_MODEL_BUDGETS`) nu este niciodată modificat — un `MergedEntry[]` este calculat
+de la zero la fiecare apel.
 
-Patru reguli, în ordinea precedenței:
+Patru reguli, în ordinea priorității:
 
-1. **Fluxul nu suprascrie niciodată o valoare locală personalizată.** Pentru fiecare câmp: dacă operatorul a
-   personalizat un câmp al unei intrări (harta `localOverrides`, indexată după `provider:modelId`),
-   valoarea din flux pentru acel câmp specific este omisă — valoarea operatorului are prioritate.
-2. **`enabled: false` dezactivează intrarea, păstrând proveniența.** O intrare din flux care
-   dezactivează o intrare setează `enabled: false` și `disabledBy: "radar"` în rezultatul îmbinat,
-   astfel încât UI-ul să poată explica _de ce_ o intrare a trecut de la disponibilă la dezactivată.
-3. **O intrare adăugată de utilizator, care nu este prezentă în flux, rămâne nealterată.** Intrările care
-   există numai în referință (sau au fost adăugate local) și nu au o intrare corespunzătoare în flux
+1. **Feed-ul nu suprascrie niciodată o suprascriere locală.** Pentru fiecare câmp: dacă operatorul a
+   personalizat un câmp al unei intrări (map-ul `localOverrides`, indexat după `provider:modelId`),
+   valoarea feed-ului pentru acel câmp este ignorată — valoarea operatorului are prioritate.
+2. **`enabled: false` dezactivează intrarea, cu proveniență.** O intrare din feed care dezactivează
+   o intrare setează `enabled: false` și `disabledBy: "radar"` în rezultatul îmbinat, astfel încât
+   interfața să poată explica _de ce_ o intrare a trecut din disponibilă în dezactivată.
+3. **O intrare adăugată de utilizator, care nu există în feed, supraviețuiește neschimbată.** Intrările
+   care există doar în linia de bază (sau au fost adăugate local) și nu au o intrare corespondentă în feed
    sunt transmise mai departe fără modificări.
-4. **O intrare marcată pentru ștergere nu este reactivată niciodată.** Dacă operatorul a șters explicit o
-   intrare (setul `tombstones`), readăugarea acelui `provider:modelId` de către flux într-o versiune
-   ulterioară nu o readuce.
+4. **O intrare marcată pentru ștergere nu este niciodată reînviată.** Dacă operatorul a șters explicit o
+   intrare (setul `tombstones`), feed-ul care readaugă acel `provider:modelId` într-o versiune ulterioară
+   nu o readuce.
 
-Câmpurile editabile și marcajele de ștergere sunt persistate în
+Câmpurile editabile și marcajele pentru ștergere sunt persistate în
 `radar_local_model_state` (migrarea `153_radar_local_model_state.sql`). Adaptorul public pentru baza de date
-(`src/lib/db/radar.ts`) convertește acele rânduri în harta `localOverrides` și
-setul `tombstones` utilizate de `applyFeed()`; în producție, `getRadarCatalog()` încarcă acea stare
-după ce sunt trecute verificările pentru indicator, cache și schemă. Numai `displayName` și `enabled` pot fi
-editate de operator. Identitatea furnizorului/modelului, proveniența fluxului, cota, capabilitățile, ToS
-și datele de configurare nu pot fi scrise prin această interfață.
+(`src/lib/db/radar.ts`) convertește acele rânduri în map-ul `localOverrides` și setul `tombstones` utilizate
+de `applyFeed()`; în producție, `getRadarCatalog()` încarcă acea stare după ce verificările pentru flag,
+cache și schemă au trecut. Doar `displayName` și `enabled` pot fi editate de operator. Identitatea
+furnizorului/modelului, proveniența feed-ului, cota, capabilitățile, ToS și datele de configurare nu pot fi
+scrise prin această interfață.
 
-Panoul de control oferă patru acțiuni locale:
+Panoul de control expune patru acțiuni locale:
 
-- **Editare** modifică numele afișat local și starea de activare.
-- **Resetarea modificărilor locale** șterge ambele câmpuri editabile fără a modifica un marcaj de ștergere.
-- **Ascundere** creează un marcaj de ștergere, astfel încât actualizările ulterioare ale fluxului să nu poată recrea rândul.
-- **Restaurare** elimină marcajul de ștergere; orice valoare personalizată salvată separat rămâne în vigoare.
+- **Edit** modifică numele local afișat și starea enabled.
+- **Reset local changes** șterge ambele câmpuri editabile fără a modifica un marcaj pentru ștergere.
+- **Hide** creează un marcaj pentru ștergere, astfel încât actualizările ulterioare ale feed-ului să nu poată recrea rândul.
+- **Restore** elimină marcajul pentru ștergere; orice suprascriere salvată separat rămâne activă.
 
-Un `enabled: false` din flux rămâne excepția de siguranță: are prioritate față de un
-`enabled: true` local învechit, păstrează intrarea îmbinată dezactivată și înregistrează `disabledBy: "radar"`.
+O intrare din feed cu `enabled: false` rămâne excepția de siguranță: are prioritate față de un
+`enabled: true` local învechit, menține intrarea îmbinată dezactivată și înregistrează `disabledBy: "radar"`.
 
 Publicările catalogului utilizează `schemaVersion: 2`. `contextWindow` și fiecare dintre `tools`, `vision` și
-`thinking` sunt în mod independent `number | null` / `boolean | null`: `null` înseamnă necunoscut, în timp ce
-`false` înseamnă că o sursă oficială a furnizorului, confirmată conform D16, afirmă explicit că respectiva capabilitate este absentă.
-Indicatorii interni ai registrului/specificațiilor de model OmniRoute nu sunt niciodată promovați direct ca fapte în flux. Clientul
-acceptă în continuare instantanee v1; deoarece vechiul constructor utiliza `false` drept substituent pentru absență, valoarea v1 `false` este
-normalizată la necunoscut, în timp ce v1 `true` rămâne factuală. Versiunile necunoscute ale schemei eșuează în mod sigur, iar
-ultimul cache valid rămâne disponibil. Fiecare model v2 cu un context/o capabilitate nenul(ă) trebuie să conțină un
-`metadataEvidenceUrls[]` HTTPS care nu necesită acreditări; în caz contrar, validarea schemei eșuează, iar cache-ul
-nu este înlocuit. Tabelul catalogului afișează toate cele trei stări ca `✓`, `✕` și `?`.
+`thinking` sunt independent `number | null` / `boolean | null`: `null` înseamnă necunoscut, în timp ce
+`false` înseamnă că o sursă oficială a furnizorului, confirmată de D16, indică explicit absența capabilității.
+Flag-urile interne ale registrului OmniRoute/spec-ului modelului nu sunt niciodată promovate direct în fapte ale
+feed-ului. Clientul acceptă în continuare snapshot-uri v1; deoarece generatorul vechi utiliza `false` ca substituent
+pentru absență, valoarea v1 `false` este normalizată ca necunoscută, în timp ce v1 `true` rămâne factuală.
+Versiunile de schemă necunoscute eșuează în mod sigur, iar ultimul cache valid rămâne disponibil. Fiecare model v2
+cu un context/capabilitate nenul(ă) trebuie să includă un `metadataEvidenceUrls[]` HTTPS fără credențiale; în caz
+contrar, validarea schemei eșuează, iar cache-ul nu este înlocuit. Tabelul catalogului afișează toate cele trei
+stări ca `✓`, `✕` și `?`.
 
 ### Combinații ghidate și acces MCP
 
-Valorile `familyId` confirmate supraviețuiesc suprapunerii la citire și controlează modulul pur
+Valorile `familyId` confirmate supraviețuiesc suprapunerii la citire și alimentează modulul pur
 `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). O familie este sugerată
-numai atunci când cel puțin doi furnizori distincți au conexiuni active și expun exact ID-ul de model selectat.
-Modelele dezactivate, furnizorii inactivi, ID-urile de model lipsă, familiile cu un singur membru și potrivirile
-ambigue de alias/prefix eșuează în mod sigur. Sugestiile utilizează strategia existentă `priority`, ordonând
-mai întâi cel mai mare buget lunar recurent; UI-ul le creează numai prin `POST /api/combos`.
+numai atunci când cel puțin doi furnizori distincți au conexiuni active și expun ID-ul exact al
+modelului selectat. Modelele dezactivate, furnizorii inactivi, ID-urile de model lipsă, familiile
+singleton și potrivirile ambigue de alias/prefix eșuează în mod sigur. Sugestiile utilizează strategia
+existentă `priority`, ordonând mai întâi cel mai mare buget lunar recurent; interfața le creează numai prin
+`POST /api/combos`.
 
-Interfața ghidată se află la `/dashboard/radar/combos`. Aceasta citește doar endpointurile locale
+Interfața ghidată se află la `/dashboard/radar/combos`. Ea citește doar endpoint-urile locale
 `GET /api/radar/catalog` și `GET /api/combos/builder/options`. Nu declanșează niciodată sincronizarea Radar,
-nu citește credențialele furnizorului și nu scrie direct în baza de date cu combinații.
+nu citește credențialele furnizorilor și nu scrie direct în baza de date a combinațiilor.
 
 Clienții MCP pot citi aceeași proiecție locală cu `omniroute_radar_catalog` (`read:radar`). Filtrele
 opționale `provider`, `familyId` și `enabledOnly` sunt evaluate după o singură citire locală
-`GET /api/radar/catalog`. Rezultatul său restricționat include metadatele catalogului, precum și furnizorul/modelul,
-numele afișat, `familyId`, cota, capabilitățile, starea de activare, originea și `disabledBy`; URL-urile de configurare,
-pașii, conexiunile, adresele de e-mail, cheile și datele de recomandare nu sunt returnate niciodată. Acest instrument
-este doar pentru citire și nu invocă niciodată `/api/radar/sync`.
+`GET /api/radar/catalog`. Rezultatul său închis include metadatele catalogului plus furnizorul/modelul,
+numele afișat, `familyId`, cota, capabilitățile, starea enabled, originea și `disabledBy`; URL-urile și
+pașii de configurare, conexiunile, adresele de e-mail, cheile și datele de recomandare nu sunt returnate
+niciodată. Acest instrument este doar pentru citire și nu apelează niciodată `/api/radar/sync`.
+Când feed-ul din cache este anterior catalogului instalat, `meta.olderThanRelease` este `true`, iar
+instrumentul returnează modelele din catalogul instalat, cu suprascrierile locale și marcajele pentru
+ștergere aplicate.
 
-### Marcatori de proveniență
+### Marcaje de proveniență
 
-Fiecare intrare îmbinată conține un câmp `origin`, pe care interfața îl afișează ca insignă:
+Fiecare intrare îmbinată conține un câmp `origin`, pe care interfața îl afișează sub forma unei insigne:
 
-- `"baseline"` — nemodificată față de catalogul static al versiunii.
-- `"radar"` — unul sau mai multe câmpuri au fost actualizate de flux.
-- `"local"` — operatorul are cel puțin o suprascriere locală pentru această intrare (suprascrierile
-  locale au întotdeauna prioritate față de flux, conform regulii 1, indiferent de ceea ce indică fluxul).
+- `"baseline"` — neschimbată față de catalogul static al versiunii.
+- `"radar"` — unul sau mai multe câmpuri au fost actualizate de feed.
+- `"local"` — operatorul are cel puțin o suprascriere locală pentru această intrare (suprascrierile locale
+  au întotdeauna prioritate față de feed, conform regulii 1, indiferent de ceea ce indică feed-ul).
 
 ---
 
-## Suprafețe locale — niciodată un proxy pentru feed
+## Suprafețele locale — niciodată un proxy de feed
 
-Familiile de rute Radar locale de mai jos susțin interfața de utilizare din `src/app/api/radar/`:
+Familiile de rute radar locale de mai jos susțin UI sub `src/app/api/radar/`:
 
-| Rută                           | Metodă | Scop                                                                                                                                            |
-| ------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Returnează catalogul combinat (`getRadarCatalog()`) din memoria cache locală.                                                                   |
-| `/api/radar/sync`              | POST   | Declanșează `syncRadar()` pe server; returnează starea rezultată.                                                                               |
-| `/api/radar/settings`          | GET    | Returnează `{ optIn, hasSupporterKey, supporterKeyMasked }` — niciodată cheia neprelucrată.                                                     |
-| `/api/radar/settings`          | POST   | Setează consimțământul și/sau cheia (criptată) de susținător.                                                                                   |
-| `/api/radar/referrals`         | GET    | Returnează `{ fixed, campaigns, tier }` din memoria cache locală — consultați [Linkuri de recomandare](#referral-links-free-credits) mai jos.   |
-| `/api/radar/offers`            | GET    | Returnează ofertele active din memoria cache locală live verificată; nu returnează niciodată cheia de susținător.                               |
-| `/api/radar/offers/sync`       | POST   | Declanșează pipeline-ul `syncRadarOffers()` de pe server, care utilizează exclusiv cheia live.                                                  |
-| `/api/radar/intel`             | GET    | Returnează datele Intel live locale verificate și un indicator boolean pentru recunoașterea susținătorului; niciodată o identitate sau o cheie. |
-| `/api/radar/intel/sync`        | POST   | Declanșează pipeline-ul `syncRadarIntel()` de pe server, care utilizează exclusiv cheia live.                                                   |
-| `/api/radar/status`            | GET    | Returnează starea locală, doar în citire, a setărilor/memoriei cache pentru catalog, recomandări, oferte și Intel, fără secrete.                |
-| `/api/radar/sync-all`          | POST   | Rulează toate cele patru module de sincronizare pe server și returnează o stare separată pentru fiecare feed.                                   |
-| `/api/radar/local-model-state` | GET    | Listează suprascrierile persistente și marcajele de ștergere pentru controalele de editare/restaurare.                                          |
-| `/api/radar/local-model-state` | PATCH  | Setează sau elimină câmpurile de suprascriere validate `displayName`/`enabled`.                                                                 |
-| `/api/radar/local-model-state` | PUT    | Creează sau elimină un marcaj de ștergere cu `{ provider, modelId, tombstoned }`.                                                               |
-| `/api/radar/local-model-state` | DELETE | Elimină câmpurile de suprascriere editabile, păstrând orice marcaj de ștergere.                                                                 |
+| Traseu                                | Metodă | Scop                                                                                                                                             |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/radar/catalog`                  | GET    | Returnează catalogul îmbinat (`getRadarCatalog()`) din memoria cache locală.                                                                     |
+| `/api/radar/sync`                     | POST   | Declanșează `syncRadar()` pe partea de server; returnează starea rezultată.                                                                      |
+| `/api/radar/settings`                 | GET    | Returnează `{ optIn }`.                                                                                                                          |
+| `/api/radar/settings`                 | POST   | Setează înscrierea de la `{ optIn: boolean }`.                                                                                                   |
+| `/api/radar/referrals`                | GET    | Returnează `{ fixed, campaigns, tier }` din memoria cache locală — consultați [linkurile de referință](#referral-links-free-credits) de mai jos. |
+| `/api/radar/promotions`               | GET    | Returnează `{ promotions, meta }` din memoria cache a promoțiilor locale.                                                                        |
+| `/api/radar/promotions/sync`          | POST   | Rulează `syncRadarPromotions()` pe partea de server când este înscris.                                                                           |
+| `/api/radar/promotions/{id}/feedback` | POST   | Trimite un vot anonim `works` sau `ended` atunci când este înscris la Sincronizarea radar.                                                       |
+| `/api/radar/offers`                   | GET    | Returnează intrările active din memoria cache a ofertelor moștenite.                                                                             |
+| `/api/radar/offers/sync`              | POST   | Rulează `syncRadarOffers()` pe partea de server când este înscris.                                                                               |
+| `/api/radar/intel`                    | GET    | Returnează Intel local verificat și metadatele sale din cache.                                                                                   |
+| `/api/radar/intel/sync`               | POST   | Declanșează `syncRadarIntel()` pe partea de server atunci când este înscris.                                                                     |
+| `/api/radar/status`                   | GET    | Returnează starea settings/cache locală numai în citire pentru catalog, recomandări, oferte și Intel, fără secrete.                              |
+| `/api/radar/sync-all`                 | POST   | Rulează sincronizarea pe server pentru catalog, recomandări, oferte vechi, promoții și Intel. Returnează o stare pentru fiecare feed.            |
+| `/api/radar/local-model-state`        | GET    | Listele au persistat înlocuiri și pietre funerare pentru controalele edit/restore.                                                               |
+| `/api/radar/local-model-state`        | PATCH  | Setează sau șterge câmpurile de anulare validate `displayName`/`enabled`.                                                                        |
+| `/api/radar/local-model-state`        | PUT    | Creează sau elimină o piatră funerară cu `{ provider, modelId, tombstoned }`.                                                                    |
+| `/api/radar/local-model-state`        | DELETE | Șterge câmpurile de modificare editabile, păstrând în același timp orice piatră funerară.                                                        |
 
-**Regulă strictă: aceste rute nu acționează niciodată ca proxy pentru serviciul de feed.** Browserul comunică întotdeauna
-doar cu serverul OmniRoute local. Cele patru module care interacționează cu serviciul Radar sunt
-`src/lib/radar/sync.ts` (catalog), `src/lib/radar/referralsSync.ts` (recomandări) și
-`src/lib/radar/offersSync.ts` (oferte), plus `src/lib/radar/intelSync.ts` (Intel); toate rulează
-pe server, niciodată pe client. Astfel, URL-ul feedului și orice cheie de susținător
-rămân complet absente din traficul de rețea destinat clientului.
+Browserul vorbește cu serverul local OmniRoute. Descărcările de fluxuri rulează pe partea de server în `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` și `intelSync.ts`.
 
-Toate endpointurile Radar returnează `404` când `RADAR_ENABLED` este dezactivat (consultați
-[Indicator](#flag-radar_enabled-default-off) mai sus) și procesează răspunsurile de eroare prin
-`buildErrorBody()`/`sanitizeErrorMessage()`, conform regulii de sanitizare a erorilor aplicabile
-întregului repo (`docs/security/ERROR_SANITIZATION.md`).
+Toate punctele finale Radar returnează `404` atunci când `RADAR_ENABLED` este dezactivat (consultați [Flag](#flag-radar_enabled-default-off) de mai sus) și direcționează răspunsurile de eroare prin `buildErrorBody()`/`sanitizeErrorMessage()` conform regulii de dezinfectare a erorilor la nivel de depozit (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Autentificare
 
-Toate endpointurile Radar necesită autentificare prin `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — un cookie de sesiune al panoului de administrare sau o cheie
-API cu permisiuni de administrare, aceeași barieră care protejează restul rutelor
-`/api/settings/*`. Verificarea `404` pentru indicatorul dezactivat rulează întotdeauna
-**înaintea** verificării autentificării, astfel încât o instalare cu `RADAR_ENABLED`
-dezactivat rămâne identică la nivel de octet (fără solicitare de autentificare doar pentru a afla
-că suprafața nu există); odată ce indicatorul este activat, o cerere neautentificată primește
-`401` înainte de orice citire sau scriere în baza de date. `GET /api/radar/settings` nu returnează
-niciodată cheia de susținător neprelucrată, indiferent de starea autentificării — doar forma
-mascată și un indicator boolean `hasSupporterKey`.
+Toate punctele finale Radar necesită autentificare prin `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — un cookie de sesiune de tablou de bord sau o cheie API de management, aceeași poartă care protejează restul `/api/settings/*`. Verificarea de semnalizare `404` rulează întotdeauna** înainte** verificarea auth, deci o instalare cu `RADAR_ENABLED` off rămâne identică cu octeții (nici o solicitare de auth doar pentru a afla că suprafața nu există); odată ce indicatorul este pornit, o solicitare neautentificată primește `401` înainte de orice citire sau scriere DB.
+
+`GET /api/free-tier/summary` servește catalogul gratuit utilizat de tabloul de bord. O suprapunere Radar actuală este disponibilă pentru fiecare apelant. Catalogul de lansări servește ca alternativă atunci când o suprapunere curentă nu este disponibilă. Totalurile existente și `perModel` onorează `?excludeTosAvoid=1`. Utilizarea instanței și token-urile rămase sunt disponibile numai cu autentificare.
+
+- `source` oferă `kind` (`release` sau `radar`), `version`, `generatedAt` și `servedAt` din catalog în UTC. Pentru o lansare, `version` este `null` și `generatedAt` este data de redactare a catalogului de lansare.
+- `realTokens` contorizează jetoanele recurente eligibile cu fiecare cotă partajată numărată o dată, excluzând intrările ToS-`avoid`. `socialGatedTokens` raportează totalul separat din spatele porților sociale. Ambele folosesc catalogul difuzat și aplică regulile titlurilor publice, indiferent de filtrul de interogare.
+- `rowSum` conține metoda `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens` și `retiredShare`. Se adaugă cote recurente rând cu rând, inclusiv oferte încheiate eligibile. `rowSumSource` identifică fluxul sau calculul eliberării. O metodă de alimentare lipsă sau neacceptată utilizează calculul eliberării. Clienții ar trebui să afișeze suma rândurilor alături de `realTokens` numai atunci când `rowSumSource` se potrivește cu `source.kind`.
+- `priceReference` este `{ yearlyUsd, lifetimeUsd, checkedAt }` atunci când feedul Radar difuzat include o referință validă. Este `null` altfel. `checkedAt` folosește `YYYY-MM-DD`.
+- Fiecare rând `perModel` include `inRelease` pentru calitatea de membru în catalogul de modele gratuite livrat și `routable` pentru calitatea de membru al furnizorului în registrul local.
+- `activePromotions` raportează `{ tokens, count, nextExpiry, asOf }` din memoria cache a promoțiilor locale. Este `null` atunci când Radar este dezactivat sau memoria cache este indisponibilă. Regulile de eligibilitate sunt enumerate în [Promoții](#promotions).
+
+### Cum să trimiteți un prospect de promovare
+
+Folosiți [formularul de promoție Radar pe GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) pentru a ne spune despre o ofertă de furnizor. Introduceți numele furnizorului, linkul ofertei de pe propriul site și ce include oferta. Dacă furnizorul nu are nicio pagină de ofertă, trimiteți un link către pagina sa de pornire și explicați unde ați văzut oferta în detalii.
+
+Adăugați data de încheiere, dacă o cunoașteți, unde ați văzut oferta și un link de sursă separat, dacă aveți unul. Completați ambele confirmări. Caseta de selectare a recompensei este opțională. Câmpurile pentru linkul de recomandare și termenii programului de recomandare sunt atât opționale, cât și publice.
+
+O persoană verifică fiecare client potențial înainte ca orice ofertă să fie publicată.
+
+### Oferte politica clubului
+
+1. O postare este un indiciu, nu o dovadă. Verificăm fiecare ofertă înainte de a trece pe listă. Dacă îl găsim pe site-ul propriu al furnizorului, primește o insignă „Verificată” și data la care am verificat-o. Dacă nu îl găsim acolo, poate merge în continuare pe listă, marcat ca neverificat.
+2. Ce primește: credite de înscriere, credite recurente, promoții limitate în timp, modele care sunt gratuite pentru o perioadă limitată de timp, bonusuri din programul oficial de recomandare al unui furnizor și oferte pe care le-am negociat singuri.
+3. Ceea ce nu intră niciodată: coduri terță parte, chei partajate, link-uri scurtate, link-uri din afara domeniului furnizorului, trucuri cu mai multe conturi, lacune de facturare, oferte „conectați-vă portofelul” și orice are nevoie de software terță parte. Doar oferte reale. Fara trucuri.
+4. Unele link-uri sunt link-uri de referință. Majoritatea sunt ale noastre. Dacă sugerați o ofertă pe care o aprobăm și trimiteți propriul link de recomandare împreună cu aceasta, vă arătăm linkul pentru acea ofertă timp de 7 zile, atâta timp cât termenii programului permit postarea publică. După aceea, oferta revine la link-ul nostru sau la pagina oficială. Fiecare link de recomandare spune „Link de recomandare” lângă buton, cu linkul oficial lângă el. Enumerăm doar programe de recomandare ai căror termeni permit postarea publică.
+5. Promoțiile nu schimbă numerele noastre gratuite. În timp ce o promoție este activă, aceasta apare ca un plus etichetat deasupra numărului oficial și dispare când promoția se termină. Doar promoțiile pe care furnizorul le indică în jetoane sunt luate în considerare pentru acel plus. Creditele în dolari rămân în dolari.
+6. Boții găsesc doar oferte. O persoană le aprobă pe fiecare, pe rând. Un bot renunță la o ofertă numai când expiră sau când pagina pe care am verificat-o este în jos de două ori la rând.
+7. În mod implicit, nu păstrăm numele, identificatorul sau textul celui care a trimis un client potențial. Vrei o recompensă? Bifați caseta din formularul de clienți potențiali, adăugați linkul de recomandare sau ambele. Prima persoană care trimite o ofertă care se dovedește a fi valabilă primește o recompensă odată ce oferta este lansată. Un link de recomandare pe care îl trimiteți rămâne în ofertă timp de 7 zile (a se vedea punctul 4), iar orice plătește programul pentru înscrieri prin intermediul acestuia vă ajunge. Ambele câmpuri de referință sunt publice, ca și restul problemei.
+8. Oricine poate marca o ofertă „Funcționează” sau „Încheiat”. Numărările apar pe card și se resetează atunci când oferta se schimbă sau un membru al echipei o aprobă din nou. Trei sau mai multe voturi „Încheiate”, depășind numărul „Funcționează”, mutați oferta în fața cecurilor noastre și adăugați o notă „Verificăm”. Voturile nu renunță niciodată la o ofertă. Nu păstrăm cine a votat. Un vot păstrează doar un ID amestecat, iar limita anti-abuz păstrează o formă amestecată a adresei dvs. IP timp de 10 minute.
 
 ---
 
-## Oferte pentru susținători
+## Promoții
 
-Ofertele folosesc propriul artefact semnat, `GET /v1/offers/latest`, și nu partajează niciodată memoria cache a catalogului sau pe cea a recomandărilor. Endpointul serverului necesită o cheie Bearer validă pentru susținători live; nu există o alternativă pentru comunitate. Prin urmare, `syncRadarOffers()` se oprește înainte de a accesa rețeaua atunci când indicatorul funcționalității este dezactivat, operatorul nu și-a dat consimțământul sau nu este configurată nicio cheie pentru susținători.
+Deschide** Promoții** în Radar pentru a vedea ofertele din feedul `GET /v1/promotions/latest` semnat. Pagina tabloului de bord este `/dashboard/radar/offers`. Acesta ascunde intrările la ora de încheiere și afișează datele de început și de încheiere când le furnizează feedul.
 
-După un GET reușit, clientul verifică semnătura Ed25519 pentru octeții exacți ai răspunsului, validează `RadarOffersFeedSchema`, impune ca atât corpul semnat, cât și antetul `x-omniroute-feed-tier` să indice `live`, impune o versiune cu notație punctată strict mai nouă și abia apoi înlocuiește atomic `radar_offers_cache` (migrarea `144_radar_offers_cache.sql`). Se aplică aceeași limită de 10 MB pentru antet plus flux utilizată de celelalte fluxuri. Erorile de semnătură, schemă, nivel, reluare, dimensiune, HTTP și rețea păstrează toate ultima memorie cache verificată.
+Fiecare card listează condițiile, inclusiv porți, cum ar fi un card necesar sau un număr de telefon. Ofertele disponibile numai în cadrul instrumentului unui furnizor includ** Doar în interiorul instrumentului** insigna. Cărțile arată** Verificat pe pagina furnizorului** sau** Neverificat** bazat pe `verified`. Data verificării apare separat după** Verificat pe pagina furnizorului pe** sau** Verificat manual pornit** , în funcție de metoda de verificare. Creditele exprimate în dolari sunt afișate în dolari. Când un card are un link de recomandare,** Link de referință** apare alaturi** Înscrie-te** . The** Pagina oficială (fără trimitere)** link-ul se află lângă el.
 
-Structura închisă a ofertelor acceptă trei tipuri comparabile de beneficii: procent în puncte de bază, credit în unități monetare minore sau zile de probă. O ofertă a unui partener trebuie să includă o referință publică de același tip, iar beneficiul său trebuie să fie strict mai mare; ofertele oficiale nu au o referință de partener. URL-urile trebuie să folosească HTTPS și să nu conțină date de autentificare. `getRadarOffers()` revalidează în mod defensiv sarcina utilă din memoria cache și filtrează intrările expirate la fiecare citire locală; `/dashboard/radar/offers` filtrează din nou intrările expirate înainte de randare, folosește textul în portugheză atunci când este disponibil, cu engleza drept variantă de rezervă, și etichetează explicit ofertele partenerilor.
+Browserul citește `GET /api/radar/promotions` pentru a încărca memoria cache locală. Poate solicita o reîmprospătare prin `POST /api/radar/promotions/sync`. `syncRadarPromotions()` descarcă feedul după înscriere și verifică semnătura înainte de a analiza și de a stoca în cache încărcarea utilă. Programatorul orar reîmprospătează memoria cache a promoțiilor odată ce este veche de cel puțin șase ore. O versiune de feed egală actualizează timpul de preluare. O reîmprospătare eșuată lasă cache-ul disponibil.
 
-Browserul apelează numai rute locale: citește instantaneul mascat al setărilor, solicită `POST /api/radar/offers/sync` pentru actualizarea pe server, apoi citește `GET /api/radar/offers`. În absența unei chei, afișează linkurile existente pentru contribuitori și susținere în loc să încerce o solicitare către flux. Linkurile externe ale ofertelor se deschid într-o filă nouă cu `noopener noreferrer`. În această versiune nu este expus niciun instrument MCP `radar_offers`.
+`GET /api/free-tier/summary` numără promoțiile active separat în `activePromotions`. O ofertă se califică dacă a început, are o dată de încheiere viitoare, oferă jetoane API și nu are porți. Suma acceptă sume zilnice, lunare și unice. Cantitățile zilnice se folosesc 30 de zile. Pentru fiecare furnizor, suma ia cea mai mare sumă eligibilă. Ambele state de verificare se pot califica. Cifra recurentă, `rowSum` și `socialGatedTokens` sunt calculate din catalogul de nivel gratuit.
 
----
-
-## Radar Intel, insigna de susținător și CLI
-
-Intel este un artefact semnat disponibil la `GET /v1/intel/latest`. Schema închisă `RadarIntelFeedSchema` acceptă numai clasamente ELO deținute de Radar, derivate de curatorul privat din comparații confirmate, precum și diferențe factuale de vechime/număr ale catalogului, derivate din instantanee semnate ale catalogului. Metodologia este fixată la un rating inițial de 1000 și K=32. Un clasament gol este valid atunci când nu a fost confirmată nicio comparație; clientul nu generează niciodată unul în mod sintetic.
-
-`syncRadarIntel()` aplică aceleași cerințe ca ofertele: Bearer pe server, expirare după 30 de secunde, limită de flux de 10 MiB, verificare Ed25519 a octeților exacți, schemă strictă, cerința `live` pentru corp/antet, prag minim de versiune și păstrarea ultimei memorii cache valide. După ce un instantaneu live verificat este stocat persistent, clientul derivă `radar:<sha256(supporter key)>`, stochează numai acea identitate unidirecțională și emite evenimentul dedicat de recunoaștere `radar_supporter`. Insigna sa `radar-supporter` este idempotentă și acordă zero XP; nu actualizează niciodată clasamentele și nu reutilizează `token_share`. `/dashboard/radar/intel` randează insigna numai pe baza metadatelor verificate din memoria cache locală.
-
-CLI-ul expune `omniroute radar status` și `omniroute radar sync`. Ambele comunică numai cu API-ul OmniRoute local. `status` efectuează o solicitare doar pentru citire `GET /api/radar/status`; `sync` trimite o singură solicitare `POST /api/radar/sync-all` și afișează câte un rezultat pentru fiecare flux. Niciuna dintre comenzi nu citește, nu acceptă și nu afișează cheia de susținător și niciuna nu contactează direct serviciul Radar.
+Ofertele folosesc propriul artefact semnat, `GET /v1/offers/latest` și un cache separat. `syncRadarOffers()` descarcă fluxul atunci când semnalizarea caracteristicii este activată și operatorul a acceptat. După oprire, fluxul necesită, de asemenea, un permis Radar valid.
 
 ---
 
-## Linkuri de recomandare (credite gratuite)
+## Radar Intel, insigna de suporter și CLI
 
-Linkurile de recomandare sunt furnizate dintr-un flux **independent, mereu actualizat** —
-`GET /v1/referrals/latest` — separat de fluxul catalogului. Acest lucru este intenționat:
-fluxul catalogului pentru nivelul community este un instantaneu care poate avea o vechime
-de până la 30 de zile, astfel încât un link de recomandare extras din acesta rămânea în
-urma listei reale de linkuri a serverului cu aceeași perioadă (un link de recomandare
-adăugat recent putea să nu ajungă la un utilizator free/community timp de până la o
-lună). Fluxul de recomandări elimină această întârziere prin sincronizarea după propria
-cadență, mult mai scurtă.
+Intel este un artefact semnat la `GET /v1/intel/latest`. `RadarIntelFeedSchema` închis acceptă numai clasamentele ELO deținute de Radar, derivate de curatorul privat din comparații confirmate și din deltele age/count din catalogul factual derivate din instantanee de catalog semnate. Metodologia este fixată la ratingul inițial 1000 și K = 32. Un clasament gol este valabil atunci când nu a fost confirmată nicio comparație; clientul nu sintetizează niciodată unul.
+
+`syncRadarIntel()` descarcă feedul după înscriere și verifică octeții exacti de răspuns cu Ed25519 înainte de validarea schemei. După oprire, alimentarea necesită și o trecere Radar validă. O versiune mai nouă înlocuiește instantaneul local, iar o versiune egală actualizează doar timpul de preluare. Un `404` din amonte returnează `{ status: "unpublished" }` și șterge memoria cache Intel. Alte erori HTTP păstrează memoria cache. Pagina principală Radar arată legătura Intel când starea locală raportează un cache disponibil. Deschiderea `/dashboard/radar/intel` arată direct starea goală atunci când nu este disponibil niciun instantaneu.
+
+Insigna `radar-supporter` recunoaște primii susținători Radar. Premiile existente rămân înregistrate. Sincronizarea radar nu mai emite insigna.
+
+CLI expune `omniroute radar status` și `omniroute radar sync`. Ambele comunică cu OmniRoute API local. `status` citește `GET /api/radar/status`. `sync` trimite un `POST /api/radar/sync-all` și tipărește rezultatul pentru fiecare flux.
+
+---
+
+## Link-uri de recomandare (credite gratuite)
+
+Radarul sincronizează linkurile de recomandare din fluxul `GET /v1/referrals/latest` autonom pe propriul program. Fluxul este deschis fără o stea GitHub.
 
 ```ts
-// Corpul răspunsului GET /v1/referrals/latest (semnat cu Ed25519, aceeași cheie fixată ca
-// pentru fluxul catalogului):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — determinist: max(updatedAt) pentru toate linkurile
-                                  // de recomandare, astfel încât două cereri identice produc exact
-                                  // aceiași octeți semnați/aceeași semnătură
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // prezent la FIECARE nivel, inclusiv fără autentificare/community
-    campaigns: RadarReferral[],  // populat numai pentru o cheie Bearer validă și activă (supporter);
-                                  // cererile fără autentificare/cu o cheie expirată primesc []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Spre deosebire de fluxul catalogului, acest corp nu conține deloc câmpul `tier` —
-serverul decide ce să includă pentru fiecare cerere pe baza cheii `Authorization`, astfel
-încât antetul de răspuns `x-omniroute-feed-tier` este SINGURA sursă pentru nivelul
-furnizat (`referralsSync.ts::syncRadarReferrals`); un antet absent/nerecunoscut este
-retrogradat la `"community"`, presupunerea cu cele mai puține privilegii.
-`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) validează întregul
-corp, reutilizând aceeași schemă `RadarReferralSchema` pentru fiecare recomandare,
-exportată din `feedSchema.ts`, astfel încât ambele fluxuri să valideze identic
-recomandările individuale. Fiecare `RadarReferral.url` trebuie să fie `https://` — un
-url `http://` nu trece validarea schemei.
+Corpul nu poartă câmp `tier`. Antetul răspunsului `x-omniroute-feed-tier` este sursa pentru nivelul de difuzare (`referralsSync.ts::syncRadarReferrals`); un antet absent/unrecognized se degradează la `"community"`, ipoteza cel mai puțin privilegiată. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) validează întregul corp. Ambele liste folosesc `RadarReferralWithDisclosureSchema`, care extinde `RadarReferralSchema` cu câmpuri opționale `officialUrl`, `userBenefit`, `projectBenefit` și `termsUrl`. Analizatorul ignoră un câmp opțional malformat și păstrează restul intrării. Fiecare recomandare URL trebuie să folosească HTTPS.
 
-VECHIUL câmp `referrals` încorporat în catalog din `RadarFeedSchema` (`feedSchema.ts`)
-este păstrat pentru compatibilitate retroactivă cu fluxurile catalogului deja memorate
-în cache, însă `getRadarReferrals()` nu îl mai citește — consultați
-[Accesor](#accesor) mai jos.
+Câmpul `referrals` încorporat în catalog OLD de pe `RadarFeedSchema` (`feedSchema.ts`) este păstrat pentru comparație cu fluxurile de catalog deja stocate în cache, dar `getRadarReferrals()` nu îl mai citește — vezi [Accesor](#accessor) de mai jos.
 
 ### Sincronizare
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) este SINGURUL modul care
-accesează rețeaua pentru recomandări, reproducând exact contractul lui `syncRadar()`:
-indicator dezactivat → `disabled`; consimțământ fals → `opt_out`; descarcă
-`${RADAR_FEED_URL}/v1/referrals/latest` (aceleași suprascrieri de ramificare
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` ca pentru catalog), verifică semnătura Ed25519
-pentru octeții exacți ai răspunsului (`verifyFeedBytes`), validează folosind
-`RadarReferralsFeedSchema` și memorează în cache în tabelul `radar_referrals_cache`
-(migrarea `142_radar_referrals_cache.sql`) — un tabel complet separat de
-`radar_feed_cache` al catalogului. O limită de 10 MB pentru răspuns și un prag inferior
-pentru `generatedAt` resping un flux primit care este mai vechi decât cel din cache,
-protejând împotriva reluării unui artefact semnat mai vechi. Un marcaj temporal egal este
-acceptat: serverul atribuie intenționat variantelor community și live ale recomandărilor
-același `generatedAt` determinist, astfel încât conținutul semnat și nivelul furnizat se
-pot schimba după modificarea unei chei supporter fără ca setul de linkuri subiacent să se
-schimbe. Nu generează niciodată excepții — returnează întotdeauna un obiect de stare;
-erorile nu conțin niciodată o urmă a stivei în `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) se ocupă de solicitările de rețea pentru recomandări. Returnează `disabled` când steag-ul este dezactivat și `opt_out` când sincronizarea este dezactivată. Descarcă `${RADAR_FEED_URL}/v1/referrals/latest` folosind aceleași suprascrieri `RADAR_FEED_URL` și `RADAR_FEED_PUBKEY` furk ca și catalogul. Fluxul de referințe rămâne deschis fără permisiunea Radar. Clientul verifică semnătura Ed25519 peste octeții de răspuns exact (`verifyFeedBytes`), validează fluxul față de `RadarReferralsFeedSchema` și îl memorează în cache în tabelul `radar_referrals_cache` (migration `142_radar_referrals_cache.sql`), separat de `radar_feed_cache`. O limită de răspuns de 10 MB și un nivel `generatedAt` resping un flux de intrare mai vechi decât cel stocat în cache, protejând împotriva reluării unui artefact semnat mai vechi. Este acceptată o ștampilă de timp egală: gazda oficială publică un fișier de recomandare pentru fiecare publicație, difuzat cu nivelul `community` și ștampilat cu `generatedAt` al publicației respective, astfel încât preluarea aceleiași publicații din nou returnează aceeași marcaj de timp. Never throws — returnează întotdeauna un obiect de stare; erorile nu poartă niciodată o urmă de stivă în `reason`.
 
-Două declanșatoare mențin actualizat cache-ul recomandărilor, ambele fiind independente
-de cadența de 24h a catalogului:
+Două declanșatoare mențin cache-ul referințelor calde, ambele independente de cadența proprie de 24 de ore a catalogului:
 
-- **Sincronizare la citire** — `GET /api/radar/referrals` apelează el însuși
-  `syncRadarReferrals()` în linie ori de câte ori cache-ul lipsește sau este mai vechi
-  decât `REFERRALS_STALE_MS` (1h, `shouldSyncReferralsOnRead()`), înainte de a furniza
-  răspunsul. Acesta este mecanismul care face ca linkurile fixe să fie „mereu actualizate”
-  chiar la următoarea încărcare a panoului de control, fără a aștepta vreun temporizator
-  din fundal.
-- **Sincronizare secundară a planificatorului** — `radarSchedulerTick()` (`scheduler.ts`)
-  evaluează independent vechimea recomandărilor la același interval orar utilizat pentru
-  catalog, apelând `syncRadarReferrals()` atunci când este necesar. Aceasta rulează
-  indiferent dacă sincronizarea catalogului era sau nu necesară în acel interval și nu
-  afectează niciodată forma lui `RadarTickResult` (doar un efect secundar de tip
-  best-effort, ignorat în caz de eroare).
+- **Sincronizare la citire** — după înscriere, `GET /api/radar/referrals` apelează `syncRadarReferrals()` inline ori de câte ori memoria cache lipsește sau cel puțin `REFERRALS_STALE_MS` vechi (6h, `shouldSyncReferralsOnRead()`), înainte de a difuza răspunsul. Acesta este ceea ce face ca linkurile fixe să fie „întotdeauna actuale” pentru următoarea încărcare a tabloului de bord, fără a aștepta vreun temporizator de fundal.
+- **Sincronizare laterală a planificatorului** — `radarSchedulerTick()` (`scheduler.ts`) evaluează în mod independent starea de referință a referințelor pe aceeași bifă orară utilizată pentru catalog, apelând `syncRadarReferrals()` când scade. Aceasta rulează indiferent dacă catalogul în sine a fost datorat acelei căpușe și nu afectează niciodată forma lui `RadarTickResult`(doar efectul secundar cel mai bun efort, înghițit în caz de eroare).
 
 ### Accesor
 
-`src/lib/radar/index.ts` exportă doi accesori numai în citire, ambii negenerând niciodată
-excepții (același contract defensiv ca `getRadarCatalog()` — un indicator dezactivat,
-absența cache-ului sau un conținut din cache corupt sunt toate rezolvate la forma goală
-în locul unei erori):
+`src/lib/radar/index.ts` exportă doi accesorii numai pentru citire. Acestea returnează rezultate goale atunci când indicatorul este dezactivat, sincronizarea nu are consimțământ sau memoria cache lipsește sau este invalidă.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  citește din `radar_referrals_cache` (prin `getRadarReferralsCache()`) și validează
-  folosind `RadarReferralsFeedSchema` — **nu** cache-ul catalogului.
-- `getDefaultReferralFor(provider)` → recomandarea `fixed` cu `isDefault: true` pentru
-  furnizorul respectiv sau `null`. Verifică numai `fixed` — o campanie nu este niciodată
-  utilizată drept link „implicit” al unui furnizor.
+- `getRadarReferrals()` citește linkuri fixe și campanii din `radar_referrals_cache` și le validează cu `RadarReferralsFeedSchema`. `filterLiveCampaigns()` păstrează campaniile fără o dată de încheiere și cele al căror `validUntil` este în viitor. O campanie scade din răspuns la ora de încheiere.
+- `getDefaultReferralFor(provider)` → trimiterea `fixed` cu `isDefault: true` pentru furnizorul respectiv sau `null`. Se uită doar la `fixed` — o campanie nu este niciodată folosită ca link „implicit” al unui furnizor.
 
-Regula efectivă care stabilește „care recomandare este cea implicită pentru un furnizor”
-se află în `findDefaultReferral()` (`src/lib/radar/referrals.ts`), o funcție pură,
-restrânsă, **fără import DB** — poate fi importată în siguranță într-o componentă
-`"use client"`. `getRadarReferrals`/`getDefaultReferralFor` (din `index.ts`) importă
-`@/lib/db/radar` și, prin urmare, rămân disponibile numai pe server; panoul de control
-al furnizorilor importă direct `referrals.ts` în loc de `index.ts` (consultați mai jos)
-pentru a evita includerea `better-sqlite3` în pachetul pentru browser.
+Regula actuală „care recomandare este implicită pentru un furnizor” se află în `findDefaultReferral()` (`src/lib/radar/referrals.ts`), o mică funcție pură cu** fără import DB** — este sigur să importați într-o componentă `"use client"`. `getRadarReferrals`/ `getDefaultReferralFor` (în `index.ts`) trage în `@/lib/db/radar` și, prin urmare, rămâne doar pentru server; tabloul de bord al furnizorilor importă `referrals.ts` direct în loc de `index.ts` (vezi mai jos) pentru a evita gruparea `better-sqlite3` în browser.
 
 ### `GET /api/radar/referrals`
 
-Urmează exact aceeași ordine a verificărilor ca toate celelalte rute Radar: `RADAR_ENABLED` dezactivat →
-`404` (verificat primul, comportament identic la nivel de octet); neautentificat → `401`; în caz contrar,
-declanșează o sincronizare la citire (vezi mai sus) când datele sunt învechite, apoi răspunde cu `200` și
-`{ fixed, campaigns, tier }` — `tier` provine direct din rândul cache-ului (posibil tocmai reîmprospătat)
-și are un rol pur informativ (determină mesajul subtil de upsell din interfața descris mai jos). Nu
-intermediază niciodată direct serverul de feed — propriul cod sursă al rutei nu conține niciun apel `fetch(`;
-rețeaua este accesată exclusiv din `syncRadarReferrals()`, conform aceluiași principiu de utilizare
-doar a cache-ului local ca în `/api/radar/catalog`.
+Urmează exact aceeași ordine de poartă ca orice altă rută radar: `RADAR_ENABLED` off → `404` (bifat mai întâi, inerție identică pentru octeți); neautentificat → `401`; în caz contrar, declanșează o sincronizare la citire (vezi mai sus) atunci când este învechit, apoi `200` cu `{ fixed, campaigns, tier }` — `tier` vine direct din rândul cache (posibil doar reîmprospătat) și este pur informativ. Niciodată nu trimite serverul de feed direct proxy — sursa proprie a rutei nu conține apel `fetch(` ; rețeaua se întâmplă doar în interiorul `syncRadarReferrals()`, același principiu local-cache-only ca `/api/radar/catalog`.
 
-### Interfața panoului de control — fila „Credite gratuite” din `/dashboard/radar`
+### Tabloul de bord UI — „Credite gratuite” pe `/dashboard/radar`
 
-Reutilizează pagina Radar existentă (`src/app/(dashboard)/dashboard/radar/page.tsx`) ca
-a doua filă, în locul unei rute noi — o suprafață mai redusă de rutare/i18n pentru o funcționalitate care
-este o variație a datelor deja preluate de pagină. După activare, bara de file oferă
-**Catalog** (tabelul existent) și **Credite gratuite**:
+Refolosește pagina Radar existentă (`src/app/(dashboard)/dashboard/radar/page.tsx`) ca a doua filă în loc de o nouă suprafață de rută — mai puțin routing/i18n pentru o caracteristică care este o variație a datelor pe care pagina le preia deja. Odată înscris, bara de file oferă** Catalog** (tabel existent) și** Credite gratuite** :
 
-- Linkurile fixe sunt grupate după furnizor, fiecare afișând `requiredAction` (când este prezent)
-  și un buton `target="_blank" rel="noopener noreferrer"` către URL-ul de recomandare.
-- Campaniile afișează aceleași informații, plus `validUntil` când este prezent.
-- Când `campaigns` este gol **și** nivelul furnizat este `community`, interfața afișează o
-  scurtă notă de upsell („campaniile pe perioadă limitată sunt un beneficiu suplimentar pentru susținători”) — aceasta **nu**
-  ascunde și nu restricționează niciodată lista linkurilor fixe, care rămâne complet populată pentru fiecare nivel. Mesajul
-  de upsell este doar o sugestie discretă, niciodată un blocaj.
+- Cărțile a căror `requiredAction` începe cu `Referral link · Prefer no referral?` arată** Link de referință** lângă** Înscrie-te** , cu** Pagina oficială (fără trimitere)** alături de ea. Legătura oficială este primară atunci când `userBenefit` este absent sau `null`. Termenii programului au propriul link atunci când sunt disponibile.
+- Cărțile a căror acțiune începe cu `No referral ·` arată doar linkul oficial. Cardurile vechi arată instrucțiunile existente și a** Revendicați credite** legătură.
+- Campaniile arată data de încheiere atunci când este prezentă. Link-urile se deschid într-o filă nouă cu `noopener noreferrer`.
 
-### Link de recomandare pe numele furnizorului (panoul de control al furnizorilor)
+### Antetul furnizorului
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-asocia deja numelui furnizorului un link către `providerInfo.website`, atunci când era prezent, cu un
-precedent pentru un link monetizat: nota privind linkul de parteneriat Kimi (Moonshot AI)
-(cheia i18n `providers.kimiPartnerLinkNote`). D28 reutilizează exact același tipar de notă discretă
-pentru recomandările implicite Radar, în loc să introducă o cheie nouă.
+Numele furnizorului trimite către site-ul oficial. Când este disponibilă o recomandare, se afișează `ReferralDisclosure`** Link de referință** lângă** Înscrie-te** . Pagina oficială este acțiunea principală. Termenii programului au propriul link atunci când sunt disponibile.
 
-Cuplare slabă, în mod intenționat:
+`ProviderDetailPageClient` citește lista fixă din `GET /api/radar/referrals`. O intrare Radar furnizează legăturile antet atunci când tipul lor este `fixo`, `isDefault` este adevărat, `referralDisclosureOf(requiredAction)` returnează `"referral"` și `officialUrl` este prezent. URL său oficial și trimiterea au prioritate față de link-urile din catalog.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  este o funcție **pură** — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — fără nicio dependență de `@/lib/radar` sau `@/lib/db/*`. Fișierul `providerPageUtils.ts`, în
-  ansamblu, rămâne lipsit de aceste importuri (fapt verificat de
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (o componentă `"use client"`) este singurul loc în care este permisă
-  preluarea datelor Radar — prin `fetch("/api/radar/referrals")`, același tipar bazat pe o rută locală
-  pe care îl folosește chiar pagina panoului de control Radar — și calculează recomandarea implicită
-  în client cu `findDefaultReferral()` din fișierul fără dependențe de DB `src/lib/radar/referrals.ts`.
-- Cu `RADAR_ENABLED` dezactivat, solicitarea returnează 404, `referralUrl` rămâne `null`, iar
-  `resolveProviderHeaderLink()` returnează neschimbat `website` static din catalog — pagina
-  furnizorului este identică la nivel de octet cu cea de dinaintea existenței acestei funcționalități. Același rezultat apare când
-  încă nu există un cache sau când nu există nicio recomandare implicită pentru furnizorul respectiv.
-- Când se aplică o recomandare implicită, `ProviderPageHeader` primește `isReferralLink`
-  și afișează aceeași notă/descriere discretă ca linkul de parteneriat Kimi (reutilizând cheia
-  `providers.kimiPartnerLinkNote`) — niciodată un tratament vizual nou și separat.
+Dacă nicio intrare Radar nu se califică, `resolveProviderHeaderLinks()` utilizează catalogul `website` și opțional `referral`. Aceasta acoperă un radar dezactivat, sincronizare fără consimțământ, un cache gol și un furnizor fără trimitere implicită. Linkurile sponsorului vechi folosesc catalogul URL.
+
+`ProviderSchema` validează câmpul opțional `referral` pe constantele furnizorului:
+
+- `url` este referința HTTPS URL.
+- `userBenefitKey` este o cheie în mesajele UI sau `null` în limba engleză.
+- `termsUrl` este HTTPS URL necesar pentru termenii programului.
 
 ---
 
-## Cum să găzduiești singur un flux
+## Cum să găzduiești singur un feed
 
-Un fork sau un operator care dorește control deplin asupra catalogului își poate rula propriul serviciu de flux fără a modifica codul clientului:
+Un furk sau self-hoster care dorește control deplin asupra catalogului își poate publica propriul feed fără a atinge codul clientului. Orice gazdă statică care setează anteturi de răspuns pe cale o poate servi.
 
-1. Expune un endpoint `GET /v1/catalog/latest` care returnează un corp JSON ce respectă `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — la nivel superior: `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` și `totals`. Respectă `x-omniroute-radar-schema: 2`; un server compatibil cu tranziția ar trebui ca, pentru cererile care nu îl includ, să utilizeze implicit un artefact v1 semnat separat.
-2. Semnează octeții exacți ai răspunsului cu o pereche de chei Ed25519 și returnează semnătura base64 în antetul de răspuns `x-omniroute-feed-signature`.
-3. Setează `RADAR_FEED_URL` la noul URL de bază și `RADAR_FEED_PUBKEY` la cheia publică aferentă (SPKI DER codificată base64 sau PEM) — consultă
-   [referința variabilelor de mediu](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Activează `RADAR_ENABLED` și înscrie-te prin `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Creați un catalog JSON care să satisfacă `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) cu `schemaVersion: 2`. Oferiți fiecărui instantaneu nou un `version` mai mare decât cel de dinainte. A se vedea [etajul versiunii](#version-floor).
+2. Semnați octeții exacti de fișier cu o pereche de chei Ed25519. Serviți fișierul la `GET /v1/catalog/latest` cu semnătura base64 în antetul răspunsului `x-omniroute-feed-signature`. Publicați fișierul și semnătura acestuia împreună, deoarece OmniRoute respinge un corp care nu se potrivește cu semnătura sa. Setați și `x-omniroute-feed-tier` la `community`. Fără acel antet, OmniRoute utilizează câmpul `tier` al corpului semnat. OmniRoute trimite `x-omniroute-radar-schema: 2` cu cererea de catalog, iar o gazdă statică o poate ignora.
+3. Setați `RADAR_FEED_URL` la noua bază URL și `RADAR_FEED_PUBKEY` la cheia publică potrivită (base64-DER SPKI sau PEM) — vedeți [referința env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Cu ecranele radar activate, înscrieți-vă prin `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nu sunt necesare alte modificări ale codului — `verifyFeedBytes()` preia automat suprascrierea (`getFeedPublicKeys()` din `src/lib/radar/pinnedKeys.ts`), iar compararea versiunilor, validarea schemei și regulile de îmbinare se aplică în mod identic unui flux găzduit pe cont propriu.
+Nu sunt necesare alte modificări de cod — `verifyFeedBytes()` preia automat anularea (`getFeedPublicKeys()` în `src/lib/radar/pinnedKeys.ts`), iar compararea versiunilor, validarea schemei și regulile de îmbinare se aplică în mod identic unui feed auto-găzduit.
 
-Linkurile de recomandare (consultă secțiunea [Linkuri de recomandare (credite gratuite)](#referral-links-free-credits) de mai sus) reprezintă un artefact separat și opțional: un fork care expune doar `/v1/catalog/latest` funcționează în continuare pe deplin — `syncRadarReferrals()` revine la `{ status: "error" }` la un răspuns `404` de la `/v1/referrals/latest`, iar memoria cache rămâne pur și simplu goală, astfel încât `GET /api/radar/referrals` continuă să returneze `{ fixed: [], campaigns: [], tier: null }` în loc să provoace eșecul restului paginii. Pentru a oferi și linkuri de recomandare, expune `GET /v1/referrals/latest` astfel încât să respecte `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) și semnează-l cu aceeași pereche de chei Ed25519 ca fluxul catalogului.
+Link-urile de recomandare (vezi [Link-uri de recomandare (credite gratuite)](#referral-links-free-credits) de mai sus) sunt un artefact separat, opțional: un furk care servește doar `/v1/catalog/latest` încă funcționează complet — `syncRadarReferrals()` se degradează la `{ status: "error" }` pe un `404` de la `/v1/referrals/latest` și memoria cache rămâne pur și simplu goală, așa că `GET /api/radar/referrals` continuă să revină `{ fixed: [], campaigns: [], tier: null }` în loc de restul paginii. Pentru a oferi, de asemenea, linkuri de recomandare, serviți `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) și semnați-l cu aceeași pereche de chei Ed25519 ca fluxul de catalog.
 
-Ofertele pentru susținători reprezintă un alt artefact opțional. Pentru a le furniza, implementează `GET /v1/offers/latest` folosind schema închisă `RadarOffersFeedSchema` (`src/lib/radar/offersFeedSchema.ts`), impune un drept de acces activ, returnează `x-omniroute-feed-tier: live` și semnează octeții exacți cu aceeași cheie. Un fork care omite acest endpoint păstrează neschimbat comportamentul catalogului și al recomandărilor; reîmprospătarea ofertelor eșuează fără efecte distructive, iar ultima memorie cache locală verificată a ofertelor rămâne disponibilă.
+Promoțiile folosesc artefactul opțional `GET /v1/promotions/latest`. Serviți forma acceptată de `parseRadarPromotionsFeed()` în `src/lib/radar/promotionsSchema.ts`. Setați antetul răspunsului `x-omniroute-feed-tier` la `live` și semnați octeții exacti cu aceeași cheie.
 
-Datele Intel sunt opționale în același mod. Un operator își poate găzdui singur `GET /v1/intel/latest` folosind `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), poate impune un drept de acces activ, poate returna `x-omniroute-feed-tier: live` și poate semna octeții exacți cu cheia Ed25519 partajată. Omiterea endpointului lasă neschimbate catalogul, recomandările și ofertele; reîmprospătarea Intel păstrează orice ultim instantaneu local verificat.
+Intel este opțional în același mod. Un auto-găzduitor poate servi `GET /v1/intel/latest` folosind `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) și poate semna octeții exacti cu cheia partajată Ed25519. Un `404` de la acest punct final șterge memoria cache Intel locală.
 
 ---
 

@@ -26,9 +26,9 @@ Tosaíocht: déantar an séanadh a sheiceáil ar dtús (bíonn iontráil diúlta
 
 ## Dhá chokepoint, ní ceann amháin
 
-Baineann an ceacht ó #6512 (scagaire catalóige `hidePaidModels` -only fós le bealach `auto/*` chuig samhail íoctha, ós rud é gur tógadh an linn iarrthóirí teaglama go neamhspleách) go comhionann anseo. Glaoitear an tuar meaitseála `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ó BOTH:
+Baineann an ceacht ó #6512 (scagaire catalóg `hidePaidModels` -only fós le bealach `auto/*` chuig samhail íoctha, ós rud é gur tógadh an linn iarrthóirí teaglama go neamhspleách) go comhionann anseo. Glaoitear an tuar meaitseála `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) ó BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — an liostú `/v1/models` féin, ag an gcéanna 5 in aghaidh na foinse chokepoints `shouldHidePaid()` geataí cheana féin ( `PROVIDER_MODELS` statach , sraitheanna soláthraí synced, sraitheanna saincheaptha, sraitheanna ailias-tacaíocht, sraitheanna bhainistiú-fallback).
+- `src/app/api/v1/models/catalog.ts` — an liostú `/v1/models` féin, ag an gcéanna 5 in aghaidh na foinse chokepoints `shouldHidePaid()` geataí cheana féin ( `PROVIDER_MODELS` statach , sraitheanna soláthraí synced, sraitheanna saincheaptha, sraitheanna ailias-tacaíocht, sraitheanna bhainistiú-fallback), móide an Codex-dúchais lom-id lúb (`CODEX_NATIVE_UNPREFIXED_MODELS`) agus na sraitheanna comhrá beo-chatalóg OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — ar a dtugtar ó `virtualFactory.ts::buildPreparedPool`, díreach tar éis an glaoch coibhéiseach `filterPaidOnlyCandidates()`, mar sin ní féidir samhail diúltaithe a roghnú i linn iarrthóirí `auto/*` ach an oiread.
 
 ## Cad é NOT scagtha
@@ -48,3 +48,24 @@ Cosúil leis na liostaí thuas, ní athraíonn sé ach fógra:
 - seoltar id sainráite `provider/model` fós, agus réitíonn `GET /v1/models/{id}` é fós;
 - níl an chatalóg deais (`GET /api/models/catalog`, in úsáid ag na roghnóirí samhlacha) cúngaithe;
 - ní léirítear é sna linnte iarrthóra `auto/*`, mar sin coinníonn combos `auto/*` a linn iomlán.
+
+## catalóg lean (`leanCatalog`)
+
+Boole rogha an diúltaithe, `false` de réir réamhshocraithe, do chliaint a bhíonn ag tachtadh ar liosta fada `/v1/models` atá lán de leaganacha sintéiseacha (#9418, #13562). Baineann lasc amháin, leis an liostú poiblí amháin:
+
+- `hideAutoCombos` — ní fhógraítear na teaglama `auto/*` ionsuite;
+- `hideNoThinkVariants` — ní fhógraítear na scátháin `no-think/*` ;
+- aon leagan iarracht-iarmhír (`-low` / `-medium` / `-high`), an éifeacht chéanna le `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- réimíreanna canónacha amháin — liostaítear gach samhail uair amháin faoina fíor-aitheantas soláthraí in ionad faoi dhó (alias + canonical). Tá buaite ag ceist shainráite `?prefix=alias|canonical|dual` fós.
+
+Fanann do chuid combos féin ar an liosta. Scoránaigh isteach é** Socruithe → Routing → Models API liostú** , nó le `PATCH /api/settings {"leanCatalog": true}`.
+
+Cosúil leis na liostaí eile ar an leathanach seo ní athraíonn sé ach fógra: téann gach id fholaithe fós nuair a sheoltar go sainráite é, agus ní cúngaítear catalóg an deais (`GET /api/models/catalog`).
+
+## Soláthraí in ainmneacha samhlacha (`catalogProviderInName`)
+
+Boole rogha an diúltaithe, `false` de réir réamhshocraithe, do chliaint nach dtaispeánann ach `name` samhail agus nach féidir leo a rá cén soláthróir a théann sraith as a chéile (#20369, #4516). Nuair atá sé `true`, críochnaíonn `name` gach soláthraí sa liosta poiblí le ` · <Provider>`, mar shampla `Claude Haiku 5.5 · OpenRouter`. Ní mór an bhratach `MODEL_CATALOG_INCLUDE_NAMES` a chumasú don lipéad seo, agus is é sin a réamhshocrú. Nuair a bhíonn an bhratach sin díchumasaithe, baineann an liostú `name` de gach ró, mar sin ní bhíonn an iarmhír le feiceáil fiú nuair atá `catalogProviderInName` fíor.
+
+Scoránaigh isteach é** Socruithe → Routing → Models API liostú** , nó le `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Athraíonn an socrú ainmneacha taispeána agus na scagairí samhail IDs, ródú agus catalóg á gcaomhnú. Is féidir é a chumasú go neamhspleách ar `leanCatalog`.

@@ -6,6 +6,8 @@
  * count as assistant output (and tool/reasoning phases suspend judgement).
  */
 
+import { hasAnyReasoningSignal, hasUnsupportedReasoningSignal } from "../utils/reasoningFields.ts";
+
 export interface ThroughputWatchdogOptions {
   enabled?: boolean;
   warmupMs?: number;
@@ -34,7 +36,11 @@ export class ThroughputWatchdogError extends Error {
 
 type ParsedEvent = { usefulBytes: number; protectedPhase: boolean };
 
-function parseEvent(event: string): ParsedEvent {
+const PROTECTED_TYPE_RE = /(reasoning|thinking|tool|function_call)/i;
+
+function parseSseEnvelope(
+  event: string
+): { eventName?: string; record: Record<string, unknown> } | null {
   const lines = event.split(/\r?\n/);
   const eventName = lines
     .find((line) => /^event:\s*/i.test(line))
@@ -44,64 +50,78 @@ function parseEvent(event: string): ParsedEvent {
     .filter((line) => /^data:\s*/i.test(line))
     .map((line) => line.replace(/^data:\s*/i, "").trim())
     .join("\n");
-  if (!data || data === "[DONE]") return { usefulBytes: 0, protectedPhase: false };
-
-  let payload: unknown;
+  if (!data || data === "[DONE]") return null;
   try {
-    payload = JSON.parse(data);
+    return { eventName, record: JSON.parse(data) as Record<string, unknown> };
   } catch {
-    return { usefulBytes: 0, protectedPhase: false };
+    return null;
   }
+}
 
-  const record = payload as Record<string, unknown>;
-  const type = typeof record.type === "string" ? record.type : eventName;
-  if (type && /(reasoning|thinking|tool|function_call)/i.test(type)) {
-    return { usefulBytes: 0, protectedPhase: true };
-  }
+function isProtectedDelta(deltaRecord: Record<string, unknown>): boolean {
+  return Boolean(
+    Array.isArray(deltaRecord.tool_calls) ||
+    deltaRecord.function_call ||
+    hasAnyReasoningSignal(deltaRecord) ||
+    // A non-empty reasoning_details with no readable text (encrypted reasoning) is still reasoning.
+    hasUnsupportedReasoningSignal(deltaRecord) ||
+    typeof deltaRecord.reasoning_content === "string" ||
+    typeof deltaRecord.reasoning === "string"
+  );
+}
 
-  const choices = Array.isArray(record.choices) ? record.choices : [];
+function scanChoices(choices: unknown[]): { useful: string; protectedPhase: boolean } {
   let useful = "";
   let protectedPhase = false;
   for (const choice of choices) {
     const delta = (choice as Record<string, unknown>).delta;
     if (!delta || typeof delta !== "object") continue;
     const deltaRecord = delta as Record<string, unknown>;
-    if (Array.isArray(deltaRecord.tool_calls) || deltaRecord.function_call) {
-      protectedPhase = true;
-    }
+    if (isProtectedDelta(deltaRecord)) protectedPhase = true;
     for (const key of ["content", "text"]) {
       if (typeof deltaRecord[key] === "string") useful += deltaRecord[key] as string;
     }
-    if (
-      typeof deltaRecord.reasoning_content === "string" ||
-      typeof deltaRecord.reasoning === "string"
-    ) {
-      protectedPhase = true;
-    }
   }
+  return { useful, protectedPhase };
+}
 
-  const outputText = typeof record.delta === "string" ? record.delta : undefined;
-  if (outputText) useful += outputText;
-  const nestedDelta = record.delta;
-  if (nestedDelta && typeof nestedDelta === "object") {
-    const nested = nestedDelta as Record<string, unknown>;
-    const nestedType = typeof nested.type === "string" ? nested.type : "";
-    if (/(reasoning|thinking|tool|function_call)/i.test(nestedType)) {
+function scanNestedDeltaAndBlock(record: Record<string, unknown>): {
+  useful: string;
+  protectedPhase: boolean;
+} {
+  let useful = typeof record.delta === "string" ? record.delta : "";
+  let protectedPhase = false;
+  if (record.delta && typeof record.delta === "object") {
+    const nested = record.delta as Record<string, unknown>;
+    if (typeof nested.type === "string" && PROTECTED_TYPE_RE.test(nested.type)) {
       protectedPhase = true;
     }
     if (typeof nested.text === "string") useful += nested.text;
   }
-  const contentBlock = record.content_block;
-  if (contentBlock && typeof contentBlock === "object") {
-    const blockType = (contentBlock as Record<string, unknown>).type;
+  if (record.content_block && typeof record.content_block === "object") {
+    const blockType = (record.content_block as Record<string, unknown>).type;
     if (typeof blockType === "string" && /(reasoning|thinking|tool_use)/i.test(blockType)) {
       protectedPhase = true;
     }
   }
+  return { useful, protectedPhase };
+}
+
+function parseEvent(event: string): ParsedEvent {
+  const envelope = parseSseEnvelope(event);
+  if (!envelope) return { usefulBytes: 0, protectedPhase: false };
+  const { eventName, record } = envelope;
+  const type = typeof record.type === "string" ? record.type : eventName;
+  if (type && PROTECTED_TYPE_RE.test(type)) {
+    return { usefulBytes: 0, protectedPhase: true };
+  }
+
+  const choicesResult = scanChoices(Array.isArray(record.choices) ? record.choices : []);
+  const nestedResult = scanNestedDeltaAndBlock(record);
   const gemini = scanGeminiCandidates(record);
-  if (gemini.protectedPhase) protectedPhase = true;
-  if (gemini.useful) useful += gemini.useful;
-  if (protectedPhase) useful = "";
+  const protectedPhase =
+    choicesResult.protectedPhase || nestedResult.protectedPhase || gemini.protectedPhase;
+  const useful = protectedPhase ? "" : choicesResult.useful + nestedResult.useful + gemini.useful;
   return {
     usefulBytes: useful ? new TextEncoder().encode(useful).byteLength : 0,
     protectedPhase,
@@ -156,10 +176,13 @@ export class ThroughputWatchdog {
   private readonly minimumBytes: number;
   private readonly now: () => number;
   private startedAt: number | null = null;
+  /** Set by restartWindow(): no verdict until a full window has passed since then. */
+  private windowRestartedAt: number | null = null;
   private buffer = "";
   private readonly decoder = new TextDecoder();
   private samples: Array<{ at: number; bytes: number }> = [];
   private protectedPhase = false;
+  private lastProtectedAt: number | null = null;
 
   constructor(options: ThroughputWatchdogOptions = {}) {
     this.enabled = options.enabled === true;
@@ -168,6 +191,16 @@ export class ThroughputWatchdog {
     this.minimumRate = Math.max(0, options.minUsefulBytesPerSecond ?? 1);
     this.minimumBytes = Math.max(1, Math.floor(options.minUsefulBytes ?? 1));
     this.now = options.now ?? (() => Date.now());
+  }
+
+  /**
+   * Forget the rolling samples and wait a full window before judging again. For an interval in
+   * which the stream was held back on purpose (not upstream silence), so it must not count
+   * against the throughput. A stream that stays slow after the restart is still aborted.
+   */
+  restartWindow(): void {
+    this.samples = [];
+    this.windowRestartedAt = this.now();
   }
 
   observe(chunk: Uint8Array | string): ThroughputWatchdogDecision {
@@ -181,8 +214,16 @@ export class ThroughputWatchdog {
     for (const event of events) {
       const parsed = parseEvent(event);
       useful += parsed.usefulBytes;
-      if (parsed.protectedPhase) this.protectedPhase = true;
-      if (parsed.usefulBytes > 0) this.protectedPhase = false;
+      if (parsed.protectedPhase) {
+        this.protectedPhase = true;
+      } else if (parsed.usefulBytes > 0) {
+        // Useful text ends the protected phase: readiness waits one full window of output.
+        if (this.protectedPhase) this.lastProtectedAt = at;
+        this.protectedPhase = false;
+      }
+    }
+    if (this.protectedPhase) {
+      this.lastProtectedAt = at;
     }
     if (useful > 0) this.samples.push({ at, bytes: useful });
     const cutoff = at - this.windowMs;
@@ -190,10 +231,19 @@ export class ThroughputWatchdog {
     const windowBytes = this.samples.reduce((sum, sample) => sum + sample.bytes, 0);
     const elapsed = at - (this.startedAt ?? at);
     const rate = windowBytes / Math.max(1, this.windowMs / 1000);
-    const ready = elapsed >= this.warmupMs + this.windowMs;
+    const ready = this.isReady(at, elapsed);
     const measurable = windowBytes === 0 || windowBytes >= this.minimumBytes;
     const abort = ready && !this.protectedPhase && measurable && rate < this.minimumRate;
     return this.decision(abort, windowBytes, rate);
+  }
+
+  /** Warm-up and a full window are over, and any restartWindow()/protected phase has had a full window too. */
+  private isReady(at: number, elapsed: number): boolean {
+    if (elapsed < this.warmupMs + this.windowMs) return false;
+    if (this.windowRestartedAt !== null && at - this.windowRestartedAt < this.windowMs) {
+      return false;
+    }
+    return this.lastProtectedAt === null || at - this.lastProtectedAt >= this.windowMs;
   }
 
   private decision(

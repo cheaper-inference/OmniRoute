@@ -4,10 +4,33 @@
 
 ---
 
-Fel klassificeras innan beslut om nya försök fattas.
+Misslyckanden klassificeras innan beslut om nya försök fattas.
 
-Tillfälliga fel, såsom tidsgränsöverskridanden, nätverksfel, hastighetsbegränsningar och 5xx-svar från leverantörer, kan leda till växling till en annan leverantör. Autentiseringsfel, behörighetsfel, ogiltiga begäranden, otillgängliga modeller och okända fel leder inte till nya försök utan bedömning.
+Övergående fel som tidsgränser, nätverksfel, hastighetsgränser och leverantörs 5xx-svar kan misslyckas. Uttömd kvot eller kredit (en kvot 429 eller 402 Betalning krävs) testas aldrig på nytt hos samma leverantör men misslyckas med en annan, vars kvot är separat. Autentiseringsfel, behörighetsfel, ogiltiga förfrågningar, otillgängliga modeller och okända fel försöks inte blint igen.
 
-Standardpolicyn för flera leverantörer tillåter upp till tre leverantörsförsök, gör nya försök vid hastighetsbegränsningar och tidsgränsöverskridanden samt håller administrativ inaktivering åtskild från tillfälliga kretstillstånd.
+Standardprincipen för flera leverantörer tillåter upp till tre leverantörsförsök, försöker igen hastighetsgränser och timeouts, misslyckas med förbrukad kvot och håller administrativ inaktivering åtskild från tillfällig kretsstatus.
 
-Kretstillstånden är `closed`, `open` och `half_open`. En nedkylningsperiod schemalägger en avgränsad testbegäran. Om testbegäran lyckas sluts kretsen, och om den misslyckas öppnas kretsen igen.
+## Där det gäller
+
+- **Combos** misslyckas mellan sina mål enligt kombons egen strategi och inställningar.
+- **Ett blott modell-id** (inget `provider/` prefix) som flera aktiva leverantörer tjänar, utan någon kombination av det exakta namnet, skickas först till leverantörens slutledningsval. Om det försöket misslyckas på ett sätt som policyn misslyckas med, skickas samma begäran till nästa aktiva leverantör som betjänar ID:t. Svaret bär `x-omniroute-fallback-attempts` med antalet provade leverantörer före den som svarade.
+  - Varje suppleant är auktoriserad precis som om slutsatsen hade valt den. Ett mål som API -nyckeln blockerar eller inte erkänner hoppas över utan ett uppströmsanrop, och klienten får det verkliga uppströmsfelet, inte ett policyavslag för ett mål som den aldrig namngav.
+  - Endast ett misslyckat svar går vidare: ingenting misslyckas efter den första streamade byten.
+  - Nödfallsmodellbytet gäller endast efter att varje leverantör av den begärda modellen har misslyckats.
+  - En begäran som är fäst vid en anslutning (`x-omniroute-connection`) stannar kvar på den.
+  - Ett prefix-id (`provider/model`) omdirigeras aldrig till en annan leverantör.
+
+## Hur en bar modell-id väljer sin leverantör
+
+Ett modell-id utan `provider/` -prefix går till modellens egen leverantör där OmniRoute kan berätta. Reglerna finns i `resolveModelByProviderInference` (`open-sse/services/model.ts`), och de namnger bara Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic och Gemini. Ingen regel namnger en sponsorleverantör; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` misslyckas om man gör det.
+
+- Ett id i OpenAI katalog, såsom `gpt-5.5`, går till OpenAI även när du inte har någon OpenAI anslutning. Undantaget är Codex. Med en aktiv Codex anslutning går Codex CLI standardmodeller, såsom `gpt-5.5`, till Codex även när OpenAI också är ansluten, och andra ID som båda katalogerna delar går till Codex när OpenAI inte är ansluten.
+- Claude koden får bara `claude-*` id:n när du slår på**Claude kod standard** växla på sidan för Claude Code provider. Den är avstängd som standard.
+- Claude Codes avstavnings-ID, såsom `claude-sonnet-4-6`, matchar också den prickade formen som andra kataloger använder (`claude-sonnet-4.6`). Om en aktiv leverantör servar det prickade formuläret får den begäran. Om flera do och Anthropic är en av dem, får Anthropic det. Annars får den leverantör du anslutit först det, och de andra blir failover-mål. Anslutningar skapade på samma millisekund behåller katalogordningen. Med ingen aktiv är id:t tvetydigt och behöver ett prefix.
+- När ingen regel gäller, serverar den första aktiva leverantören i katalogordning id:t: ordningen för OmniRoute inbyggda modellkatalog, sedan leverantörer vars synkroniserade modelllista har id. De andra aktiva leverantörerna som betjänar det blir failover-mål (se ovan). Med flera kandidater och ingen aktiv, misslyckas begäran som tvetydig.
+- Leverantörer som endast listar id:t i sin synkroniserade eller anpassade modelllista ordnas efter din äldsta aktiva anslutning till var och en, så leverantören som du anslöt först leder.
+- Ett `provider/model` prefix vinner alltid.
+
+Kretstillstånden är `closed`, `open` och `half_open`. En nedkylning schemalägger en avgränsad sond; en framgångsrik sond stänger kretsen och en misslyckad sond öppnar den igen.
+
+Provider failover körs inuti gatewayen. Se [När OmniRoute själv är otillgänglig](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) för klientbeteende under ett gateway-avbrott.

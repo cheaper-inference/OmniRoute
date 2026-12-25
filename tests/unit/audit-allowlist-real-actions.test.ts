@@ -15,8 +15,18 @@ import assert from "node:assert/strict";
 import { HIGH_LEVEL_ACTIONS, isHighLevelAction } from "../../src/lib/audit/highLevelActions";
 import { ACTIVITY_ICONS, getActivityIcon } from "../../src/lib/audit/activityIcons";
 
-/** All 27 real actions discovered via grep logAuditEvent in the repo (B/G3, 2026-05). */
+/** All 43 real actions shown in the Activity feed, discovered via grep logAuditEvent. */
 const REAL_REPO_ACTIONS = [
+  "apiKey.activate",
+  "apiKey.ban",
+  "apiKey.create",
+  "apiKey.deactivate",
+  "apiKey.delete",
+  "apiKey.regenerate",
+  "apiKey.scopes.grant",
+  "apiKey.scopes.revoke",
+  "apiKey.scopes.update",
+  "apiKey.unban",
   "auth.login.success",
   "auth.login.error",
   "auth.login.failed",
@@ -24,12 +34,15 @@ const REAL_REPO_ACTIONS = [
   "auth.login.misconfigured",
   "auth.login.setup_required",
   "auth.logout.success",
+  "combo.stale_model_ref.pruned",
+  "combo.stale_model_refs.flagged",
   "provider.credentials.applied",
   "provider.credentials.batch_revoked",
   "provider.credentials.batch_updated",
   "provider.credentials.bulk_created",
   "provider.credentials.bulk_imported",
   "provider.credentials.created",
+  "provider.credentials.exported",
   "provider.credentials.imported",
   "provider.credentials.revoked",
   "provider.credentials.updated",
@@ -44,6 +57,9 @@ const REAL_REPO_ACTIONS = [
   "settings.update_failed",
   "sync.token.created",
   "sync.token.revoked",
+  "webhook.create",
+  "webhook.delete",
+  "webhook.update",
 ] as const;
 
 test("every HIGH_LEVEL_ACTION has a corresponding ACTIVITY_ICONS entry (1:1 coverage)", () => {
@@ -59,14 +75,14 @@ test("ACTIVITY_ICONS has no extra entries beyond HIGH_LEVEL_ACTIONS (strict 1:1)
   }
 });
 
-test("all 27 real repo actions are present in HIGH_LEVEL_ACTIONS", () => {
+test("all 43 real repo actions are present in HIGH_LEVEL_ACTIONS", () => {
   const allowlistSet = new Set<string>(HIGH_LEVEL_ACTIONS);
   for (const action of REAL_REPO_ACTIONS) {
     assert.ok(allowlistSet.has(action), `HIGH_LEVEL_ACTIONS missing real repo action: '${action}'`);
   }
 });
 
-test("HIGH_LEVEL_ACTIONS contains exactly the same 27 real repo actions (no extras, no missing)", () => {
+test("HIGH_LEVEL_ACTIONS contains exactly the same 43 real repo actions (no extras, no missing)", () => {
   assert.equal(
     (HIGH_LEVEL_ACTIONS as readonly string[]).length,
     REAL_REPO_ACTIONS.length,

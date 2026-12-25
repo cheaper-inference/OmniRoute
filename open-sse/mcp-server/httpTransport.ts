@@ -259,8 +259,15 @@ function withSessionHeader(response: Response, sessionId: string): Response {
  * is re-served through a pull-based ReadableStream so the counter is released
  * exactly once, on natural end, consumer cancel, or body error. Idle time then
  * counts from that moment, not from the request that opened the stream.
+ *
+ * `firstFrame` is sent right away: the HTTP server holds the response headers
+ * back until the body has its first bytes.
  */
-function trackOpenSseStream(session: StreamableSession, response: Response): Response {
+function trackOpenSseStream(
+  session: StreamableSession,
+  response: Response,
+  firstFrame?: string
+): Response {
   const { sessionId } = session;
   noteStreamableOpenStream(sessionId, 1);
   let released = false;
@@ -272,6 +279,9 @@ function trackOpenSseStream(session: StreamableSession, response: Response): Res
   };
   const reader = response.body!.getReader();
   const body = new ReadableStream({
+    start(controller: ReadableStreamDefaultController<Uint8Array>) {
+      if (firstFrame) controller.enqueue(new TextEncoder().encode(firstFrame));
+    },
     async pull(controller: ReadableStreamDefaultController<Uint8Array>) {
       let result: ReadableStreamReadResult<Uint8Array>;
       try {
@@ -346,7 +356,13 @@ async function handleStreamableRequest(request: Request): Promise<Response> {
       // delivered (an in-flight tool call) or the GET subscription ends, so an
       // open body is transport-level activity for both POST and GET.
       if (response.headers.get("content-type")?.toLowerCase().includes("text/event-stream")) {
-        response = trackOpenSseStream(session, response);
+        // A GET subscription is silent until the server has something to say.
+        // Clients that wait for its headers would stall until the first keepalive.
+        response = trackOpenSseStream(
+          session,
+          response,
+          request.method === "GET" ? ": connected\n\n" : undefined
+        );
       }
       if (request.method === "DELETE") {
         closeStreamableSession(sessionId);

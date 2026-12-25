@@ -36,36 +36,36 @@ Studio s tromi kartami, ktoré zjednocuje webové vyhľadávanie, získavanie ob
 
 ## Karty
 
-### Karta Vyhľadávanie
+### Karta Hľadať
 
-Rozširuje existujúce komponenty `SearchForm` + `ResultsPanel` + `RerankPanel` do podoby karty:
+Vyvinie existujúci `SearchForm` + `ResultsPanel` + `RerankPanel` na kartu:
 
-- Dopyt → výsledky (názov, URL, úryvok, skóre relevantnosti).
-- Metadáta poskytovateľa na paneli Konfigurácia (náklady, kvóta, stav).
-- Sekcia opätovného zoradenia: výber modelu opätovného zoradenia, zmena poradia výsledkov, zobrazenie `positionDelta`.
-- Prázdny stav s výzvou na akciu, keď nie sú nakonfigurovaní žiadni poskytovatelia vyhľadávania.
-- História vyhľadávania prostredníctvom `SearchHistory.tsx`.
-- Volá `POST /v1/search` (existujúci koncový bod, bez zmien).
+- Dopyt na výsledky → (názov, URL, úryvok, skóre relevancie).
+- Metadáta poskytovateľa na table Konfigurácia (cena, kvóta, stav).
+- Sekcia prehodnotenia: vyberte model prehodnotenia, zmeňte poradie výsledkov, ukážte `positionDelta`.
+- Prázdny stav so CTA keď nie sú nakonfigurovaní žiadni poskytovatelia vyhľadávania.
+- História vyhľadávania cez `SearchHistory.tsx`.
+- Volá `POST /v1/search` (existujúci koncový bod, žiadne zmeny).
 
-### Karta Extrakcia
+### Karta Scrape
 
-Nová karta na extrakciu obsahu z URL prostredníctvom `POST /v1/web/fetch` (vytvoreného v pláne 05):
+Nová karta na extrahovanie obsahu z URL cez `POST /v1/web/fetch` (vytvorená v pláne 05):
 
-- Vstup: URL + prepínač celej stránky + výber formátu (markdown / text / HTML).
-- Odoslanie → načítanie → vykreslenie `ScrapeResult.tsx`.
-- `ScrapeResult` vykresľuje náhľad markdownu + prepínač surového obsahu.
-- Limit: ak telo odpovede presiahne **256 KB**, používateľské rozhranie zobrazí `(skrátené, zobraziť surový obsah)` a otvorí surový obsah v modálnom okne Monaco (D21).
-- Panel metadát: poskytovateľ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search), latencia, náklady, veľkosť odpovede, počet odkazov.
-- Používa hook `useScrapeFetch.ts`.
+- Vstup: URL + celostránkový prepínač + formátu (markdown / text / HTML).
+- Odoslať → fetch → render `ScrapeResult.tsx`.
+- `ScrapeResult` vykreslí náhľad markdown prepínač + raw.
+- Cap: ak telo odpovede >** 256 KB** , UI zobrazuje `(truncated, view raw)` a otvára sa v režime Monaco (D21).
+- Panel metadát: poskytovateľ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latencia, cena, veľkosť odpovede, počet odkazov.
+- Používa háčik `useScrapeFetch.ts`.
 
-### Karta Porovnanie
+### Porovnať Tab
 
-Spúšťa rovnaký dopyt/URL paralelne až u **4 poskytovateľov** (D22):
+Spustí rovnakú query/URL naprieč až** 4 poskytovatelia paralelne** (D22):
 
-- Stĺpce vedľa seba pre jednotlivých poskytovateľov.
-- Metriky: latencia, náklady, počet výsledkov, veľkosť odpovede.
-- Výpočet prekrytia URL pri vyhľadávaní (počet zdieľaných URL oproti počiatočnému výsledku).
-- Volá `POST /v1/search` (vyhľadávanie) alebo `POST /v1/web/fetch` (extrakcia) pre každého poskytovateľa.
+- Stĺpce vedľa seba na poskytovateľa.
+- Metriky: latencia, cena, počet výsledkov, veľkosť odozvy.
+- výpočet prekrytia URL pre vyhľadávanie (počet zdieľaných URLs vs počiatočný výsledok).
+- Volá `POST /v1/search` (vyhľadávanie) alebo `POST /v1/web/fetch` (zoškrabovanie) na poskytovateľa.
 
 ---
 
@@ -98,15 +98,29 @@ Spúšťa rovnaký dopyt/URL paralelne až u **4 poskytovateľov** (D22):
 
 ---
 
-## Katalóg poskytovateľov
+## Katalóg poskytovateľa
 
-`ProviderCatalog.tsx` zobrazuje úplný zoznam poskytovateľov z `GET /api/search/providers`
-(rozšírený v F4 o poskytovateľov načítavania):
+### DeepSeek Vyhľadávanie a načítanie
 
-| `kind` | `"search"` (20 poskytovateľov) alebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search) |
+The**DeepSeek Hľadať** karta patrí pod** Poskytovatelia vyhľadávania** na `/dashboard/providers` s funkciami vyhľadávania aj načítania. Používa samostatné nástroje DeepSeek APIs, nezávisle od modelu chatu DeepSeek. Pridajte kľúč DeepSeek API do `deepseek-search` alebo nechajte trasy vyhľadávania a načítania znova použiť aktívne pripojenie chatu `deepseek`. Obmedzenia pripojenia pomocou kľúča API sa na túto zálohu stále vzťahujú.
 
-Stav je **odvodený v čase požiadavky** kontrolou, či existujú prihlasovacie údaje a či
-sú všetky kľúče momentálne v období čakania.
+`POST /v1/search` používa vyhľadávanie DeepSeek iba vtedy, keď ho požiadavka pomenuje. Žiadosť bez `provider` si stále vyberá medzi ostatnými poskytovateľmi vyhľadávania, aj keď je aktívne pripojenie DeepSeek.
+
+Použite `provider: "deepseek-search"` so `POST /v1/search` alebo `POST /v1/web/fetch` (dostupné aj prostredníctvom existujúcich webových nástrojov MCP ). Vyhľadávanie navyše akceptuje požiadavku alias `deepseek`. Vyhľadávanie podporuje webové výsledky, 1 až 50 výsledkov a dopyty s 1 až 128 znakmi Unicode vrátane filtrov. `domain_filter`, `language` a day/week/month/year `time_range` mapujú operátory dotazov. Existujúce operátory dotazov sú zachované. `provider_options` podporuje `need_content`, `ori_question` a `localization` na báze IP; `content_options.full_page` tiež umožňuje `need_content`.
+
+Krajina, posun stránkovania, hodinové rozsahy a `content_options.max_characters` sú skôr odmietnuté, než v tichosti ignorované. Fetch akceptuje HTTP(S) URLs bez vložených poverení, vráti iba Markdown, obmedzí vrátený obsah na 100 000 znakov a nepodporuje hĺbku prehľadávania ani čakanie na selektory. Oba upstream koncové body sú pevné a presmerovania sú zakázané, aby sa chránil kľúč API.
+
+Každá úspešná neprázdna požiadavka upstream stojí** 0,00075 USD** nezávisle od počtu výsledkov. Prázdne výsledky vyhľadávania a zlyhania stoja nulu; odpovede na vyhľadávanie uložené vo vyrovnávacej pamäti nevykonajú ďalšie volanie proti prúdu. Toto je samostatné oceňovanie API : vyhľadávania, ktoré model spúšťa prostredníctvom nástrojov na strane servera DeepSeek, sa neúčtujú za žiadosť (platí len tokeny modelu). Pozrite si [oficiálneho sprievodcu Search & Fetch](https://api-docs.deepseek.com/guides/search/).
+
+### Katalógová odpoveď
+
+`ProviderCatalog.tsx` odhaľuje úplný zoznam poskytovateľov zo `GET /api/search/providers` (rozšírený v F4 tak, aby zahŕňal poskytovateľov načítania):
+
+| `kind` | `"search"` (24 poskytovateľov) alebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, agilné-search, anysearch-search, parallel-search, keenable-search) |
+
+Stav je** odvodené v čase vyžiadania** skontrolovaním, či existujú poverenia a či sú všetky kľúče momentálne v režime cooldown.
+
+`codex-search` (Codex Web Search) nemá žiadny vlastný kľúč: opätovne používa pripojený účet Codex (ChatGPT), takže každé vyhľadávanie minie kvótu predplatného ChatGPT a trvá približne 10–40 s. Spustí sa, keď ho požiadavka pomenuje; automatický výber vyžaduje príznak funkcie `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (štandardne vypnutý).
 
 ---
 
@@ -118,18 +132,18 @@ Zástupný symbol kľúča API je vždy `$OMNIROUTE_API_KEY` (D11, zdieľaný s 
 
 ---
 
-## Zmeny backendu
+## Backend Zmeny
 
 Pre túto funkciu bola potrebná iba jedna zmena backendu:
 
-### Rozšírený `GET /api/search/providers`
+### Predĺžená `GET /api/search/providers`
 
-Súbor `src/app/api/search/providers/route.ts` bol rozšírený tak, aby:
+`src/app/api/search/providers/route.ts` bola rozšírená na:
 
-- Zahŕňal každého poskytovateľa načítavania (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`) v poli.
-- Pridal `kind: "search" | "fetch"` ku každej položke.
-- Pridal `status: "configured" | "missing" | "rate_limited"` odvodený od aktuálneho stavu prihlasovacích údajov.
-- Zachoval spätnú kompatibilitu — existujúce polia (`id`, `name` atď.) zostali nezmenené.
+- Do poľa zahrňte všetkých poskytovateľov načítania (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Pridajte `kind: "search" | "fetch"` ku každej položke.
+- Pridajte `status: "configured" | "missing" | "rate_limited"` odvodené od aktuálneho stavu poverení.
+- Zachovať spätnú kompatibilitu — existujúcich polí (`id`, `name` atď.) bez zmeny.
 
 ---
 

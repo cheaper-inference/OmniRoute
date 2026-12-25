@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "locale": "de",
+  "description": "German UI and CLI wording. A batch is \"Batch\" in the German catalogs (KEA-9362, tests/unit/de-locale-kea-9362.test.ts); machine translation sometimes renders it as \"Charge\". Match whole words and put longer forms first.",
+  "wholeWords": true,
+  "terms": {
+    "batches": {
+      "canonical": "Batches",
+      "synonyms": ["Chargen"]
+    },
+    "batch": {
+      "canonical": "Batch",
+      "synonyms": ["Charge"]
+    }
+  }
+}

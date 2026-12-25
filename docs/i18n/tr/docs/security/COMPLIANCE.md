@@ -4,12 +4,11 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute; yönetim işlemlerini, kimlik doğrulama olaylarını, sağlayıcı kimlik bilgilerinin yaşam döngüsündeki değişiklikleri ve MCP aracı çağrılarını SQLite destekli denetim tablolarına kaydeder. Bu sayfa; nelerin günlüğe kaydedildiğini, verilerin nerede tutulduğunu, ne kadar süreyle saklandığını, API anahtarlarının günlük kaydından nasıl hariç tutulabileceğini ve verilerin nasıl sorgulanacağını açıklar.
+OmniRoute idari eylemleri, kimlik doğrulama olaylarını, sağlayıcı kimlik bilgileri yaşam döngüsü değişikliklerini ve MCP aracı çağrılarını SQLite destekli denetim tablolarına kaydeder. Bu sayfa, nelerin günlüğe kaydedildiğini, nerede yaşadığını, ne kadar süre saklandığını, API anahtarlarının nasıl devre dışı bırakılabileceğini ve verilerin nasıl sorgulanacağını kapsar.
 
-Uygulama `src/lib/compliance/index.ts` (T-43 — "Uyumluluk Denetimleri") ve `src/lib/compliance/providerAudit.ts` içinde yer alır. Denetim yazma işlemleri hiçbir zaman hata fırlatmaz: herhangi bir hata durumunda çağrı sessizce yutulur; böylece denetim günlüğü, ana istek akışını bozamaz.
+Uygulama `src/lib/compliance/index.ts` (T-43 — "Uyumluluk Kontrolleri") ve `src/lib/compliance/providerAudit.ts` bulunmaktadır. Denetim yazmaları hiçbir zaman atılmaz: herhangi bir hata durumunda çağrı sessizce yutulur, böylece denetim günlüğü ana istek akışını kesemez.
 
 ## Neler Günlüğe Kaydedilir
 
@@ -103,27 +102,27 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## Saklama ve Temizleme
 
-İki ayrı saklama süresine uyulur:
+İki ayrı saklama aralığına uyulur:
 
-| Ortam değişkeni             | Varsayılan | Uygulandığı yerler                                                |
+| Ortam değişkeni             | Varsayılan | Şunlar için geçerlidir:                                           |
 | --------------------------- | ---------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` için satır sınırı budaması                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` için satır sınırı budaması                           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` için sıra kapağı trimi                                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` için sıra kapağı trimi                               |
 
-`cleanupExpiredLogs()` saklama işlemini çalıştırır. Sunucu başlatılırken `src/instrumentation-node.ts` üzerinden çağrılır. Her çalıştırma, tablo başına silme sayılarını içeren bir `compliance.cleanup` denetim olayı kaydeder. Uzun süreli yazma kilitlerinden kaçınmak için proxy/çağrı günlüğü budama işlemi gruplar hâlinde (`BATCH_SIZE = 5000`) gerçekleştirilir.
+`cleanupExpiredLogs()` saklama geçişini çalıştırır. `src/instrumentation-node.ts` sunucunun başlatılmasından sonra beklenmeden planlanır, bu nedenle başlangıç, süresi dolmuş büyük bir `usage_history` biriktirme günlüğünün toplanıp silinmesini beklemez. Geçiş, ifade başına bir UTC günü arka planda çalışır ve günler arasında sonuç verir (her günün toplama ve silme işlemleri hala SQLite üzerinde eşzamanlı olarak yürütülür) ve zamanlanmış saklama geçişi, çakışmak yerine arkasında serileştirilir. Her çalıştırma, tablo başına silme sayımlarıyla birlikte bir `compliance.cleanup` denetim olayını günlüğe kaydeder ve kullanım geçmişi geçişi, silinen gün başına bir ilerleme satırını günlüğe kaydeder. Uzun yazma kilitlerini önlemek için proxy günlüğü kırpma işlemi toplu olarak yapılır (`BATCH_SIZE = 5000`). Süresi dolmuş `call_logs` satırları ve `call_logs` sınırının üzerindeki satırlar bir seferde 500 adet silinir. Geçiş, bu grupların her birinden sonra olay döngüsüne geçer, böylece istekler arada sunulur.
 
-Manuel istek geçmişi temizleme işlemi, saklama işleminden ayrıdır. Request Logs sayfası, `call_logs`, eski `request_detail_logs` kayıtlarını ve `${DATA_DIR}/call_logs/` altındaki yerel istek eserlerini silen `POST /api/settings/purge-request-history` uç noktasını çağırır.
+Manuel istek geçmişi temizleme, saklamadan farklıdır. İstek Günlükleri sayfası, `call_logs`, eski `request_detail_logs` ve `${DATA_DIR}/call_logs/` altındaki yerel istek yapıtlarını silen `POST /api/settings/purge-request-history` çağırır.
 
-Varsayılanlar `src/lib/logEnv.ts` içinde tanımlanmıştır (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Varsayılanlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) cinsinden tanımlanır.
 
-## `noLog` Kaydı Tutmama Seçeneği (API anahtarı başına)
+## `noLog` Devre Dışı Kalma ( API anahtarı başına)
 
-API anahtarları, bunların aşağı akış çağrı trafiğinin günlüğe kaydedilmemesi için işaretlenebilir. Bu işaret `api_keys` tablosunda (`no_log INTEGER DEFAULT 0`) bulunur ve sık kullanılan kod yollarındaki aramalar için bellek içi bir kümeye yansıtılır.
+API anahtarları, aşağı yöndeki çağrı trafiğinin günlüğe kaydedilmemesi için işaretlenebilir. Bayrak, `api_keys` tablosunda (`no_log INTEGER DEFAULT 0`) bulunur ve hızlı yol aramaları için bir bellek içi kümeye yansıtılır.
 
 ```bash
-# Günlük kaydı tutulmayan bir anahtar oluşturun (yönetim kimlik doğrulaması gereklidir)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
@@ -132,11 +131,19 @@ curl -X POST http://localhost:20128/api/keys \
 
 Yardımcılar (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — bellek içi girdiyi etkinleştirir veya devre dışı bırakır
-- `isNoLog(apiKeyId)` — istek yolunda kontrol edilir; sonuç bulunamazsa `api_keys.no_log` üzerinden 30 saniye önbelleğe alınan okumaya geri döner
-- `NO_LOG_API_KEY_IDS` (ortam değişkeni, virgülle ayrılmış) — başlatma sırasında bellek içi kümeye önceden yüklenir; sütunu doğrudan değiştiremediğiniz durumlarda kullanışlıdır
+- `setNoLog(apiKeyId, true|false)` — bellek içi girişi değiştirir
+- istek yolunda `isNoLog(apiKeyId)` — kontrol edildi; `api_keys.no_log` 30 saniyelik önbelleğe alınmış okumaya geri döner
+- `NO_LOG_API_KEY_IDS` (env, virgülle ayrılmış) — önyükleme sırasında bellek içi sete önceden yüklenmiştir; sütunu doğrudan değiştiremediğinizde kullanışlıdır
 
-Yönetimsel denetim olayları (oturum açma, sağlayıcı değişiklikleri, MCP araç çağrıları vb.) `noLog` ayarından **etkilenmez** — yalnızca istek başına trafik günlüğü kaydının tutulmaması sağlanır.
+İdari denetim etkinlikleri (oturum açma, sağlayıcı değişiklikleri, MCP aracı çağrıları vb.)** Olumsuz** `noLog` etkilenir — yalnızca istek başına trafik kaydı devre dışı bırakılır.
+
+### İstek başına devre dışı bırakma (`x-omniroute-no-log`)
+
+Bir müşteri, özel bir anahtar oluşturmadan tek bir çıkarım isteğini yük kalıcılığının dışında bırakabilir. İstek üzerine `x-omniroute-no-log: true` gönderin (`1` ve `yes` de kabul edilir, büyük/küçük harfe duyarlı değildir). Bu, sohbet işleyicisinden geçen tüm sohbet ailesi rotaları için geçerlidir: Sohbet Tamamlamaları, Yanıtlar, Mesajlar, Tamamlamalar ve Gemini uyumlu yol. Çağrı günlüğü satırı hala zaman damgası, modeli, sağlayıcısı, durumu, süresi ve belirteç sayılarıyla birlikte yazılıyor ancak `request_body`, `response_body`, istek özetleri ve ardışık düzen yapıları atlanıyor.
+
+Başlık, anahtar işaretiyle birlikte ORed : günlük tutmayan bir anahtar, başlıktan bağımsız olarak günlük tutmaz olarak kalır ve başlık, günlüğe kaydetmeyen bir anahtar için günlüğe kaydetmeyi yeniden etkinleştiremez. İstek yukarı yönde iletilmeden önce başlık çıkarılır.
+
+Bu başlık bunu yapar** Olumsuz** Bellek çıkartmayı veya anlamsal önbelleği devre dışı bırakın. İsteğin bu alt sistemlerdeki içeriği de sürdürmemesi gerektiğinde `x-omniroute-no-memory: true` ve `x-omniroute-no-cache: true` de yanında gönderin.
 
 ## REST API
 

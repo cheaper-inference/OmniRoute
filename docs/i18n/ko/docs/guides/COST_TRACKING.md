@@ -83,7 +83,7 @@ CLI, CSV/JSON 내보내기, API 키별 예산에 사용됩니다.
 
 ### 지출이 기록되는 방식
 
-- 요청당 비용은 응답 후 계산되고 실행 후 잊어버리기 때문에 클라이언트에 대기 시간이 추가되지 않습니다. 공유 할당량 소비는 [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts) 통해 다음 이벤트 루프 틱에서 예약됩니다.
+- 요청당 비용은 요청 완료 시 계산됩니다. 공유 할당량 소비는 [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts) 통해 다음 이벤트 루프 틱에서 예약됩니다.
 - API 키 지출은 [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (기본값 60초 플러시 간격, 1,000개 항목 버퍼)에 의해 일괄적으로 버퍼링되고 플러시됩니다. 다음을 통해 조정 가능:
 
   | 환경변수                            | 기본    | 목적                              |
@@ -91,7 +91,29 @@ CLI, CSV/JSON 내보내기, API 키별 예산에 사용됩니다.
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | 플러시 간격(밀리초)입니다.        |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | 플러시 전 최대 버퍼링 항목입니다. |
 
-대시보드의 비용 수치는 다음과 같습니다.** ~ 아니다** 분석 엔드포인트가 실행될 때 — 토큰 수와 현재 가격표에서 즉석에서 다시 계산되는 저장된 행별 달러 금액에서 읽습니다. 이는 잘못된 가격을 수정하고 재동기화하면 과거 비용 추정치를 소급하여 업데이트한다는 의미입니다.
+비용은 공급자가 보고한 정확한 요금(`provider_cost_usd`), 카탈로그 가격 요청 스냅샷(`calculated_cost_usd`), 현재 카탈로그의 토큰 가격 조정을 선호합니다. 저장된 비용은 토큰 수를 통해 다시 청구되지 않습니다. 레거시 토큰 전용 행은 카탈로그 가격이 변경되면 계속 변경됩니다.
+
+### OCR 및 임베딩
+
+- 성공적인 `/v1/ocr` 요청은 요청된 페이지 범위나 반환된 페이지 객체 수가 아닌 업스트림 `usage_info.pages_processed` 사용합니다. 추정치는 페이지 × `ocr_cost_per_page` (절대 USD/page,** ~ 아니다** USD/million).
+- 문서 또는 경계 상자 주석이 포함된 요청에는 별도의 `ocr_cost_per_annotated_page` 관세가 필요합니다. 그것이 없으면 비용은 알 수 없습니다. 일반 OCR 관세는 자동으로 대체되지 않습니다.
+- LiteLLM sync는 업스트림 `annotation_cost_per_page` 필드를 `ocr_cost_per_annotated_page` 로 매핑하여 절대 USD/page 값과 명시적 0을 포함한 주석 전용 항목을 유지합니다. 제공된 표준 필드가 우선합니다. 잘못된 별칭 값은 무시됩니다. 사용자 가격 재정의는 일반적인 우선순위를 유지합니다. [LiteLLM 의 OCR 가격 책정 키를](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking) 참조하세요.
+- OCR 사용법은 페이지 수, 단가, 계산된 USD 비용, API 키 및 선택한 연결을 저장합니다. 페이지는 토큰으로 표시되지 않습니다. 통화 로그에는 문서 URLs, PDF 바이트 또는 추출된 텍스트가 아닌 청구 메타데이터가 포함됩니다.
+- 성공적인 `/v1/embeddings` 요청은 동일한 밀리초 내에 완료된 별도의 배치를 포함하여 물리적 배치당 하나의 사용 행을 기록합니다. 공급자가 보고한 요금은 토큰 견적보다 우선합니다. 콤보 래퍼에는 요금이 추가되지 않습니다.
+- 사용 내역, 비용 분석, provider/account 창, API 키 지출 한도, 요청 비용 원장 및 일일 사용량 롤업에는 이러한 요금이 포함됩니다. 로그 없는 키는 소스 텍스트를 유지하지 않고 숫자 계산을 유지합니다.
+- 누락된 사용량 또는 관세는 다음과 같습니다.** 알려지지 않은** , 무료 아님: response-cost 헤더가 생략되고 기존의 unpriced-usage 정책이 제한된 API 키에 적용됩니다. 명시적으로 구성된 제로 요금은 유효한 제로 비용 사용량으로 유지됩니다.
+
+이는 전방 전용 회계입니다. 사용 내역을 작성하지 않은 이전 OCR/embedding 호출은 이 마이그레이션에서 재구성할 수 없습니다. 카탈로그 견적은 송장이 아닌 USD 견적이며 통화 변환, 세금 또는 할인을 포함하지 않습니다.
+
+### 음성 및 이미지
+
+- 성공적인 `/v1/audio/transcriptions`, `/v1/audio/speech` 및 이미지 생성 시도는 수치 계산을 공유합니다. 직접 및 콤보 통화는 발신자의 API 키와 선택한 연결을 전달합니다. 콤보 래퍼는 두 번째 직불금을 추가하지 않습니다.
+- 공급자가 보고한 USD 명시적인 무료 요금을 포함하여 카탈로그 견적을 이겼습니다. OpenRouter 의 JSON `usage.cost` `cost_usd` 로 정규화됩니다. 그렇지 않으면 측정된 토큰은 토큰 가격을 사용하고, 전사 초는 초당 가격을 사용하고, 음성 입력은 유니코드 문자 수를 사용하고, 균일 가격 이미지는 요청된 `n` 아닌 실제로 반환된 숫자를 사용합니다.
+- 바이너리 OpenRouter TTS 에는 JSON 사용 본문이 없습니다. 오디오가 완료되거나 호출자가 취소한 후 OmniRoute 해당 세대 ID 쿼리합니다.** 같은** OpenRouter 출처를 구성했습니다. EU 요청은 결코 전역 원본으로 돌아가지 않습니다. 이는 제한된 읽기 전용 조회입니다. 회계를 위해 합성을 재시도하지 않습니다. 청구 기록은 오디오가 완료된 후에 나타날 수 있습니다. 조회 재시도는 네트워크 기한을 포함하여 최대 약 52초 동안 백그라운드에서 실행됩니다.
+- 해당 조회 중에 오디오 응답에는 `X-OmniRoute-Cost-Status: pending` 있고 응답 비용 헤더는 없습니다. 최종 요금은 조정 후 사용 내역, 분석 및 주요 원장에 표시됩니다. 메타데이터를 사용할 수 없는 경우 구성된 관세 스냅샷이 사용됩니다. 그렇지 않으면 비용을 알 수 없습니다.
+- 초, 문자 및 이미지 수에는 별도의 청구 단위 필드가 있으며 가짜 토큰 수는 없습니다. 회계에는 음성 텍스트, 기록 또는 이미지 바이트가 아닌 숫자 사용만 유지됩니다. 기존의 무료 이미지 면제는 변경되지 않습니다. 실제로 누락된 이미지 요금은 제한된 키를 새로 잠그지 않으며 응답은 통화 무료를 선언하는 대신 비용 헤더를 생략합니다. 가격 책정 저장소 오류에도 오류 종료 적용을 위한 사용 증거가 계속 유지됩니다.
+
+역사적 speech/image 요금은 발명되거나 채워지지 않습니다. 공급자 청구는 청구서 및 요금이 보고되지 않은 통화에 대한 참조로 남아 있습니다.
 
 ---
 
@@ -186,38 +208,41 @@ CLI, CSV/JSON 내보내기, API 키별 예산에 사용됩니다.
 
 ## CLI
 
-OmniRoute의 CLI는 비용, 사용량 및 가격 명령어를 제공합니다([`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)에 등록됨).
+OmniRoute 의 CLI 는 비용, 사용량 및 가격 책정 명령을 표시합니다( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) 에 등록됨).
 
 ### `omniroute cost`
 
-`/api/usage/analytics`에서 집계된 비용 보고서입니다.
+`/api/usage/analytics` 에서 집계된 비용 보고서.
 
 ```bash
-omniroute cost                          # 최근 30일, 제공업체별 그룹화
-omniroute cost --period 7d              # 최근 7일
-omniroute cost --group-by model         # provider | model | combo | api-key | day 기준으로 그룹화
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-열: 그룹, 요청 수, 입력/출력 토큰, 비용(USD), 전체 대비 비율(%). 마지막에는 총합 행이 출력됩니다(`--quiet` 또는 `--output json`을 사용하면 출력되지 않음).
+열: 그룹, 요청, 토큰 in/out, 비용(USD) 및 전체 대비 %. 총합계 줄이 끝에 인쇄됩니다( `--quiet` 또는 `--output json` 로 억제됨).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # 제공업체별 비용 요약
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# 예산
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Antigravity CLI 에 로그인한 머신에서 `omniroute usage agy` 실행합니다. `agy usage` 에서 [기본 할당량 보고서를](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) 전달합니다. `--json` 와 `--output json` 모두 기본 JSON 응답을 반환합니다. 보고서는 해당 로컬 CLI 에 로그인된 계정에 속합니다. 구매한 크레딧 잔액의 경우 기본 [`/credits` 패널을](https://antigravity.google/docs/cli/commands/credits/) 엽니다. 크레딧 사용은 선택 사항입니다. 계획 할당량이 소진된 후 적격 개인 계정이 크레딧을 사용하려면 Antigravity CLI 설정에서 [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) 활성화하세요.
 
 ### `omniroute pricing`
 
@@ -230,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`는 `GET /api/pricing/defaults`를 조회합니다. 대신 개별 모델의
-> 가격을 편집하려면 **Pricing** 대시보드 페이지 또는 `PATCH /api/pricing`을 사용하세요.
+> `pricing defaults show` `GET /api/pricing/defaults` 읽습니다. 대신 개별 모델 가격을 편집하려면** 가격** 대시보드 페이지 또는 `PATCH /api/pricing`.
 
 ---
 

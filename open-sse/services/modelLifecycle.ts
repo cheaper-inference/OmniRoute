@@ -5,15 +5,16 @@
  * request: shutdown models are rejected, deprecated models remain callable until
  * their shutdown date, and untracked models pass through unchanged.
  *
- * Dated OpenAI rows in MODEL_LIFECYCLE_RECORDS stay provider-scoped (a warn-before-
- * shutdown date on `openai` must not leak onto an aggregator that still serves the
- * id). Snapshot `status: "retired"` ids from config/quality/model-lifecycle.json
- * are id-scoped and prefix-stripped (#11625): `openai/gpt-5.2-codex` on openrouter
- * is the same retired vendor id as `gpt-5.2-codex`.
+ * Dated vendor rows in MODEL_LIFECYCLE_RECORDS (OpenAI, Mistral) cover the vendor's own
+ * API only: a date on `openai` must not leak onto an aggregator that still serves the id,
+ * nor onto an `openai` connection pointed at another server. Snapshot `status: "retired"`
+ * ids from config/quality/model-lifecycle.json are id-scoped and prefix-stripped (#11625):
+ * `openai/gpt-5.2-codex` on openrouter is the same retired vendor id as `gpt-5.2-codex`.
  */
 import { readFileSync } from "node:fs";
 
 export const OPENAI_MODEL_DEPRECATIONS_URL = "https://developers.openai.com/api/docs/deprecations";
+export const MISTRAL_MODEL_DEPRECATIONS_URL = "https://docs.mistral.ai/getting-started/models/";
 
 export type ModelLifecycleStatus = "untracked" | "deprecated" | "shutdown";
 export type ModelLifecycleAction = "allow" | "warn" | "reject";
@@ -33,6 +34,8 @@ export type ModelLifecycleRecord = {
   replacement: ModelLifecycleReplacement | null;
   kind: ModelLifecycleKind;
   source: string;
+  /** Domain of the API the row describes; see `reachesVendorApi`. */
+  vendorDomain: string;
 };
 
 export type ModelLifecycleDecision = {
@@ -67,6 +70,30 @@ function openAiRecord(
       : null,
     kind,
     source: OPENAI_SOURCE,
+    vendorDomain: "openai.com",
+  };
+}
+
+/**
+ * A Mistral retirement, scoped to the provider ids that call Mistral's own API
+ * (`mistral` = api.mistral.ai, `codestral` = codestral.mistral.ai). Resellers that
+ * serve the same id keep their own lifecycle.
+ */
+function mistralRecord(
+  provider: "mistral" | "codestral",
+  model: string,
+  shutdownAt: string,
+  replacement: string | null,
+  kind: ModelLifecycleKind
+): ModelLifecycleRecord {
+  return {
+    provider,
+    model,
+    shutdownAt,
+    replacement: replacement ? { provider: "mistral", model: replacement } : null,
+    kind,
+    source: MISTRAL_MODEL_DEPRECATIONS_URL,
+    vendorDomain: "mistral.ai",
   };
 }
 
@@ -100,6 +127,15 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   openAiRecord("gpt-4-0314", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-0125-preview", "2026-03-26", null, "text"),
   openAiRecord("gpt-4-turbo-preview", "2026-03-26", null, "text"),
+  // #21894: Mistral retires Codestral 25.08 (codestral-2508, alias codestral-latest) on
+  // 2026-12-31 with no replacement ("Deprecated & retired models" table, verified
+  // 2026-12-01). Requests warn until then and are rejected with 410 from that date.
+  mistralRecord("mistral", "codestral-latest", "2026-12-31", null, "text"),
+  mistralRecord("mistral", "codestral-2508", "2026-12-31", null, "text"),
+  mistralRecord("codestral", "codestral-2508", "2026-12-31", null, "text"),
+  mistralRecord("codestral", "codestral-latest", "2026-12-31", null, "text"),
+  // Mistral Medium 3.5 retires 2027-04-30; Mistral names Large 4 as the replacement.
+  mistralRecord("mistral", "mistral-medium-3-5", "2027-04-30", "mistral-large-4", "text"),
 ]);
 
 const RECORDS_BY_KEY = new Map<string, ModelLifecycleRecord>();
@@ -196,14 +232,31 @@ export function rejectRetiredAutoComboCandidates<T extends { model: string }>(
   return candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
 }
 
+/**
+ * A connection can send its provider to another server with `providerSpecificData.baseUrl`
+ * (#6147). The vendor's dates say nothing about what that server keeps.
+ */
+function reachesVendorApi(baseUrl: unknown, vendorDomain: string): boolean {
+  if (typeof baseUrl !== "string" || !baseUrl.trim()) return true;
+  try {
+    const { hostname } = new URL(baseUrl);
+    return hostname === vendorDomain || hostname.endsWith(`.${vendorDomain}`);
+  } catch {
+    return false;
+  }
+}
+
+/** `baseUrl` is the connection's own `providerSpecificData.baseUrl`, when it has one. */
 export function getModelLifecycleDecision(
   provider: string | null | undefined,
   model: string | null | undefined,
-  asOf: Date | number | string = Date.now()
+  asOf: Date | number | string = Date.now(),
+  baseUrl?: unknown
 ): ModelLifecycleDecision {
   const normalizedProvider = typeof provider === "string" ? provider.trim().toLowerCase() : "";
   const normalizedModel = typeof model === "string" ? model.trim() : "";
-  const record = RECORDS_BY_KEY.get(lifecycleKey(normalizedProvider, normalizedModel));
+  const dated = RECORDS_BY_KEY.get(lifecycleKey(normalizedProvider, normalizedModel));
+  const record = dated && reachesVendorApi(baseUrl, dated.vendorDomain) ? dated : null;
 
   if (!record) {
     if (isVendorRetiredId(normalizedModel)) {
@@ -262,26 +315,24 @@ export function formatModelLifecycleMessage(decision: ModelLifecycleDecision): s
   return `Model "${modelRef}" is deprecated and is scheduled to shut down on ${decision.shutdownAt}.${replacement}`;
 }
 
+export type ModelSelectionOptions = {
+  asOf?: Date | number | string;
+  /**
+   * Off for automatic picks, which should not settle on a model about to leave. On for every
+   * catalog: the model answers until its shutdown date, and routing refuses an id that the
+   * synced catalog lacks.
+   */
+  includeDeprecated?: boolean;
+  includeShutdown?: boolean;
+  baseUrl?: unknown;
+};
+
 export function filterSelectableModels<T extends { id: string }>(
   provider: string,
   models: readonly T[],
-  {
-    asOf = Date.now(),
-    includeDeprecated = false,
-    includeShutdown = false,
-  }: {
-    asOf?: Date | number | string;
-    includeDeprecated?: boolean;
-    includeShutdown?: boolean;
-  } = {}
+  { asOf = Date.now(), ...options }: ModelSelectionOptions = {}
 ): T[] {
-  return models.filter((model) =>
-    isModelSelectable(provider, model.id, {
-      asOf,
-      includeDeprecated,
-      includeShutdown,
-    })
-  );
+  return models.filter((model) => isModelSelectable(provider, model.id, { asOf, ...options }));
 }
 
 export function isModelSelectable(
@@ -291,13 +342,10 @@ export function isModelSelectable(
     asOf = Date.now(),
     includeDeprecated = false,
     includeShutdown = false,
-  }: {
-    asOf?: Date | number | string;
-    includeDeprecated?: boolean;
-    includeShutdown?: boolean;
-  } = {}
+    baseUrl,
+  }: ModelSelectionOptions = {}
 ): boolean {
-  const decision = getModelLifecycleDecision(provider, model, asOf);
+  const decision = getModelLifecycleDecision(provider, model, asOf, baseUrl);
   if (decision.status === "deprecated") return includeDeprecated;
   if (decision.status === "shutdown") return includeShutdown;
   return true;

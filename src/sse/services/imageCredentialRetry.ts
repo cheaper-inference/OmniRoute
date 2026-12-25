@@ -20,6 +20,7 @@ interface ImageGenerationResult {
   // so providers that never set it keep the original 401-only fallback
   // behavior unchanged.
   retryable?: boolean;
+  submissionState?: "ambiguous" | "definitive-failure";
 }
 
 interface ImageCredentialRetryOptions {
@@ -191,6 +192,10 @@ export async function executeImageWithCredentialFallback({
       "Image credential is outside the API key's allowed connections"
     );
     if (scopedDenial) return scopedDenial;
+    // A Rosebud request binds to one CLI profile even when the result is uncertain.
+    if (provider === "rosebud") {
+      return { credentials: currentCredentials, result: await execute(currentCredentials) };
+    }
     if (connectionId && excludedConnectionIds.has(connectionId)) break;
     if (connectionId) excludedConnectionIds.add(connectionId);
 
@@ -222,9 +227,10 @@ export async function executeImageWithCredentialFallback({
     lastCredentials = currentCredentials;
     lastResult = await execute(currentCredentials);
     const shouldTryAnotherAccount =
-      Number(lastResult.status) === 401 ||
-      lastResult.retryable === true ||
-      isAntigravityImageQuotaExhausted(provider, lastResult);
+      lastResult.submissionState !== "ambiguous" &&
+      (Number(lastResult.status) === 401 ||
+        lastResult.retryable === true ||
+        isAntigravityImageQuotaExhausted(provider, lastResult));
     if (lastResult.success || !shouldTryAnotherAccount || !connectionId) {
       return { credentials: lastCredentials, result: lastResult };
     }

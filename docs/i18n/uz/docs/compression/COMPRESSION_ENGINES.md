@@ -37,181 +37,120 @@ Ushbu kod bazasida o'lchangan: `coding-safe` va `balanced` `minCompressChars` ni
 
 Paket o'zining model doirasini va profilini o'z muhit konfiguratsiyasidan hal qiladi. OmniRoute hech qachon qarorni delegatsiya qilmaydi: adapter model darvozasini paketning eng cheklovchi doirasiga bog'laydi, shuning uchun xost muhiti sozlamalari faqat ruxsat berilganlar ro'yxatini toraytirishi mumkin, OmniRoute o'lchagan kvitansiyalardan tashqariga kengaytira olmaydi.
 
-## Dvigatellar reyestri
+## Dvigatel reestri
 
-Reyestr `open-sse/services/compression/engines/registry.ts` faylida joylashgan. Dvigatellar umumiy
-shartnomani taqdim etadi:
+Ro'yxatga olish kitobi `open-sse/services/compression/engines/registry.ts` yashaydi. Dvigatellar umumiy shartnomani ochib beradi:
 
-- `id`: `caveman` yoki `rtk` kabi barqaror dvigatel identifikatori
-- `apply(text, config)`: ketma-ket quvurlar tomonidan ishlatiladigan eski bajarish yoʻli
-- `compress(input, config)`: matn + statistikani qaytaruvchi asosiy bajarish yoʻli
-- `getConfigSchema()`: yaroqli konfiguratsiyaning JSON-Schema-ga oʻxshash shaklini qaytaradi
+- `id`: `caveman` yoki `rtk` kabi barqaror vosita identifikatori
+- `apply(text, config)`: yig'ilgan quvurlar tomonidan ishlatiladigan eski ijro yo'li
+- `compress(input, config)`: matn + statistikasini qaytaruvchi asosiy ijro yo‘li
+- `getConfigSchema()`: joriy konfiguratsiyaning JSON-sxemaga o'xshash shaklini qaytaradi
 - `validateConfig(config)`: `{ valid, errors[] }` ni qaytaradi
 
-Roʻyxatdan oʻtkazishda `registerCompressionEngine(engine)` (yoki murakkab holatlar uchun `registerEngine`)
-ishlatiladi; u qabul qilishdan oldin `assertValidEngine()` va `validateConfig(defaultConfig)` ni chaqiradi.
-Dvigatelni bajarilish vaqtida olib tashlash uchun `unregisterCompressionEngine(id)` dan foydalaning.
+Roʻyxatdan oʻtishda qabul qilishdan oldin `assertValidEngine()` va `validateConfig(defaultConfig)` ni chaqiruvchi `registerCompressionEngine(engine)` (yoki ilgʻor holatlar uchun `registerEngine` ) ishlatiladi. Dvigatelni ish vaqtida olib tashlash uchun `unregisterCompressionEngine(id)` foydalaning.
 
-`strategySelector.ts` siqish bajarilishidan oldin ichki dvigatellarni roʻyxatdan oʻtkazadi. Bu dastlabki koʻrish,
-bajarilish vaqtidagi siqish, ketma-ket rejim, testlar va kelajakdagi dvigatellarga bir xil bajarish yoʻlidan foydalanish imkonini beradi.
+`strategySelector.ts` o'rnatilgan dvigatellarni siqish boshlanishidan oldin ro'yxatdan o'tkazadi. Bu oldindan ko'rish, ish vaqtini siqish, to'plangan rejim, testlar va kelajakdagi dvigatellar bir xil bajarish yo'lidan foydalanish imkonini beradi.
 
-### MCP tavsifini siqish (aloqador)
+### MCP tavsifini siqish (bog'liq)
 
-Alohida reyestr MCP vositalari tavsifi metamaʼlumotlarini reyestr darajasida siqadi — qarang:
-`open-sse/mcp-server/descriptionCompressor.ts` va [MCP-SERVER.md](../frameworks/MCP-SERVER.md). U Caveman
-qoidalarini qayta ishlatadi, ammo soʻrov foydali yuklari bilan emas, vosita metamaʼlumotlari bilan ishlaydi.
+Alohida ro'yxatga olish kitobi MCP vositasi tavsifi metama'lumotlarini registr darajasidagi — siqib chiqaradi, qarang `open-sse/mcp-server/descriptionCompressor.ts` va [MCP-SERVER.md](../frameworks/MCP-SERVER.md). U Caveman qoidalarini qayta ishlatadi, lekin foydali yuklarni so'ramaydi, balki asbob metama'lumotlarida ishlaydi.
 
-### Qoʻshimcha ichki dvigatellar
+### Qo'shimcha o'rnatilgan dvigatellar
 
-Caveman, RTK va LLMLingua-2 dan tashqari, reyestr bir nechta ixtisoslashgan yoʻqotishsiz /
-tuzilmaviy dvigatellarni ham taqdim etadi (ular ketma-ket quvurlar, sinov maydonchasi va testlarda ishlatiladi):
+Caveman, RTK va LLMLingua-2 dan tashqari, ro'yxatga olish kitobi bir nechta ixtisoslashgan yo'qotishsiz / tizimli dvigatellarni (to'plangan quvurlar, o'yin maydonchalari va sinovlar tomonidan qo'llaniladi) yuboradi:
 
-| Dvigatel      | Id              | Nima qiladi                                                                                                                                                                                                |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): yirik uzluksiz matn bloklarini kontentga asoslangan havolalar bilan almashtiradi, natijada takroriy/yirik bloklar bir marta yuborilib, keyinchalik ularga havola qilinadi. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): bir xil tuzilishga ega JSON massiv foydali yuklarini ustunli `[N rows]` shakliga yoʻqotishsiz jadvalli ixchamlaydi.                                                                |
-| ionizer       | `ionizer`       | Juda katta bir xil tuzilishga ega bloklardan bosh/oʻrta/oxir qatorlarni tanlab oladi va chiqarib tashlangan oʻrta qismni CCR kontentga asoslangan havolasi sifatida saqlaydi.                              |
-| session-dedup | `session-dedup` | Seans davomida navbatlararo kontentga asoslangan takrorlarni olib tashlash (TokenMizer-dan ilhomlangan): ayni seansning oldingi navbatlarida allaqachon uchragan matnni chiqarib tashlaydi.                |
+| Dvigatel            | Id               | Nima qiladi                                                                                                                                                                                                      |
+| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                 | `ccr`            | Content-Compress-Retrieve (H4): katta qo'shni matn bloklarini kontent manzilli havolalar bilan almashtiradi, shuning uchun repeated/large bloklari bir marta yuboriladi va undan keyin havola qilinadi.          |
+| bosh joyi           | `headroom`       | SmartCrusher (H3 + N5): bir hil JSON massividagi foydali yuklarni ustunli `[N rows]` shakliga yo'qotishsiz jadvalli siqish.                                                                                      |
+| ionlashtiruvchi     | `ionizer`        | juda katta bir hil bloklar uchun Head/middle/tail qator namuna olish, CCR kontent manzilli ma'lumotnoma sifatida elided o'rta saqlash.                                                                           |
+| seans-deup          | `session-dedup`  | Kontentga asoslangan oʻzaro burilishli deduplikatsiya (TokenMizer tomonidan ilhomlantirilgan): xuddi shu seansning oldingi burilishlarida allaqachon koʻrilgan matnni elaydi.                                    |
+| o'qish-hayot tsikli | `read-lifecycle` | Roʻyxatdan oʻtish, birlamchi oʻchirilgan. O'qish vositasi-natijasini qat'iy keyinroq Read/Write xuddi shu yo'lga tegsa, qisqa stubga yig'adi. Yo'qotilgan va semantik: u ilgari yuborilgan xabarni qayta yozadi. |
 
-**CCR olish protokoli koʻrsatmasi (#8033):** CCR soʻrovdagi ≥1 blokni birinchi marta
-almashtirganda, dvigatel marker → vosita shartnomasini chaqiruvchiga tushuntiruvchi yagona, idempotent
-`system` xabarini (`[CCR protocol]` sentinelidan boshlanadigan) boshiga qoʻshadi:
-`[CCR retrieve hash=<24hex> chars=N]` markeri nimani anglatishi, xesh aynan oʻz holicha
-(barcha 24 ta oʻn oltilik belgi — notoʻgʻri koʻchirilgan xeshlar "blok topilmadi"
-xatolarining ehtimoliy sababidir) koʻchirilishi shartligi va `[dedup:ref sha=...]` markeri
-"vositani chaqirish" emas, balki "tarixga qaytib qarash" maʼnosini anglatishi tushuntiriladi.
-Izoh **faqat chaqiruvchi eʼlon qilgan `tools[]` uning haqiqatan ham
-`omniroute_ccr_retrieve` ga kira olishini tasdiqlaganda** (`callerSupportsCcrRetrieve()` funksiyasi
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts` ichida) kiritiladi — bu vositasiz oddiy
-OpenAI-mos chaqiruvchi oʻzi kira olmaydigan narsani chaqirish koʻrsatmasini hech qachon olmaydi.
-Idempotentlik kiritishdan oldin xabarlar tarixida sentinelni qidirish orqali taʼminlanadi,
-shuning uchun koʻp navbatli soʻrovlarda (oldingi xabarlar qayta uzatiladi) izoh har bir navbatda
-ustma-ust qoʻshilmaydi.
+**CCR olish-protokol ko'rsatmasi (#8033):** CCR birinchi marta so‘rovda ≥ 1 blokini almashtirganda, vosita qo‘ng‘iroq qiluvchiga → belgisini o‘rgatish uchun yagona, idempotent `system` xabarini ( `[CCR protocol]` sentinel bilan olib boradi) qo‘yadi: `[CCR retrieve hash=<24hex> chars=N]` belgisi nimani anglatadi, xeshni so‘zma-so‘z ko‘chirib olish kerak (barcha 24 hexqihepi noto‘g‘ri sabab bo‘lishi mumkin" topilmadi" o'tkazib yuborilgan) va — belgisi " `[dedup:ref sha=...]` chaqirish" emas, balki "tarixga nazar tashlash" degan ma'noni anglatadi. Eslatma in'ektsiya qilinadi** faqat qo'ng'iroq qiluvchining e'lon qilingan `tools[]` haqiqatda `omniroute_ccr_retrieve` erishish mumkinligini isbotlaganida** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — oddiy OpenAI-ga mos keladigan qo'ng'iroq qiluvchi ushbu vositasiz hech qachon u erisha olmaydigan narsaga qo'ng'iroq qilish ko'rsatmasini olmaydi. Idempotentlik in'ektsiyadan oldin sentinel uchun xabarlar tarixini skanerlash orqali amalga oshiriladi, shuning uchun ko'p navbatli so'rovlar (oldingi xabarlarni takrorlaydigan) eslatmani har bir navbatga bir marta to'plamaydi.
 
-## Caveman
+### Muvofiqlik
 
-Caveman rejimi odatiy nasriy matnni semantik jihatdan ixchamlashtirishga qaratilgan:
+`compressToolResults` step sozlamalari sukut bo'yicha o'chirilgan. Ushbu yo'qotilgan qo'shilish faqat matnli OpenAI chat va Anthropic vositasi natijalarini matn bilan oxirgi foydalanuvchi navbatiga nisbatan kamida 1000 belgidan iborat bo'ladi. U xatolar sifatida belgilangan natijalarni saqlaydi va manba kodi buzilmagandek ko'rinadi. Bo'sh satrlar, Markdown sarlavhalari, ichki kod, o'ralgan kod bloklari va raqamlar, yo'llar, URLs, xato prefikslari, stek ramkalari yoki `key=value` juftlari bo'lgan satrlar belgilar byudjetidan tashqarida saqlanadi.
 
-- kod bloklari, URL manzillar, JSON, yoʻllar va tuzilmaviy maʼlumotlarni saqlab qoladi
-- ortiqcha soʻzlar, noaniq ifodalar, takrorlangan kontekst va choʻziq bogʻlovchi iboralarni olib tashlaydi
-- `open-sse/services/compression/rules/` ichidagi tilga mos fayl qoidalari toʻplamlarini qoʻllab-quvvatlaydi
-- eski `standard`, `aggressive` va `ultra` rejimlari orqali ham foydalanish mumkin
+## G'or odami
 
-Boshqaruv panelidagi joylashuvi: `Dashboard -> Context & Cache -> Caveman`.
+G'or odami rejimi oddiy nasrning semantik kondensatsiyasiga e'tibor qaratadi:
 
-Caveman upstream hisobotlariga koʻra, chiqish tokenlari `~75%` ga kamayadi, benchmarklarda chiqish hajmi oʻrtacha `65%` ga tejaladi,
-diapazon esa `22-87%` ni tashkil qiladi; kirishni siqish vositasi uchun bu koʻrsatkich `~46%`. OmniRoute ustma-ust qoʻllanilgan prompt/kontekst tejashlarini
-hujjatlashtirishda Cavemanʼning kirish tomonidagi koʻrsatkichidan foydalanadi; Caveman chiqish rejimi esa alohida
-javob xatti-harakati xususiyati boʻlib qoladi.
+- o'ralgan kod bloklari, URLs, JSON, yo'llar va tuzilgan ma'lumotlarni saqlaydi; to'siqsiz ko'p qatorli kod faqat uning aksariyat satrlari kodga (`caveman.ts:241`) o'xshasagina himoyalanadi.
+- toʻldiruvchini, himoyalanishni, takrorlangan kontekstni va batafsil bogʻlovchi iboralarni olib tashlaydi
+- `open-sse/services/compression/rules/` da tilni biladigan fayl qoidalari paketlarini qo'llab-quvvatlaydi
+- eski `standard`, `aggressive` va `ultra` rejimlari orqali mavjud bo'lib qoladi
+
+Boshqaruv paneli yuzasi `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream `~75%` kamroq chiqish tokenlari, `22-87%` diapazoniga ega benchmarklarda `65%` o'rtacha ishlab chiqarish tejamkorligi va `~46%` kiritish-siqish vositasi haqida xabar beradi. OmniRoute yig'ilgan prompt/context jamg'armalarini hujjatlashtirishda Caveman kiritish tomoni raqamidan foydalanadi; Caveman chiqish rejimi alohida javob-xulq-atvor xususiyati bo'lib qoladi.
 
 ## RTK
 
-RTK rejimi buyruq va vosita chiqishlariga qaratilgan:
+RTK rejimi buyruq va asboblar chiqishiga qaratilgan:
 
-- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testlari, TypeScript/Vite/Webpack buildlari, ESLint, npm audit/oʻrnatishlari, Docker loglari,
-  shell `find`/`grep`, stek izlari va umumiy loglar kabi chiqish sinflarini aniqlaydi
-- `open-sse/services/compression/engines/rtk/filters/` ichidagi 49 ta JSON filtrini qoʻllaydi
-- RTK uslubidagi deklarativ konveyerni qoʻllab-quvvatlaydi: ANSIʼni olib tashlash, almashtirish, chiqish mos kelganda qisqa tutashuv,
-  satrlarni olib tashlash/saqlash, har bir satrni qisqartirish, bosh/oxir/maksimal satr boʻyicha qisqartirish va natija boʻsh boʻlgandagi zaxira variant
-- `.rtk/filters.json` ichidagi ishonch bilan cheklangan loyiha filtrlarini va
-  `DATA_DIR/rtk/filters.json` ichidagi global filtrlarni qoʻllab-quvvatlaydi
-- ANSI ketma-ketliklari, jarayon shovqini, takroriy satrlar va foydasiz andozaviy matnlarni olib tashlaydi
-- amaliy choralar koʻrish mumkin boʻlgan xatolar, ogohlantirishlar, xulosalar, oʻzgartirilgan fayllar va yakuniy kontekstni saqlab qoladi
-- tiklash/nosozliklarni aniqlash uchun autentifikatsiyalangan boshqaruv
-  marshrutlari orqali tahrirlangan xom chiqishni ixtiyoriy ravishda saqlab qolishi mumkin
+- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testlari, TypeScript/Vite/Webpack tuzilmalari, ESLint, npm audit/installs, Docker jurnallari, qobiq `find`/`grep`, stek izlari va umumiy jurnallar kabi chiqish sinflarini aniqlaydi
+- `open-sse/services/compression/engines/rtk/filters/` dan o'rnatilgan JSON filtrlarini qo'llaydi (hisoblash uchun `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` ishga tushiring)
+- RTK uslubidagi deklarativ quvur liniyasini qo'llab-quvvatlaydi: ANSI o'chirish, almashtirish, mos chiqish qisqa tutashuvi, strip/keep liniyalari, har bir satrda kesish, head/tail/max-line qirqish va bo'sh orqaga qaytarish
+- `.rtk/filters.json` -da ishonchli himoyalangan loyiha filtrlarini va `DATA_DIR/rtk/filters.json`-da global filtrlarni qo'llab-quvvatlaydi
+- chiziqlar ANSI ketma-ketligi, harakat shovqini, takroriy satrlar va foydasiz qozon plitasi
+- harakat qilish mumkin bo'lgan nosozliklar, ogohlantirishlar, xulosalar, o'zgartirilgan fayllar va kontekstni saqlaydi
+- Chiziq bosqichlari boʻylab natijalar qatorlarini (`VET_OK`, `exit code 0`, `SUCCESS`, oʻzining `[rtk:...]` belgilarini) saqlaydi: avval faqat `error`/`fail` uslubidagi diagnostika himoyalangan edi, shuning uchun bitta `warning:` qatoriga mos keladigan roʻyxat yugurish oʻtganligi haqidagi yagona dalilni oʻchirib tashladi.
+- filtrning satrni oʻchirish bosqichlarini (`includePatterns` / `dropPatterns` / `collapsePatterns`) faqat buyruq tasdiqlanganida (detektor ishonchi `>= 0.5` yoki filtrning oʻz buyruq namunasi mos keladi) ishga tushiradi, chunki filtr tanlash ham kontent regexlariga qaytadi va bitta `git-branch` urishi ishonch `0.25` hisoblanadi: `cat README.md` mos keladigan qator qaytib `* bullet`
+- har bir fayl uchun bir nechta fayllarni (`--- path ---`, `=== path ===`, `<file path=...>`) birlashtiruvchi vosita natijasini elides qiladi, shuning uchun oʻrtadagi fayllar bitta toʻliq head/tail kesmasi ortida yoʻq boʻlib ketish oʻrniga oʻz sarlavhasi va mazmunini saqlaydi.
+- ixtiyoriy ravishda autentifikatsiya qilingan boshqaruv marshrutlari orqali recovery/debugging uchun tahrirlangan xom ashyoni saqlab qolishi mumkin
 
-Boshqaruv panelidagi joylashuvi: `Dashboard -> Context & Cache -> RTK`.
+Boshqaruv paneli yuzasi `Dashboard -> Context & Cache -> RTK`.
 
-Maxsus filtrlar, ishonch, tekshirish va xom chiqishni tiklash boʻyicha operatsion tafsilotlar
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) ichida keltirilgan.
+Maxsus filtrlar, ishonch, tekshirish va xom-ashyoni qayta tiklash uchun operatsion tafsilotlar [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) -da mavjud.
 
-RTK upstream hisobotlariga koʻra, buyruq chiqishini siqishda `60-90%` tejaladi. Uning README misolida
-30 daqiqalik Claude Code seansi `~118,000` tokendan `~23,900` tokengacha qisqargani, yaʼni `79.7%` tejalishi koʻrsatilgan.
+RTK upstream buyruq-chiqarish siqish uchun `60-90%` tejash haqida xabar beradi. Uning README misolida `~118,000` tokenlaridan `~23,900` ga yoki `79.7%` saqlangan 30 daqiqalik Claude Code seansi ko‘rsatilgan.
 
-## LLMLingua-2 (Semantik kesish)
+## LLMLingua-2 (semantik kesish)
 
-LLMLingua-2 rejimi kichik ONNX token klassifikatoridan foydalanib, nasriy matnda **semantik tokenlarni kesish**ni
-amalga oshiradi va qoidalarga asoslangan Caveman hamda RTK dvigatellarini toʻldiradi:
+LLMLingua-2 rejimi ishlaydi** semantik tokenni kesish** qoidaga asoslangan Caveman va RTK dvigatellarini to'ldiruvchi kichik ONNX token klassifikatoridan foydalangan holda nasrda:
 
-- faqat tizimga oid boʻlmagan xabarlardagi nasriy matnni siqadi; chegaralangan kod bloklari va boshqa saqlanadigan
-  tuzilmalar hech qachon oʻzgartirilmaydi
-- `@atjsh/llmlingua-2` backendini (ONNX `@huggingface/transformers` orqali) ishchi
-  oqimda ishga tushiradi, shuning uchun model inferensi soʻrov hodisalari siklini hech qachon bloklamaydi
-- **ustma-ust qoʻllanishi mumkin** (`stackPriority` 35): ustma-ust konveyerda u
-  tuzilmaviy dvigatellardan (CCR, session-dedup, headroom, Caveman) keyin, ammo `ultra`dan oldin ishlaydi, chunki
-  semantik kesish avvaldan tuzilmaviy tarzda siqilgan matnda eng samarali — masalan,
-  `rtk -> caveman -> llmlingua`
-- **har qanday xatoda ishni toʻxtatmaydi** (yetishmayotgan ixtiyoriy bogʻliqliklar, ishchi oqimni yaratish, modelni yuklash, inferens
-  yoki vaqt tugashi) → xato oʻrniga asl matn oʻzgartirilmasdan qaytariladi
+- faqat tizimdan tashqari xabarlardagi nasrni siqadi; o'ralgan kod bloklari va boshqa saqlanib qolgan konstruktsiyalar hech qachon o'zgartirilmaydi
+- ishchi ish zarrachasida `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`) ni ishga tushiradi, shuning uchun model xulosasi hech qachon so'rov hodisasini bloklamaydi
+- hisoblanadi** yig'iladigan** (`stackPriority` 35): stacked quvur liniyasida u strukturaviy dvigatellardan keyin ishlaydi (CCR, session-dedup, headroom, Caveman) lekin `ultra` dan oldin, chunki semantik kesish allaqachon tizimli siqilgan — matnida eng samarali hisoblanadi, masalan `rtk -> caveman -> llmlingua`
+- **har qanday xatoda muvaffaqiyatsiz ochiladi** (ixtiyoriy deps, ishchi paydo bo'lishi, model yuki, xulosa yoki vaqt tugashi yo'q) → asl matn o'zgarmagan holda qaytariladi, hech qachon xatolik yuz bermaydi
 
-Dvigatel joylashuvi: `open-sse/services/compression/engines/llmlingua/`. Boshqaruv panelidagi joylashuvi:
-`Dashboard -> Context & Cache -> LLMLingua`.
+Dvigatel joylashuvi: `open-sse/services/compression/engines/llmlingua/`. Boshqaruv paneli yuzasi `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modellar
 
-Standart model — **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-tezkor). Aniqligi yuqoriroq **BERT-base** modeli (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) dvigatel konfiguratsiyasidagi `model` maydoni orqali mavjud. Birinchi chaqiruvda (`modelStore.ts`)
-`@huggingface/transformers` tanlangan modelni HuggingFace Hubʼdan
-`${DATA_DIR}/models/llmlingua` ichiga kechiktirib yuklab oladi; `modelPath` konfiguratsiya
-almashtirishi esa uni mahalliy nusxaga yoʻnaltiradi (oflayn / tarmoqdan ajratilgan oʻrnatishlar).
+Standart model**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, tez). Yuqori aniqlik** BERT bazasi** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) dvigatel konfiguratsiyasi `model` maydoni orqali mavjud. `@huggingface/transformers` tanlangan modelni dangasalik bilan HuggingFace Hub dan birinchi qo‘ng‘iroqda `${DATA_DIR}/models/llmlingua` ga yuklaydi (`modelStore.ts`); `modelPath` konfiguratsiyasini bekor qilish uning o'rniga mahalliy nusxaga ishora qiladi (oflayn / havo o'tkazmaydigan o'rnatishlar).
 
-### Ixtiyoriy bogʻliqliklar va talab boʻyicha oʻrnatish
+### Ixtiyoriy bog'liqliklar va talab bo'yicha o'rnatish
 
-Kesilishi mumkin boʻlgan LLMLingua ish vaqti peer steki **ixtiyoriy**. Ikki paket
-`package.json` ichida `optionalDependencies` sifatida eʼlon qilingan va ishlab chiqarish buildida
-**tashqi** holatda saqlanadi (`scripts/build/prepublish.ts` ularni paketga qoʻshmaydi):
+Prunable LLMLingua runtime peer stack hisoblanadi** ixtiyoriy** . Ikkita paket `package.json` da `optionalDependencies` deb e'lon qilinadi va saqlanadi** tashqi** ishlab chiqarish qurilishi bo'yicha (`scripts/build/prepublish.ts` ularni birlashtirmaydi):
 
-| Paket                | Versiya (qatʼiy) | Izohlar                                                |
-| -------------------- | ---------------- | ------------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Kirish paketi; boshqalarini peer sifatida eʼlon qiladi |
-| `js-tiktoken`        | `^1.0.20`        | Tokenizator                                            |
+| Paket                | Versiya (pin) | Eslatmalar                                           |
+| -------------------- | ------------- | ---------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Kirish paketi; boshqalarni tengdosh deb e'lon qiladi |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                            |
 
-`@huggingface/transformers` `^4.2.0` versiyasiga mahkamlangan (mahalliy embedding yoʻli bilan umumiy ishlatiladi va
-mustaqil paketga ham kiritiladi); `@atjsh/llmlingua-2@2.0.5` u bilan
-`"^3.5.2 || ^4.0.0"` orqali peer bogʻliqlikka ega, shu sababli Transformers.js v3 va v4ʼning ikkalasi ham qoʻllab-quvvatlanadi. 2.0.4 versiyasidan boshlab,
-`@atjsh/llmlingua-2` endi `@tensorflow/tfjs`ni talab qilmaydi, bu SLM stekidagi eng katta
-alohida komponentni (TensorFlow.js) olib tashladi. Faqat yuqoridagi ikki paket kesilishi mumkin boʻlgan SLM
-peer paketlaridir. Oddiy `npm install` (dev), agar ixtiyoriy bogʻliqliklar chiqarib tashlanmasa, ixtiyoriy
-stekni avtomatik ravishda oʻrnatadi.
+`@huggingface/transformers` `^4.2.0` -ga mahkamlanadi (mahalliy o'rnatish yo'li bilan baham ko'riladi va shuningdek, mustaqil to'plamda kuzatiladi); `@atjsh/llmlingua-2@2.0.5` tengdoshlari `"^3.5.2 || ^4.0.0"` bilan ishlaydi, shuning uchun ham Transformers.js v3 va v4 qo'llab-quvvatlanadi. 2.0.4 dan boshlab, `@atjsh/llmlingua-2` endi `@tensorflow/tfjs` talab qilmaydi, bu esa SLM stekidan eng katta yagona hissa qo'shuvchini (TensorFlow.js) olib tashladi. Faqat yuqoridagi ikkita paket SLM tengdoshlari hisoblanadi. Standart `npm install` (dev) ixtiyoriy bog'liqliklar o'tkazib yuborilmasa, ixtiyoriy stekni avtomatik ravishda o'rnatadi.
 
-**Nima uchun talab boʻyicha:** npm orqali chop etilgan paket, mustaqil paket va Docker tasviri
-ixcham qolishi uchun bu bogʻliqliklarsiz **tarqatiladi**. Ular mavjud boʻlmaganda, ishchi oqimning bogʻliqlik
-tekshiruvi (`worker.ts` ichidagi `@atjsh/llmlingua-2` resolve tekshiruvi) muvaffaqiyatsiz tugaydi va dvigatel
-**xatoni bildirmasdan ishni davom ettiradi** — LLMLinguaʼni tanlash hech qanday amal bajarmaydi (matn oʻzgartirilmasdan qaytariladi,
-xato jurnalga yozilmaydi). Uni qisqartirilgan muhitda faollashtirish uchun ixtiyoriy stekni oʻrnating:
+**Nima uchun talab bo'yicha:** npm tomonidan nashr etilgan to'plam, mustaqil to'plam va Docker tasvir kemasi** holda** bu deps nozik bo'lib qolish uchun. Ular yo'q bo'lganda, ishchining qaramlik eshigi ( `worker.ts` dagi `@atjsh/llmlingua-2` hal tekshiruvi) ishlamay qoladi va dvigatel ishlamay qoladi.** muvaffaqiyatsiz - jimgina ochiladi** — LLMLingua tanlash no-opga aylanadi (matn o'zgarmagan holda qaytariladi, hech qanday xato qayd etilmaydi). Uni kesilgan muhitda faollashtirish uchun ixtiyoriy stekni o'rnating:
 
 ```bash
-# package.json optionalDependencies ichida eʼlon qilingan versiyalarga mahkamlang
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs`ning olib tashlanishi (2.0.4+) avval ustun boʻlgan ~800 MB hajmdagi
-komponentni yoʻq qiladi — qolgan hajm transformers.js + onnxruntime-node ish vaqtlaridan,
-shuningdek, birinchi foydalanishda yuklab olinadigan (npm orqali emas) TinyBERT modelidan (~57 MB) iborat.
+`@tensorflow/tfjs` olib tashlash (2.0.4 +) avval ustun bo'lgan ~ 800 MB hissa qo'shuvchi — yo'q qiladi, qolgan iz transformers.js + onnxruntime-tugun ish vaqtlari, shuningdek, TinyBERT modeli (~ 57 MB) birinchi marta yuklab olinmagan.
 
-Har bir muhit uchun:
+Atrof-muhit bo'yicha:
 
-- **Dev / `npm install`** — agar `--omit=optional` (yoki `--no-optional`) parametrini
-  bermagan boʻlsangiz, avtomatik ravishda oʻrnatiladi. Hech qanday amal talab qilinmaydi.
-- **Global npm (`npm i -g omniroute`) / mustaqil** — yuqoridagi oʻrnatish buyrugʻini
-  oʻrnatilgan paket katalogida ishga tushiring yoki ixtiyoriy bogʻliqliklarni chiqarib tashlamasdan qayta oʻrnating.
-- **Docker** — oʻrnatish buyrugʻini hosilaviy tasvir qatlamiga qoʻshing; eʼlon qilingan tasvir
-  ataylab ixcham qilib yetkaziladi.
-- **VPS (PM2)** — ilovaning `node_modules` katalogiga oʻrnating, soʻng worker gateʼni
-  qayta tekshirishi uchun jarayonni qayta ishga tushiring.
-- **Raw Next mustaqil (`npm run build` → `.build/next/standalone/server.js`)** — mustaqil
-  trace na workerʼni, na ixtiyoriy bogʻliqliklarni oʻz ichiga oladi, shu sababli engine indamasdan
-  fail-open rejimiga oʻtadi. `scripts/build/colocate-standalone.mjs` ikkalasini ham qayta qoʻllaydi (worker esbuild +
-  ixtiyoriy bogʻliqliklar closureʼini mustaqil daraxtga joylaydi); u har bir buildʼdan keyin
-  `postbuild` npm hookʼi orqali avtomatik ishga tushadi. Idempotent, bogʻliqliklar mavjud boʻlmaganda fail-soft ishlaydi.
+- **Dev / `npm install`** `--omit=optional` (yoki `--no-optional`) dan o'tmasangiz, — avtomatik ravishda o'rnatiladi. Harakat kerak emas.
+- **Global npm (`npm i -g omniroute`) / mustaqil** — o'rnatilgan paketlar katalogida yuqoridagi o'rnatish buyrug'ini ishga tushiring yoki ixtiyoriy depslarni qoldirmasdan qayta o'rnating.
+- **Docker** — olingan tasvir qatlamiga o'rnatish buyrug'ini qo'shing; nashr etilgan tasvir dizayni bo'yicha nozik tarzda jo'natiladi.
+- **VPS (PM2)** — ilovasining `node_modules` ga o'rnating, so'ngra jarayonni qayta ishga tushiring, shunda ishchi eshikni qayta tekshiradi.
+- **Next.js mustaqil (`npm run build` → `.build/next/standalone/server.js`)** . Buyruq mahalliy bog'liqliklarni tekshiradi, Next.js yaratadi, so'ngra qurish muvaffaqiyatli bo'lgandan keyin `scripts/build/colocate-standalone.mjs` ishga tushiradi. Kolokatsiya skripti ishchini esbuild bilan birlashtiradi va uning ixtiyoriy bog'liqliklarini mustaqil daraxtga ko'chiradi, chunki Next.js izi ularni o'tkazib yuboradi. Colocation idempotent va uning bog'liqliklari yo'q bo'lganda vosita ochilmaydi.
 
-**Faolligini tekshirish:** LLMLingua tanlanganda, haqiqiy nasriy matn amalda qisqaradi (engine
-fail-open rejimiga oʻtishni toʻxtatadi) va birinchi soʻrov modelni
-`${DATA_DIR}/models/llmlingua` katalogiga yuklab olishni boshlaydi. Gate ataylab faqat `@atjsh/llmlingua-2` paketini tekshiradi —
-boshqa peerʼlar faqat ESMʼga moʻljallangan va ular mavjud boʻlsa ham `require.resolve` xatolik chiqaradi — shu sababli
-`import()` vaqtida biror peer haqiqatan mavjud boʻlmasa, worker baribir fail-open rejimiga oʻtadi.
+**Uning faolligini tekshiring:** tanlangan LLMLingua bilan haqiqiy nasr aslida qisqaradi (dvigatel muvaffaqiyatsiz ochilishni to'xtatadi) va birinchi so'rov modelni `${DATA_DIR}/models/llmlingua` ga yuklab olishni boshlaydi. Darvoza qasddan faqat `@atjsh/llmlingua-2` — tekshiradi, boshqa tengdoshlar faqat ESM-dir va `require.resolve` — mavjud bo'lganda ham ularga tashlaydi, shuning uchun `import()` vaqtida biron bir tengdosh yo'qolgan bo'lsa ham, ishchi muvaffaqiyatsiz ochiladi.
 
 ## Ketma-ket ulangan konveyerlar
 
@@ -323,7 +262,7 @@ Uchta qo'riqchi bardoshli darajani chegaralangan — a blok xotirada qoladi - fa
 2. ish vaqti bulutli ish vaqti (mahalliy disk yo'q);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Shunday qilib, "blok yo'qoldi" qayta ishga tushirish hikoyasi emas: mahalliy, bulutli bo'lmagan ish vaqtidagi sub-512 KB bloki TTL tugaguniga qadar chidamli qatlam orqali qayta ishga tushirilganda omon qoladi. O'zgaruvchi uchun [Atrof-muhit ma'lumotnomasiga](../reference/ENVIRONMENT.md) qarang.
+Shunday qilib, "blok yo'qoldi" qayta ishga tushirish hikoyasi emas: mahalliy, bulutli bo'lmagan ish vaqtidagi sub-512 KB bloki, agar uning bardoshli yozish muvaffaqiyatli bo'lsa, TTL tugaguniga qadar chidamli daraja orqali qayta ishga tushirilganda omon qoladi. Bu yozish eng yaxshi harakat boʻlib, soʻrov yoʻlidan chiqib ketadi: 1000 ta bardoshli yozish allaqachon kutilayotgan vaqtda u oʻchirib tashlanadi, SQLite yozish xatosi qayd qilinadi (`[ccr] durable persist failed`) va qayta urinilmaydi va kechiktirilgan yozishdan oldin xatolik ham uni yoʻqotadi. Bunday blok faqat xotirada qoladi va qayta ishga tushirilgandan so'ng yo'qoladi. Oʻzgaruvchi uchun [Atrof-muhit maʼlumotnomasiga](../reference/ENVIRONMENT.md) qarang.
 
 ### Ikkita belgi
 
@@ -332,13 +271,13 @@ Shunday qilib, "blok yo'qoldi" qayta ishga tushirish hikoyasi emas: mahalliy, bu
 | `[CCR retrieve hash=<24hex> chars=N]` | Katta blok kontent-manzilli saqlangan.                                                                                                              | bilan `omniroute_ccr_retrieve` ga qo'ng'iroq qiling** 24-hex xesh so'zma-so'z ko'chirildi** asl matnni qaytarish uchun.                                                                                                                     |
 | `[dedup:ref sha=…]`                   | `session-dedup` elided matn allaqachon xuddi shu seansning oldingi navbatida yuborilgan. Bu a** qasddan orqaga qarash** , yo'qotish yoki xato emas. | Do** emas** har qanday vositani chaqiring va bajaring** emas** uni "qayta qurishga" harakat qiling. Matnning birinchi paydo bo'lishi kanonik nusxadir; joriy navbat hech qachon qayta yozilmaydi, u keyingi burilishda deduktsiya qilinadi. |
 
-`[dedup:ref]` orqaga qarash - bu ataylab qabul qilingan protokol qarori — oldindan yuborish rekonstruksiyasi yo'q. Buni "aynan ushbu matn ushbu sessiyada avvalroq simda bo'lgan" deb hisoblang.
+`[dedup:ref]` orqaga qarash - bu ataylab qabul qilingan protokol qarori — oldindan yuborish rekonstruktsiyasi yo'q. Buni "aynan matn ushbu sessiyada avvalroq simda bo'lgan" deb hisoblang.
 
 ### Mijoz uchun zaruriy shartlar
 
 - **Kalit (stdio):** stdio qo'ng'iroq qiluvchisi har bir so'rov identifikatoriga ega emas, shuning uchun u `OMNIROUTE_API_KEY` bilan autentifikatsiya qiladi ( MCP serverining `env` ga o'rnatilgan). Busiz qo'ng'iroq qiluvchi anonim bo'lib qoladi va direktor talab qiladigan vositalar yomonlashishi mumkin.
 - **`tools[]` - inyeksiyaning old sharti.** CCR retrieve-protocol ko'rsatmasi (#8033) kiritiladi** faqat** so'rovning e'lon qilingan `tools[]` mijozning `omniroute_ccr_retrieve` erishishi mumkinligini isbotlaganida. Moslik ajratuvchi (`__`, `.`, `/`, `:`) — hech qachon yalang'och pastki qator — bilan chegaralangan so'nggi segment mosligidir, shuning uchun `mcp__gateway__omniroute_ccr_retrieve` kabi nomlar oralig'idagi nom hali ham hisobga olinadi. Yo'q yoki mos kelmaydigan `tools[]` ko'rsatma dizayn bo'yicha kiritilmaganligini bildiradi.
-- **`codemode:false` (OpenCode mijozlari).** OpenCode sukut bo'yicha Kod rejimiga o'rnatiladi, bu modelga faqat o'zining mahalliy vositalarini reklama qiladi va** qilmaydi** MCP vositalarini mahalliy `tools[]` ro'yxatiga qo'ying. MCP server yozuviga `codemode: false` o'rnating, shuning uchun `omniroute_ccr_*` vositalari reklama qilinadi. Bu a** mijoz** sozlash, OmniRoute emas. U hali CCR ko'rsatmasini kiritmaydi: OpenCode asbobni `<server>_<tool>` deb nomlaydi, shuning uchun `omniroute` deb nomlangan server `omniroute_omniroute_ccr_retrieve` ochib beradi va `_` mos ajratuvchilardan biri emas.
+- **`codemode:false` (OpenCode mijozlari).** OpenCode sukut bo'yicha Kod rejimiga o'rnatiladi, bu modelga faqat o'zining mahalliy vositalarini reklama qiladi va** qilmaydi** MCP vositalarini mahalliy `tools[]` ro'yxatiga qo'ying. MCP server yozuviga `codemode: false` o'rnating, shuning uchun `omniroute_ccr_*` vositalari reklama qilinadi. Bu a** mijoz** sozlash, OmniRoute emas. OpenCode asbobni `<server>_<tool>` deb nomlaydi, shuning uchun `omniroute` deb nomlangan server `omniroute_omniroute_ccr_retrieve` ochib beradi; `_` mos keladigan ajratuvchilardan biridir, shuning uchun so'rov CCR markerini olib yurganda CCR ko'rsatmasi shu nom ostida kiritiladi.
 - **Direktorlar.** Saqlash va olish autentifikatsiya qilingan asosiy (har bir API kaliti uchun) uchun ajratilgan. Kalit faqat o'z bloklarini ko'radi.
 
 ### Har bir asbob uchun doiralar
@@ -358,12 +297,12 @@ Yo'qolgan qamrov a ni qaytaradi**MCP vositasi xatosi natijasi** (`isError: true`
 
 ### Mijoz matritsasi
 
-| Mijoz                   | Transport                          | Foydalanish uchun konfiguratsiya                                                                                                                                                                                                                                               | `tools[]` reklama qilinganmi? (→ CCR ko'rsatmasi kiritilgan)                                                                                                                                                      |
-| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude kodi             | oqimli-http                        | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                                              | Ha — MCP-qobiliyati; in'ektsiya qilingan.                                                                                                                                                                         |
-| Cursor / Cline          | `stdio`** yoki** `streamable-http` | stdio: `env` dagi `OMNIROUTE_API_KEY` bilan `omniroute --mcp` ; yoki `http://localhost:20128/api/mcp/stream` ga ishora qiluvchi masofaviy MCP yozuvi (qarang: [→ MCP mijoz konfiguratsiyasini sozlash bo‘yicha qo‘llanma](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ha — `omniroute_ccr_*` vositalarini reklama qiling.                                                                                                                                                               |
-| OpenCode                | oqimli-http                        | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                                               | Faqat `codemode: false` bilan reklama qilingan asboblar; ko'rsatma hali ham kiritilmagan, chunki `omniroute_omniroute_ccr_retrieve` mos kelmaydi ( [mijoz uchun zarur shartlarga](#client-prerequisites) qarang). |
-| OpenAI bilan mos keladi | OpenAI-mos HTTP (chat yakunlari)   | OpenAI-mos keladigan so'nggi nuqtaga qarshi standart chat-to'ldirish mijozi                                                                                                                                                                                                    | **Hech qachon** — oddiy OpenAI-ga mos keladigan qo'ng'iroq qiluvchiga hech qachon asbobga qo'ng'iroq qilish aytilmaydi va ko'rsatma kiritilmaydi.                                                                 |
+| Mijoz                   | Transport                          | Foydalanish uchun konfiguratsiya                                                                                                                                                                                                                                               | `tools[]` reklama qilinganmi? (→ CCR ko'rsatmasi kiritilgan)                                                                                                                               |
+| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude kodi             | oqimli-http                        | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                                              | Ha — MCP-qobiliyati; in'ektsiya qilingan.                                                                                                                                                  |
+| Cursor / Cline          | `stdio`** yoki** `streamable-http` | stdio: `env` dagi `OMNIROUTE_API_KEY` bilan `omniroute --mcp` ; yoki `http://localhost:20128/api/mcp/stream` ga ishora qiluvchi masofaviy MCP yozuvi (qarang: [→ MCP mijoz konfiguratsiyasini sozlash bo‘yicha qo‘llanma](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ha — `omniroute_ccr_*` vositalarini reklama qiling.                                                                                                                                        |
+| OpenCode                | oqimli-http                        | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                                               | Faqat `codemode: false` bilan reklama qilingan asboblar; keyin AOK qilinadi, `omniroute_omniroute_ccr_retrieve` nomlanadi ( [mijoz uchun zarur shartlarga](#client-prerequisites) qarang). |
+| OpenAI bilan mos keladi | OpenAI-mos HTTP (chat yakunlari)   | OpenAI-mos keladigan so'nggi nuqtaga qarshi standart chat-to'ldirish mijozi                                                                                                                                                                                                    | **Hech qachon** — oddiy OpenAI-ga mos keladigan qo'ng'iroq qiluvchiga hech qachon asbobga qo'ng'iroq qilish aytilmaydi va ko'rsatma kiritilmaydi.                                          |
 
 ### Qidiruv cheklovlari va sahifalash
 
@@ -383,7 +322,7 @@ Qayta tiklash vositasi hozirda `omniroute_ccr_retrieve` deb nomlangan ( `omnirou
 
 ### Seansning hayot aylanishi
 
-Streamable-HTTP seanslari ishlamay qoladi va server ularni yig'adi; bo'sh turgan oyna `OMNIROUTE_MCP_SESSION_IDLE_MS` tomonidan o'rnatiladi (standart 5 daqiqa; qattiq kodlangan qiymat emas, nomi bilan havola qilingan, shuning uchun bu sahifa o'zgarganda siljimaydi). Bekor qilingan seansning alomati HTTP 404 bilan `Unknown Mcp-Session-Id` — bo'lib, chora seansni qayta ulash yoki qayta boshlashdir,** emas** tugmani aylantirish, doirani o'zgartirish yoki asbob nomini o'zgartirish uchun.
+Streamable-HTTP seanslari ishlamay qoladi va server ularni yig'adi; bo'sh turgan oyna `OMNIROUTE_MCP_SESSION_IDLE_MS` tomonidan o'rnatiladi (standart 5 daqiqa; qattiq kodlangan qiymat emas, nomi bilan havola qilingan, shuning uchun bu sahifa o'zgarganda siljib ketmaydi). Bekor qilingan seansning alomati HTTP 404 bilan `Unknown Mcp-Session-Id` — bo'lib, chora seansni qayta ulash yoki qayta boshlashdir,** emas** tugmani aylantirish, doirani o'zgartirish yoki asbob nomini o'zgartirish uchun.
 
 ## API interfeysi
 

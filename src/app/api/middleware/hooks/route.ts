@@ -6,9 +6,14 @@ import {
   getMiddlewareHook,
   getHookLogs,
 } from "@/lib/db/middleware";
-import { registerHook, getAllHooks } from "@/lib/middleware/registry";
+import {
+  registerHook,
+  getAllHooks,
+  initPreRequestRegistry,
+  withPauseState,
+} from "@/lib/middleware/registry";
 import type { HookConfig, CreateHookRequest } from "@/lib/middleware/types";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { validatedJsonBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
@@ -48,14 +53,15 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Hook not found" }, { status: 404 });
       }
 
-      const result: Record<string, unknown> = { hook };
+      const result: Record<string, unknown> = { hook: withPauseState(hook) };
       if (includeLogs) {
         result.logs = getHookLogs(hookName, logLimit);
       }
       return NextResponse.json(result);
     }
 
-    const hooks = getAllMiddlewareHooks();
+    initPreRequestRegistry();
+    const hooks = getAllMiddlewareHooks().map(withPauseState);
     const registryHooks = getAllHooks();
 
     return NextResponse.json({
@@ -81,11 +87,8 @@ export async function POST(request: Request) {
   if (authError) return authError;
 
   try {
-    const rawBody = await request.json();
-    const validation = validateBody(createHookSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, createHookSchema);
+    if (validation.success === false) return validation.response;
     const body: CreateHookRequest = validation.data;
 
     // Check for duplicate
@@ -105,6 +108,9 @@ export async function POST(request: Request) {
       updatedAt: new Date().toISOString(),
       runCount: 0,
     };
+
+    // Hydrate any persisted hooks before registering the new one
+    initPreRequestRegistry();
 
     // Persist to DB
     const saved = createMiddlewareHook(hookConfig);

@@ -78,12 +78,13 @@ Caveman rules but operates on tool metadata, not request payloads.
 Beyond Caveman, RTK, and LLMLingua-2, the registry ships several specialized lossless /
 structural engines (used by stacked pipelines, the playground, and tests):
 
-| Engine        | Id              | What it does                                                                                                                                                               |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): replaces large contiguous text blocks with content-addressed references, so repeated/large blocks are sent once and referenced thereafter. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): lossless tabular compaction of homogeneous JSON-array payloads into a columnar `[N rows]` form.                                                    |
-| ionizer       | `ionizer`       | Head/middle/tail row sampling for very large homogeneous blocks, storing the elided middle as a CCR content-addressed reference.                                           |
-| session-dedup | `session-dedup` | Content-addressed cross-turn deduplication (TokenMizer-inspired): elides text already seen in earlier turns of the same session.                                           |
+| Engine         | Id               | What it does                                                                                                                                                                                      |
+| -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR            | `ccr`            | Content-Compress-Retrieve (H4): replaces large contiguous text blocks with content-addressed references, so repeated/large blocks are sent once and referenced thereafter.                        |
+| headroom       | `headroom`       | SmartCrusher (H3 + N5): lossless tabular compaction of homogeneous JSON-array payloads into a columnar `[N rows]` form.                                                                           |
+| ionizer        | `ionizer`        | Head/middle/tail row sampling for very large homogeneous blocks, storing the elided middle as a CCR content-addressed reference.                                                                  |
+| session-dedup  | `session-dedup`  | Content-addressed cross-turn deduplication (TokenMizer-inspired): elides text already seen in earlier turns of the same session.                                                                  |
+| read-lifecycle | `read-lifecycle` | Opt-in, default off. Collapses a Read tool-result to a short stub once a strictly later Read/Write touches the same path. Lossy and semantic: it rewrites a message an earlier turn already sent. |
 
 **CCR retrieve-protocol instruction (#8033):** the first time CCR replaces ≥1 block in a
 request, the engine prepends a single, idempotent `system` message (leading with the
@@ -99,11 +100,20 @@ it cannot reach. Idempotency is enforced by scanning the message history for the
 before injecting, so multi-turn requests (which replay prior messages) do not stack the
 note once per turn.
 
+### Relevance
+
+The `compressToolResults` step setting is off by default. This lossy opt-in scores text-only
+OpenAI chat and Anthropic tool results of at least 1,000 characters against the latest user
+turn with text. It keeps results marked as errors and output that looks like source code intact.
+Blank lines, Markdown headings, inline code, fenced code blocks, and lines with numbers, paths,
+URLs, error prefixes, stack frames, or `key=value` pairs are retained outside the character budget.
+
 ## Caveman
 
 Caveman mode focuses on semantic condensation of normal prose:
 
-- preserves code blocks, URLs, JSON, paths, and structured data
+- preserves fenced code blocks, URLs, JSON, paths, and structured data; unfenced multi-line
+  code is protected only when a strong majority of its lines look like code (`caveman.ts:241`)
 - removes filler, hedging, repeated context, and verbose connective phrasing
 - supports language-aware file rule packs in `open-sse/services/compression/rules/`
 - remains available through the legacy `standard`, `aggressive`, and `ultra` modes
@@ -122,13 +132,25 @@ RTK mode focuses on command and tool output:
 - detects output classes such as `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
   Cargo/Go tests, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logs,
   shell `find`/`grep`, stack traces, and generic logs
-- applies 49 JSON filters from `open-sse/services/compression/engines/rtk/filters/`
+- applies the built-in JSON filters from `open-sse/services/compression/engines/rtk/filters/`
+  (run `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` for the count)
 - supports the RTK-style declarative pipeline: ANSI stripping, replace, match-output short-circuit,
   strip/keep lines, per-line truncation, head/tail/max-line truncation, and on-empty fallback
 - supports trust-gated project filters in `.rtk/filters.json` and global filters in
   `DATA_DIR/rtk/filters.json`
 - strips ANSI sequences, progress noise, repeated lines, and unhelpful boilerplate
 - preserves actionable failures, warnings, summaries, changed files, and tail context
+- preserves run outcome lines (`VET_OK`, `exit code 0`, `SUCCESS`, its own `[rtk:...]` markers)
+  through the line stages: only `error`/`fail` style diagnostics were protected before, so an
+  include list that matched one `warning:` line deleted the only evidence that the run passed
+- runs a filter's line-deleting stages (`includePatterns` / `dropPatterns` / `collapsePatterns`)
+  only when the command is confirmed (detector confidence `>= 0.5`, or the filter's own command
+  pattern matched), because filter selection also falls back to content regexes and one content
+  hit is confidence `0.25`: `cat README.md` was coming back as the two `* bullet` lines that
+  matched the `git-branch` filter
+- elides a tool result that concatenates several files per file (`--- path ---`,
+  `=== path ===`, `<file path=...>`), so files in the middle keep their header and content
+  instead of vanishing behind one whole-blob head/tail cut
 - can optionally retain redacted raw output for recovery/debugging through authenticated management
   routes
 
@@ -212,11 +234,11 @@ Per environment:
   ships slim by design.
 - **VPS (PM2)** — install into the app's `node_modules`, then restart the process so the
   worker re-probes the gate.
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — the
-  standalone trace ships NEITHER the worker nor the optional deps, so the engine silently
-  fail-opens. `scripts/build/colocate-standalone.mjs` re-applies both (worker esbuild +
-  optional-dep closure into the standalone tree); it runs automatically via the
-  `postbuild` npm hook after every build. Idempotent, fail-soft when deps are absent.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)**. The command
+  checks native dependencies, builds Next.js, then runs `scripts/build/colocate-standalone.mjs`
+  after the build succeeds. The colocation script bundles the worker with esbuild and copies
+  its optional dependencies into the standalone tree because the Next.js trace omits them.
+  Colocation is idempotent, and the engine fails open when its dependencies are absent.
 
 **Verify it is active:** with LLMLingua selected, real prose actually shrinks (the engine
 stops fail-opening), and the first request triggers the model download into
@@ -344,7 +366,7 @@ Three guards keep the durable tier bounded — a block stays memory-only when:
 2. the runtime is a cloud runtime (no local disk);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-So "the block disappeared" is not a blanket restart story: a sub-512 KB block on a local, non-cloud runtime survives a restart via the durable tier until its TTL runs out. See [Environment reference](../reference/ENVIRONMENT.md) for the variable.
+So "the block disappeared" is not a blanket restart story: a sub-512 KB block on a local, non-cloud runtime survives a restart via the durable tier until its TTL runs out, provided its durable write succeeded. That write is best effort and runs off the request path: it is dropped while 1,000 durable writes are already pending, a SQLite write error is logged (`[ccr] durable persist failed`) and not retried, and a crash before the deferred write runs loses it too. Such a block stays memory-only and is gone after a restart. See [Environment reference](../reference/ENVIRONMENT.md) for the variable.
 
 ### The two markers
 
@@ -359,7 +381,7 @@ The `[dedup:ref]` look-back is a deliberate protocol decision — there is no pr
 
 - **Key (stdio):** a stdio caller carries no per-request identity, so it authenticates with `OMNIROUTE_API_KEY` (set in the MCP server's `env`). Without it the caller is anonymous and tools that require a principal may degrade.
 - **`tools[]` is the injection precondition.** The CCR retrieve-protocol instruction (#8033) is injected **only** when the request's advertised `tools[]` proves the client can actually reach `omniroute_ccr_retrieve`. The match is a trailing-segment match bounded by a separator (`__`, `.`, `/`, `:`) — never a bare substring — so a namespaced name such as `mcp__gateway__omniroute_ccr_retrieve` still counts. An absent or non-matching `tools[]` means the instruction is _not_ injected, by design.
-- **`codemode:false` (OpenCode clients).** OpenCode defaults to Code Mode, which advertises only its native tools to the model and **does not** put MCP tools on the native `tools[]` list. Set `codemode: false` on the MCP server entry so the `omniroute_ccr_*` tools are advertised. This is a **client** setting, not an OmniRoute one. It does not get the CCR instruction injected yet: OpenCode names a tool `<server>_<tool>`, so a server called `omniroute` exposes `omniroute_omniroute_ccr_retrieve`, and `_` is not one of the matched separators.
+- **`codemode:false` (OpenCode clients).** OpenCode defaults to Code Mode, which advertises only its native tools to the model and **does not** put MCP tools on the native `tools[]` list. Set `codemode: false` on the MCP server entry so the `omniroute_ccr_*` tools are advertised. This is a **client** setting, not an OmniRoute one. OpenCode names a tool `<server>_<tool>`, so a server called `omniroute` exposes `omniroute_omniroute_ccr_retrieve`; `_` is one of the matched separators, so the CCR instruction is injected under that name when a request carries a CCR marker.
 - **Principals.** Storage and retrieval are isolated per authenticated principal (per API key). A key sees its own blocks only.
 
 ### Scopes per tool
@@ -379,12 +401,12 @@ A missing scope returns an **MCP tool error result** (`isError: true`, not an HT
 
 ### Client matrix
 
-| Client            | Transport                                 | Config to use                                                                                                                                                                                                                           | `tools[]` advertised? (→ CCR instruction injected)                                                                                                                                                  |
-| ----------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code       | streamable-http                           | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                       | Yes — MCP-capable; injected.                                                                                                                                                                        |
-| Cursor / Cline    | `stdio` **or** `streamable-http`          | stdio: `omniroute --mcp` with `OMNIROUTE_API_KEY` in `env`; or a remote MCP entry pointing at `http://localhost:20128/api/mcp/stream` (see [Setup Guide → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration)) | Yes — advertise the `omniroute_ccr_*` tools.                                                                                                                                                        |
-| OpenCode          | streamable-http                           | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                        | Tools advertised only with `codemode: false`; the instruction is still not injected, because `omniroute_omniroute_ccr_retrieve` does not match (see [Client prerequisites](#client-prerequisites)). |
-| OpenAI-compatible | OpenAI-compatible HTTP (chat completions) | standard chat-completions client against the OpenAI-compatible endpoint                                                                                                                                                                 | **Never** — a plain OpenAI-compatible caller is never told to call the tool, and the instruction is not injected.                                                                                   |
+| Client            | Transport                                 | Config to use                                                                                                                                                                                                                           | `tools[]` advertised? (→ CCR instruction injected)                                                                                                          |
+| ----------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code       | streamable-http                           | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                       | Yes — MCP-capable; injected.                                                                                                                                |
+| Cursor / Cline    | `stdio` **or** `streamable-http`          | stdio: `omniroute --mcp` with `OMNIROUTE_API_KEY` in `env`; or a remote MCP entry pointing at `http://localhost:20128/api/mcp/stream` (see [Setup Guide → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration)) | Yes — advertise the `omniroute_ccr_*` tools.                                                                                                                |
+| OpenCode          | streamable-http                           | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                        | Tools advertised only with `codemode: false`; then injected, naming `omniroute_omniroute_ccr_retrieve` (see [Client prerequisites](#client-prerequisites)). |
+| OpenAI-compatible | OpenAI-compatible HTTP (chat completions) | standard chat-completions client against the OpenAI-compatible endpoint                                                                                                                                                                 | **Never** — a plain OpenAI-compatible caller is never told to call the tool, and the instruction is not injected.                                           |
 
 ### Retrieval limits & pagination
 

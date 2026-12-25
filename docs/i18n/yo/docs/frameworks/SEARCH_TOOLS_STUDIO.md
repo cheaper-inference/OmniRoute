@@ -34,38 +34,38 @@ Studio onítàbù mẹ́ta tí ó ṣọ̀kan ìṣàwárí wẹ́ẹ̀bù, yíy
 
 ---
 
-## Àwọn Táàbù
+## Awọn taabu
 
-### Táàbù Ìṣàwárí
+### Wa Taabu
 
-Ṣe àtúnṣe `SearchForm` + `ResultsPanel` + `RerankPanel` tó wà tẹ́lẹ̀ sí táàbù kan:
+Ṣe agbekalẹ `SearchForm` + `ResultsPanel` + `RerankPanel` ti o wa tẹlẹ sinu taabu kan:
 
-- Ìbéèrè → àwọn àbájáde (àkọlé, URL, àkótán, ìwọ̀n ìbámu).
-- Metadata olùpèsè nínú páànù Config (ìnáwó, quota, ipò).
-- Abala àtúntò-ipò: yan model àtúntò-ipò kan, tún àwọn àbájáde tò, fi `positionDelta` hàn.
-- Ipò òfìfo pẹ̀lú CTA nígbà tí kò sí àwọn olùpèsè ìṣàwárí tí a ti ṣètò.
-- Ìtàn ìṣàwárí nípasẹ̀ `SearchHistory.tsx`.
-- Pe `POST /v1/search` (endpoint tó wà tẹ́lẹ̀, kò sí ìyípadà).
+- Awọn abajade ibeere → (akọle, URL, snippet, Dimegilio ibaramu).
+- Awọn metadata olupese ni PAN Config (iye owo, ipin, ipo).
+- Abala Rerank: mu awoṣe isọdọtun kan, tun awọn abajade tito, ṣafihan `positionDelta`.
+- Ipo ofo pẹlu CTA nigbati ko si awọn olupese wiwa ni tunto.
+- Ṣewadii itan nipasẹ `SearchHistory.tsx`.
+- Awọn ipe `POST /v1/search` (ojuami ipari ti o wa, ko si awọn ayipada).
 
-### Táàbù Ìyọ̀jáde
+### Taabu scrape
 
-Táàbù tuntun fún yíyọ àkóónú jáde láti URL kan nípasẹ̀ `POST /v1/web/fetch` (tí a ṣẹ̀dá nínú ètò 05):
+Taabu tuntun fun yiyo akoonu lati URL nipasẹ `POST /v1/web/fetch` (ti a ṣẹda ni ero 05):
 
-- Ìṣàfilọ́lẹ̀: URL + yíyan ojú-ìwé-kíkún + aṣàyàn format (markdown / text / HTML).
-- Firanṣẹ́ → mú wá → ṣàfihàn `ScrapeResult.tsx`.
-- `ScrapeResult` ń ṣàfihàn àkọ́kọ́ markdown + yíyan raw.
-- Ààlà: bí body ìdáhùn bá ju **256 KB**, UI yóò fi `(a ti gé kúrú, wo raw)` hàn, yóò sì ṣí raw nínú Monaco modal kan (D21).
-- Páànù metadata: olùpèsè (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search), àkókò ìdádúró, ìnáwó, ìwọ̀n ìdáhùn, iye àwọn link.
-- Lo hook `useScrapeFetch.ts`.
+- Iṣagbewọle: URL + oju-iwe kikun toggle oluṣayan ọna kika + (siṣamisi / ọrọ / HTML).
+- Fi → mu → ṣe `ScrapeResult.tsx`.
+- `ScrapeResult` ṣe awotẹlẹ ami isamisi + aise toggle.
+- Fila: ti o ba ti idahun body >** 256 KB** , UI fihan `(truncated, view raw)` si ṣii aise ni awoṣe Monaco (D21).
+- Panel Metadata: olupese (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), airi, iye owo, iwọn esi, awọn ọna asopọ ka.
+- Nlo `useScrapeFetch.ts` ìkọ.
 
-### Táàbù Ìfiwéra
+### Afiwera Taabu
 
-Ṣiṣe ìbéèrè/URL kan náà lórí àwọn olùpèsè tó pọ̀ jù lọ **4 ní ìgbakanna** (D22):
+Nṣiṣẹ query/URL kanna kọja to** 4 olupese ni ni afiwe** (D22):
 
-- Àwọn ọ̀wọ̀n ẹ̀gbẹ́-ẹgbẹ́ fún olùpèsè kọ̀ọ̀kan.
-- Àwọn òṣùwọ̀n: àkókò ìdádúró, ìnáwó, iye àbájáde, ìwọ̀n ìdáhùn.
-- Ìṣirò ìkọjá ara wọn àwọn URL fún ìṣàwárí (iye àwọn URL tí wọ́n pín papọ̀ ní ìfiwéra pẹ̀lú àbájáde àkọ́kọ́).
-- Pe `POST /v1/search` (ìṣàwárí) tàbí `POST /v1/web/fetch` (ìyọ̀jáde) fún olùpèsè kọ̀ọ̀kan.
+- Awọn ọwọn ẹgbẹ-ẹgbẹ fun olupese.
+- Metiriki: lairi, idiyele, kika abajade, iwọn esi.
+- Iṣiro agbekọja URL fun wiwa (nọmba ti pinpin URLs vs abajade ibẹrẹ).
+- Awọn ipe `POST /v1/search` (wa) tabi `POST /v1/web/fetch` (scrape) fun olupese.
 
 ---
 
@@ -98,15 +98,29 @@ Táàbù tuntun fún yíyọ àkóónú jáde láti URL kan nípasẹ̀ `POST /v
 
 ---
 
-## Kátálọ́ọ̀gù Olùpèsè
+## Katalogi olupese
 
-`ProviderCatalog.tsx` ń ṣàfihàn àtòjọ àwọn olùpèsè ní ẹ̀kúnrẹ́rẹ́ láti inú `GET /api/search/providers`
-(tí a mú gbòòrò sí i nínú F4 láti fi àwọn olùpèsè ìgbàwálẹ̀ kún un):
+### DeepSeek Wa ati Fa
 
-| `kind` | `"search"` (olùpèsè 20) tàbí `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search) |
+Awọn**DeepSeek Search** kaadi je ti labẹ** Awọn olupese wiwa** ni `/dashboard/providers`, pẹlu wiwa mejeeji ati awọn agbara mu. O nlo awọn irinṣẹ DeepSeek standalone APIs, ni ominira ti awoṣe iwiregbe DeepSeek. Fi bọtini DeepSeek API kan kun si `deepseek-search`, tabi jẹ ki wiwa ati mu awọn ipa-ọna tun lo asopọ iwiregbe `deepseek` ti nṣiṣe lọwọ. Awọn ihamọ asopọ bọtini API si tun waye si ipadasẹhin yẹn.
 
-A máa ń **ṣírò ipò náà ní àkókò ìbéèrè** nípa ṣíṣàyẹ̀wò bóyá àwọn ẹ̀rí ìdánimọ̀ wà àti bóyá
-gbogbo àwọn kọ́kọ́rọ́ wà nínú àkókò ìdádúró lọ́wọ́lọ́wọ́.
+`POST /v1/search` nikan nlo wiwa DeepSeek nigbati ibeere naa ba lorukọ rẹ. Ibeere laisi `provider` ntọju yiyan laarin awọn olupese wiwa miiran, paapaa nigba ti asopọ DeepSeek kan nṣiṣẹ.
+
+Lo `provider: "deepseek-search"` pẹlu `POST /v1/search` tabi `POST /v1/web/fetch` (tun wa nipasẹ awọn irinṣẹ wẹẹbu MCP ti o wa tẹlẹ). Iwadi ni afikun gba ibeere naa inagijẹ `deepseek`. Wiwa ṣe atilẹyin awọn abajade wẹẹbu, awọn abajade 1–50, ati awọn ibeere ti awọn ohun kikọ Unicode 1–128 pẹlu awọn asẹ. `domain_filter`, `language`, ati day/week/month/year `time_range` maapu si awọn oniṣẹ ibeere. Awọn oniṣẹ ibeere ti o wa tẹlẹ wa ni ipamọ. `provider_options` ṣe atilẹyin `need_content`, `ori_question`, ati IP-orisun `localization`; `content_options.full_page` tun mu `need_content` ṣiṣẹ.
+
+Orilẹ-ede, aiṣedeede pagination, awọn sakani wakati, ati `content_options.max_characters` jẹ kọ kuku ju aibikita ni ipalọlọ. Fatch gba HTTP(S) URLs laisi awọn iwe-ẹri ifibọ, pada Markdown nikan, awọn bọtini da akoonu pada ni awọn ohun kikọ 100,000, ati pe ko ṣe atilẹyin ijinle ra tabi nduro fun awọn yiyan. Mejeeji awọn aaye ipari ti oke ni o wa titi ati awọn àtúnjúwe jẹ alaabo lati daabobo bọtini API naa.
+
+Awọn idiyele ibeere ti o ṣaṣeyọri kọọkan ti ko ṣofo** $0.00075** , ominira ti abajade ka. Awọn abajade wiwa ti o ṣofo ati awọn ikuna iye owo odo; awọn idahun wiwa cache ko ṣe ipe oke miiran. Eyi jẹ idiyele API iduroṣinṣin: awọn iwadii awoṣe naa nṣiṣẹ nipasẹ awọn irinṣẹ ẹgbẹ olupin DeepSeek ko ṣe idiyele fun ibeere (awọn ami ami awoṣe nikan ni). Wo [Itọnisọna Wiwa & Mu osise](https://api-docs.deepseek.com/guides/search/).
+
+### Idahun katalogi
+
+`ProviderCatalog.tsx` ṣe afihan atokọ olupese ni kikun lati `GET /api/search/providers` (ti o gbooro sii ni F4 lati pẹlu awọn olupese gbigba):
+
+| `kind` | `"search"` (olupese 24) tabi `"fetch"` (firecrawl, jina-reader, tavily-sear, tinyfish, nimble-sear, anysearch-waari, parallel-sear, deepable-sear) |
+
+Ipo naa jẹ** ti ari ni akoko ìbéèrè** nipa ṣayẹwo boya awọn iwe-ẹri wa ati boya gbogbo awọn bọtini wa lọwọlọwọ ni itutu agbaiye.
+
+`codex-search` ( Wiwa wẹẹbu Codex ) ko ni bọtini tirẹ: o tun lo akọọlẹ Codex (ChatGPT) ti o sopọ mọ, nitorinaa wiwa kọọkan n na ipin ṣiṣe alabapin ChatGPT ati gba to bii 10–40 s. O nṣiṣẹ nigbati ibeere kan ba sọ orukọ rẹ; aṣayan aifọwọyi nilo asia ẹya `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (pa nipasẹ aiyipada).
 
 ---
 
@@ -118,18 +132,18 @@ gbogbo àwọn kọ́kọ́rọ́ wà nínú àkókò ìdádúró lọ́wọ́l�
 
 ---
 
-## Àwọn Àyípadà Backend
+## Awọn iyipada Afẹyinti
 
-Àyípadà backend kan ṣoṣo ni a nílò fún ẹ̀ya yìí:
+Iyipada ẹhin kan ṣoṣo ni a nilo fun ẹya yii:
 
-### `GET /api/search/providers` Tí A Fẹ̀ Sí I
+### `GET /api/search/providers` ti o gbooro sii
 
-A fẹ̀ `src/app/api/search/providers/route.ts` sí i láti:
+`src/app/api/search/providers/route.ts` ti gbooro si:
 
-- Fi gbogbo olùpèsè fetch (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`) sínú array náà.
-- Ṣàfikún `kind: "search" | "fetch"` sí gbogbo item.
-- Ṣàfikún `status: "configured" | "missing" | "rate_limited"` tí a mú jáde láti inú ipò credential lọ́wọ́lọ́wọ́.
-- Ṣètọ́jú ìbámu sẹ́yìn — àwọn field tó ti wà tẹ́lẹ̀ (`id`, `name`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) kò yí padà.
+- Fi gbogbo olupese bu (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) ni orun.
+- Fi `kind: "search" | "fetch"` kun gbogbo nkan.
+- Ṣafikun `status: "configured" | "missing" | "rate_limited"` ti o wa lati ipo ijẹrisi laaye.
+- Ṣe itọju ibaramu sẹhin — awọn aaye ti o wa tẹlẹ (`id`, `name`, ati bẹbẹ lọ) ko yipada.
 
 ---
 

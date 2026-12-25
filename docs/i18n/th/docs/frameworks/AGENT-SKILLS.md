@@ -4,21 +4,20 @@
 
 ---
 
-> **แหล่งข้อมูลหลัก:** `src/lib/agentSkills/` (แค็ตตาล็อก ตัวสร้าง และตัวแยกวิเคราะห์) + ไดเรกทอรี `skills/` (ไฟล์ SKILL.md)
-> **อัปเดตล่าสุด:** 2026-08-02 — v3.8.50
+> **ที่มาของความจริง:** `src/lib/agentSkills/` (แค็ตตาล็อก, ตัวสร้าง, ตัวแยกวิเคราะห์) ไดเร็กทอรี + `skills/` (ไฟล์SKILL.md )
 
-Agent Skills คือไฟล์ SKILL.md ที่มีโครงสร้าง ซึ่งสอนเอเจนต์ภายนอก ไคลเอนต์ MCP และตัวประสานงาน A2A ให้ใช้งาน REST API และ CLI ของ OmniRoute แตกต่างจาก [Omni Skills](./SKILLS.md) (ซึ่งเป็นข้อกำหนดเครื่องมือ LLM ที่ทำงานภายใน OmniRoute) โดย Agent Skills เป็น _แค็ตตาล็อกเอกสาร_ — markdown แบบคงที่ที่สามารถป้อนเข้าสู่บริบทของเอเจนต์ได้โดยตรง
+Agent Skills เป็นไฟล์ SKILL.md ที่มีโครงสร้างซึ่งสอนตัวแทนภายนอก ไคลเอ็นต์ MCP และผู้ควบคุม A2A ถึงวิธีใช้ OmniRouteREST API และ CLI ไม่เหมือนกับ [Omni Skills](./SKILLS.md) (ซึ่งเป็นคำจำกัดความของเครื่องมือ LLM ที่ดำเนินการภายใน OmniRoute) ทักษะของตัวแทนคือ _documentation Catalog_ — มาร์กดาวน์แบบคงที่ที่สามารถป้อนเข้าสู่บริบทของตัวแทนได้โดยตรง
 
 ---
 
 ## ภาพรวม
 
-แค็ตตาล็อกประกอบด้วย **Agent Skills 45 รายการ** (REST API 23 รายการ + CLI 21 รายการ + เวิร์กโฟลว์การกำหนดค่า 1 รายการ) แต่ละสกิลประกอบด้วย:
+ในแค็ตตาล็อกประกอบด้วย** 45 ทักษะตัวแทน** (23 REST API + 21 CLI + 1 เวิร์กโฟลว์การกำหนดค่า) แต่ละทักษะมี:
 
-- **ID มาตรฐาน** (`omni-auth`, `cli-serve` ฯลฯ)
-- ไฟล์ **SKILL.md** ใน `skills/{id}/SKILL.md` พร้อม YAML frontmatter (`name`, `description`) + เนื้อหา markdown โดยละเอียด
-- **REST endpoints** (สกิล API) หรือ **CLI subcommands** (สกิล CLI) ที่ได้มาจากข้อกำหนด OpenAPI และรีจิสทรี CLI
-- **GitHub raw URL** สำหรับดึงข้อมูลสด: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ก** ID ที่เป็นที่ยอมรับ** (`omni-auth`, `cli-serve` ฯลฯ )
+- ก**SKILL.md** ไฟล์ใน `skills/{id}/SKILL.md` พร้อมด้วย YAML frontmatter (`name`, `description`) + rich markdown body
+- **จุดสิ้นสุด REST** (ทักษะ API ) หรือ** คำสั่งย่อย CLI** (ทักษะ CLI ) มาจากข้อมูลจำเพาะ OpenAPI และรีจิสทรี CLI
+- ก**GitHub ดิบ URL** สำหรับการดึงข้อมูลสด: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## แค็ตตาล็อก — ID สกิล 45 รายการ
+## แคตตาล็อก — 45 ทักษะ IDs
 
-### สกิล API (23)
+### ทักษะ API (23)
 
-| ID                     | Area            | Entry Point                                          |
-| :--------------------- | :-------------- | :--------------------------------------------------- |
-| `omni-auth`            | auth            | การยืนยันตัวตน + การจัดการเซสชัน                     |
-| `omni-providers`       | providers       | การจัดการการเชื่อมต่อผู้ให้บริการ                    |
-| `omni-models`          | models          | แค็ตตาล็อกโมเดลและความสามารถ                         |
-| `omni-combos-routing`  | combos-routing  | กลยุทธ์การกำหนดเส้นทางแบบผสม                         |
-| `omni-api-keys`        | api-keys        | การจัดการคีย์ API                                    |
-| `omni-usage-logs`      | usage-logs      | บันทึกการใช้งานและค่าใช้จ่าย                         |
-| `omni-budget`          | budget          | กลไกควบคุมงบประมาณ                                   |
-| `omni-settings`        | settings        | การตั้งค่าส่วนกลาง                                   |
-| `omni-proxies`         | proxies         | การจัดการกลุ่มพร็อกซี                                |
-| `omni-cache`           | cache           | แคชเชิงความหมาย + แคชพรอมต์                          |
-| `omni-compression`     | compression     | กลไกการบีบอัดบริบท                                   |
-| `omni-context-rtk`     | context-rtk     | การบีบอัด RTK                                        |
-| `omni-resilience`      | resilience      | เซอร์กิตเบรกเกอร์ + ช่วงพัก                          |
-| `omni-cli-tools`       | cli-tools       | พร็อกซี REST สำหรับเครื่องมือ CLI                    |
-| `omni-tunnels`         | tunnels         | การจัดการทันเนล                                      |
-| `omni-sync-cloud`      | sync-cloud      | การซิงค์กับคลาวด์                                    |
-| `omni-db-backups`      | db-backups      | การสำรองข้อมูลฐานข้อมูล                              |
-| `omni-webhooks`        | webhooks        | ตัวกระจายเหตุการณ์ Webhook                           |
-| `omni-mcp`             | mcp             | เซิร์ฟเวอร์ MCP (110 เครื่องมือ, 3 วิธีรับส่งข้อมูล) |
-| `omni-agents-a2a`      | agents-a2a      | โปรโตคอลเอเจนต์ A2A                                  |
-| `omni-version-manager` | version-manager | การจัดการเวอร์ชันและการอัปเดต                        |
-| `omni-inference`       | inference       | การอนุมาน / การเติมข้อความโดยตรง                     |
+| ID                     | พื้นที่              | จุดเข้า                                     |
+| :--------------------- | :------------------- | :------------------------------------------ |
+| `omni-auth`            | รับรองความถูกต้อง    | การจัดการเซสชันการรับรองความถูกต้อง +       |
+| `omni-providers`       | ผู้ให้บริการ         | การจัดการการเชื่อมต่อของผู้ให้บริการ        |
+| `omni-models`          | โมเดล                | แคตตาล็อกโมเดลและความสามารถ                 |
+| `omni-combos-routing`  | คอมโบการกำหนดเส้นทาง | กลยุทธ์การกำหนดเส้นทางแบบผสม                |
+| `omni-api-keys`        | คีย์ API             | การจัดการคีย์API                            |
+| `omni-usage-logs`      | บันทึกการใช้งาน      | บันทึกการใช้งานและค่าใช้จ่าย                |
+| `omni-budget`          | งบประมาณ             | ยามงบประมาณ                                 |
+| `omni-settings`        | การตั้งค่า           | การตั้งค่าส่วนกลาง                          |
+| `omni-proxies`         | ผู้รับมอบฉันทะ       | การจัดการพูลพร็อกซี                         |
+| `omni-cache`           | แคช                  | แคชพรอมต์ + ความหมาย                        |
+| `omni-compression`     | การบีบอัด            | เอ็นจิ้นการบีบอัดบริบท                      |
+| `omni-context-rtk`     | บริบท-RTK            | การบีบอัด RTK                               |
+| `omni-resilience`      | ความยืดหยุ่น         | เซอร์กิตเบรกเกอร์ + คูลดาวน์                |
+| `omni-cli-tools`       | cli-เครื่องมือ       | เครื่องมือ CLI พร็อกซี REST                 |
+| `omni-tunnels`         | อุโมงค์              | การจัดการอุโมงค์                            |
+| `omni-sync-cloud`      | ซิงค์คลาวด์          | การซิงค์บนคลาวด์                            |
+| `omni-db-backups`      | การสำรองข้อมูล db    | การสำรองฐานข้อมูล                           |
+| `omni-webhooks`        | เว็บฮุค              | ผู้มอบหมายงานกิจกรรม Webhook                |
+| `omni-mcp`             | เอ็มซีพี             | เซิร์ฟเวอร์MCP (110 เครื่องมือ, 3 การขนส่ง) |
+| `omni-agents-a2a`      | agents-a2a           | โปรโตคอลตัวแทน A2A                          |
+| `omni-version-manager` | ผู้จัดการเวอร์ชัน    | การจัดการเวอร์ชันและการอัพเดต               |
+| `omni-inference`       | การอนุมาน            | การอนุมานโดยตรง / ความสำเร็จ                |
 
-### สกิล CLI (21)
+### ทักษะ CLI (21)
 
-| ID                    | Area               | คำสั่งหลักของ CLI       |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | พื้นที่              | รูทคำสั่ง CLI           |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-เสิร์ฟ           | `omniroute serve`       |
+| `cli-health`          | cli-สุขภาพ           | `omniroute health`      |
+| `cli-providers`       | ผู้ให้บริการ cli     | `omniroute providers`   |
+| `cli-keys`            | cli-คีย์             | `omniroute keys`        |
+| `cli-models`          | cli-รุ่น             | `omniroute models`      |
+| `cli-chat`            | คลิแชท               | `omniroute chat`        |
+| `cli-routing`         | การกำหนดเส้นทาง cli  | `omniroute combo`       |
+| `cli-resilience`      | cli-ความยืดหยุ่น     | `omniroute resilience`  |
+| `cli-compression`     | การบีบอัด cli        | `omniroute compression` |
+| `cli-contexts`        | cli-บริบท            | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ต้นทุนการใช้งาน  | `omniroute cost`        |
+| `cli-mcp`             | คลิ-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-อุโมงค์          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-สำรองข้อมูลซิงค์ | `omniroute backup`      |
+| `cli-policy-audit`    | cli-นโยบายการตรวจสอบ | `omniroute policy`      |
+| `cli-batches`         | cli-แบทช์            | `omniroute batches`     |
+| `cli-eval`            | cli-ประเมิน          | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-ปลั๊กอินทักษะ    | `omniroute plugin`      |
+| `cli-setup`           | cli-การตั้งค่า       | `omniroute setup`       |
+| `cli-skill-collector` | cli-การตั้งค่า       | `omniroute skills`      |
 
 ### เวิร์กโฟลว์การกำหนดค่า (1)
 
-| ID                 | พื้นที่          | จุดเริ่มต้น                      |
-| :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | เวิร์กโฟลว์การกำหนดค่า Codex CLI |
+| ID                 | พื้นที่                 | จุดเข้า                          |
+| :----------------- | :---------------------- | :------------------------------- |
+| `config-codex-cli` | config-codex-cli.config | เวิร์กโฟลว์การกำหนดค่า Codex CLI |
 
 ---
 
-## วิธีที่เอเจนต์ภายนอกใช้ Skills
+## วิธีที่ตัวแทนภายนอกใช้ทักษะ
 
-### 1. การค้นหาผ่าน REST
+### 1. ค้นพบผ่าน REST
 
 ```bash
-# รับแค็ตตาล็อกทั้งหมด
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# รับ SKILL.md สำหรับแทรกบริบท
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. การค้นหาผ่าน MCP
+### 2. ค้นพบผ่าน MCP
 
 ```typescript
-// ในไคลเอนต์ MCP ของ Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → อาร์เรย์ของ AgentSkill ซึ่งแต่ละรายการมี rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. การค้นหาผ่าน A2A
+### 3. ค้นพบผ่าน A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table คือตารางมาร์กดาวน์ที่มี ID ของ skill ทั้ง 45 รายการ พร้อมคอลัมน์ rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. การดึงข้อมูลดิบจาก GitHub โดยตรง (ไม่จำเป็นต้องมีเซิร์ฟเวอร์)
+### 4. การดึงข้อมูลดิบ GitHub โดยตรง (ไม่ต้องใช้เซิร์ฟเวอร์)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## Coverage API
+## ความคุ้มครอง API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

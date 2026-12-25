@@ -12,7 +12,7 @@
 
 Họrọ usoro masịrị gị:
 
-### Nhọrọ A: npm (A tụrụ aro)
+### Nhọrọ A: npm (A kwadoro)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Nhọrọ B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` bụ SemVer kwụsiri ike kachasị elu e **bipụtara**. Ọ naghị eso git `main`. Jiri `diegosouzapw/omniroute:X.Y.Z` kpọchie ụdị ahụ maka GitOps. Lee [Mkpado Image / Ọwa Mwepụta](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` bụ nke kachasị elu** bipụtara** SemVer kwụsiri ike. Ọ na-eme** ọ bụghị** egwu git `main`. Pin `cheaperinference/omniroute:X.Y.Z` maka GitOps. Hụ [mkpado onyonyo / ọwa mwepụta](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Nhọrọ C: Site na Source
+### Nhọrọ C: Site na Isi Iyi
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## Nzọụkwụ 5: Tụnye IDE ma ọ bụ CLI Gị Aka na OmniRoute
+## Kwụpụ 5: Tụnye IDE ma ọ bụ CLI gị na OmniRoute
 
-N'ime IDE ma ọ bụ ngwaọrụ CLI gị, hazie:
+Na ngwa IDE ma ọ bụ CLI gị, tọọ:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Ọ bụ ya! IDE gị na-eji OmniRoute ugbu a, tinyere nhọpụta onye na-eweta ọrụ na-akpaghị aka.
+Ọ bụ ya! IDE gị na-eji OmniRoute ugbu a yana nhọrọ onye na-eweta akpaaka.
 
-### Ọmụmaatụ IDE: VSCode/Continue.dev
+### IDE Ọmụmaatụ: VSCode/Continue.dev
 
-1. N'ime VSCode, wụnye mgbakwunye [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Melite `~/.continue/config.yaml` gị iji tinye ahịrị ndị a:
+1. Na VSCode, wụnye ihe ndọtị [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Melite `~/.continue/config.yaml` gị ka ịgbakwunye ahịrị ndị a:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Model:    auto
     apiKey: <YOUR_KEY>
 ```
 
-3. N'ime pane nkata Continue.dev, họrọ `OmniRoute - Auto`, ị ga-ezigakwa arịrịọ na OmniRoute.
-4. (Nhọrọ) Ihe omume maka onye na-agụ akwụkwọ — mee ka IDE gị jiri nhazi ndị ọzọ niile e wuru tupu oge eruo melite `config.yaml` 😊
+3. Na ngalaba nkata Continue.dev, họrọ `OmniRoute - Auto` na ị ga-arịọ OmniRoute.
+4. (Nhọrọ) Mmega ahụ maka onye na-agụ - mee ka IDE gị melite `config.yaml` na nhazi ndị ọzọ e wuburu 😊
 
-### Ọmụmaatụ CLI: Codex CLI
+### CLI Ọmụmaatụ: Codex CLI
 
-1. N'ime sistemụ arụmọrụ gị, hazie environment variable ahụ ka ọ na-adịgide.
-   Maka macOS/Linux (tinye ya na `~/.bashrc` ma ọ bụ `~/.zshrc` gị):
+1. Na sistemụ arụmọrụ gị, tọọ mgbanwe gburugburu ebe niile. Maka macOS/Linux (tinye na `~/.bashrc` ma ọ bụ `~/.zshrc` gị):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Maka Windows (Command Prompt):
+Maka Windows (Ngwa ngwa ngwa):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Ugbu a, ka anyị malite Codex, mana hazie ya maka OmniRoute. Gbaa:
+2. Ugbu a, ka anyị malite Codex, mana ahaziri maka OmniRoute. Gbaa:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Ị nwere ike iji aka gị mee nke a site na `codex` na command line parameters iji kọwaa endpoint na api key, mana site na command ahụ dị n'elu, OmniRoute na-elekọta ihe niile maka gị.
+Ị nwere ike iji aka mee nke a site na `codex` na usoro ahịrị iwu iji kọwaa njedebe njedebe na igodo api, mana site na iwu dị n'elu, OmniRoute na-elekọta gị ihe niile.
 
-Otu command a na-amalitekwa CLI ndị ọzọ site na generic launcher — `omniroute run <target>` na-akwado `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, na `gemini` (lee [Njikọta CLI](../guides/CLI-INTEGRATIONS.md)).
+Otu mmalite otu iwu na-arụ ọrụ maka CLIs ndị ọzọ site na onye na-ebuputa ihe n'ozuzu — `omniroute run <target>` na-akwado `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, na `gemini` (lee [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI kwesịrị ịdị na-ezigara OmniRoute arịrịọ ugbu a.
+3. Ndị CLI kwesịrị ịdị na-eziga arịrịọ na OmniRoute ugbu a.
 
-### Gbaa mbọ hụ na ngwaọrụ gị na-ebufe arịrịọ na OmniRoute
+### Kwenye na ngwaọrụ gị na-ebugharị OmniRoute
 
-Ị nwere ike ịhụ nkọwa arịrịọ ahụ site na ịpị [Nlekota/Logs](http://localhost:20128/dashboard/logs) n'akụkụ aka ekpe. Ịpịga n'ihu ga-egosi gị nkọwa ndị ọzọ. Dị ka ihe mgbakwunye, ị nwere ike ịhụ ozi ngwaọrụ ọkacha mmasị gị na-eziga. Nke a bara uru maka mmụta na debugging.
+Ị nwere ike ịhụ nkọwa nke arịrịọ ahụ site na ịpị [Monitoring/Logs](http://localhost:20128/dashboard/logs) site na akụkụ aka ekpe. Ịpị na-egosi gị nkọwa ndị ọzọ. Dịka ndetu akụkụ, ị nwere ike ịhụ ozi esitere na ngwa ngwa ọkacha mmasị gị. Nke a na-enye aka site n'usoro mmụta na nbibi.
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute na-amafere ndị provider dara ada na-akpaghị aka ma nwalee nke na-e
 
 ---
 
-## Ị Chọrọ Enyemaka?
+## Achọrọ enyemaka?
 
-- **[Nchọpụta na Ndozi Nsogbu](../guides/TROUBLESHOOTING.md)** — Nsogbu ndị a na-ahụkarị na ndozi ha
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Nkwado obodo
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Kọwaa bugs
+- **[Nchọpụta nsogbu](../guides/TROUBLESHOOTING.md)** — Nsogbu na ndozi
+- **[Discord](https://discord.gg/U47eFqAXCn)** nkwado obodo —
+- **[GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — Kpọọ ahụhụ

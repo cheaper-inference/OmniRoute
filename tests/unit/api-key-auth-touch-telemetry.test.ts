@@ -164,6 +164,23 @@ test("multi-credential and path-token auth audit only the credential that valida
   assert.match(serialized, /\[redacted\]/);
 });
 
+test("the recorded path of a path-token endpoint never carries the key", async () => {
+  const header = await apiKeysDb.createApiKey("header credential", "machine-header-touch");
+  const inPath = await apiKeysDb.createApiKey("path credential", "machine-path-touch");
+  const policy = await loadPolicy();
+  const request = context({
+    headers: new Headers({ authorization: `Bearer ${header.key}` }),
+    normalizedPath: `/api/v1/vscode/${inPath.key}/models`,
+  });
+  // The short form the client sent; the classifier only rewrites the path it hands to the policy.
+  request.request.url = `http://localhost/v1/vscode/${inPath.key}/models`;
+  assert.equal((await policy.evaluate(request)).allow, true);
+
+  const [row] = authTouchRows();
+  assert.equal(row.target, header.id);
+  assert.equal((row.metadata as { path: string }).path, "/api/v1/vscode/[redacted]/models");
+});
+
 test("trusted proxy forwarding is recorded while a direct peer cannot spoof it", async () => {
   enableClientDetails();
   const created = await apiKeysDb.createApiKey("proxy attribution", "machine-proxy-touch");

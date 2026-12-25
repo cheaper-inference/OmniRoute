@@ -1,5 +1,7 @@
 import { after } from "next/server";
 
+import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
+
 import { getUnifiedModelsResponse } from "./catalog";
 import { getFilteredCatalogResponse } from "./catalogDiscovery";
 import { hasCatalogDiscoveryParams } from "./catalogFilters";
@@ -38,20 +40,20 @@ export async function HEAD() {
  * `min_context`, `kind`, `q`. Without any of them the response is untouched.
  */
 export async function GET(request: Request) {
-  if (hasCatalogDiscoveryParams(new URL(request.url).searchParams)) {
-    return getFilteredCatalogResponse(request, (catalogRequest) =>
-      getUnifiedModelsResponse(
-        catalogRequest,
-        {},
-        { scheduleBackgroundRefresh: (task) => after(task) }
-      )
+  const params = new URL(request.url).searchParams;
+  const loadCatalog = (catalogRequest: Request) =>
+    getUnifiedModelsResponse(
+      catalogRequest,
+      {},
+      { scheduleBackgroundRefresh: (task) => after(task) }
     );
+  const response = await (hasCatalogDiscoveryParams(params)
+    ? getFilteredCatalogResponse(request, loadCatalog)
+    : loadCatalog(request));
+  if (!response.ok || params.get("catalog") !== "codex") {
+    return withOmniRouteVersionHeader(response);
   }
-  return getUnifiedModelsResponse(
-    request,
-    {},
-    {
-      scheduleBackgroundRefresh: (task) => after(task),
-    }
-  );
+
+  const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexDesktopCatalog");
+  return withOmniRouteVersionHeader(await codexDesktopCatalogResponse(response));
 }

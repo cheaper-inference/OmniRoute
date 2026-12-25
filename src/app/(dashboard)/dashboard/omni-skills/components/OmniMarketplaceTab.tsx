@@ -5,8 +5,10 @@ import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import { Card } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import type { SkillsProvider } from "@/lib/skills/providerSettings";
 import type { JSX } from "react";
+import Notice from "@/shared/components/Notice";
 
 interface MarketplaceSkill {
   name: string;
@@ -53,7 +55,7 @@ export function OmniMarketplaceTab({
       const res = await fetch(`/api/skills/marketplace?q=${encodeURIComponent(mpQuery)}`);
       const data = await res.json();
       if (!res.ok) {
-        setMpError((data as { error?: string }).error || t("marketplaceError"));
+        setMpError(extractApiErrorMessage(data, t("marketplaceError")));
       } else {
         setMpResults(
           Array.isArray(data) ? data : (data as { skills?: MarketplaceSkill[] }).skills || []
@@ -85,7 +87,9 @@ export function OmniMarketplaceTab({
         await onRefreshSkills();
         setMpInstallingId(null);
       } else {
-        setMpError((data as { error?: string }).error || t("installError"));
+        setMpError(
+          extractApiErrorMessage(data, (data as { message?: string }).message || t("installError"))
+        );
         setMpInstallingId(null);
       }
     } catch (err) {
@@ -102,7 +106,7 @@ export function OmniMarketplaceTab({
       const res = await fetch(`/api/skills/skillssh?q=${encodeURIComponent(shQuery)}`);
       const data = await res.json();
       if (!res.ok) {
-        setShError((data as { error?: string }).error || t("marketplaceError"));
+        setShError(extractApiErrorMessage(data, t("marketplaceError")));
       } else {
         setShResults((data as { skills?: SkillsShSkill[] }).skills || []);
       }
@@ -131,7 +135,9 @@ export function OmniMarketplaceTab({
         await onRefreshSkills();
         setShInstallingId(null);
       } else {
-        setShError((data as { error?: string }).error || t("installError"));
+        setShError(
+          extractApiErrorMessage(data, (data as { message?: string }).message || t("installError"))
+        );
         setShInstallingId(null);
       }
     } catch (err) {
@@ -143,7 +149,7 @@ export function OmniMarketplaceTab({
   return (
     <div className="grid gap-4">
       <Card>
-        <h3 className="font-semibold mb-2">{t("skillsMarketplace")}</h3>
+        <h3 className="mb-2">{t("skillsMarketplace")}</h3>
         <p className="text-sm text-text-muted mb-4">
           {t("activeProvider")}{" "}
           <span className="font-medium">
@@ -183,9 +189,9 @@ export function OmniMarketplaceTab({
           </Button>
         </div>
         {(skillsProvider === "skillsmp" ? mpError : shError) && (
-          <div className="p-3 rounded-lg bg-error/10 text-error text-sm mb-4">
+          <Notice variant="critical" className="mb-4">
             {skillsProvider === "skillsmp" ? mpError : shError}
-          </div>
+          </Notice>
         )}
       </Card>
 
@@ -195,7 +201,7 @@ export function OmniMarketplaceTab({
             <Card key={skill.name}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-semibold">{skill.name}</h4>
+                  <h4>{skill.name}</h4>
                   <p className="text-sm text-text-muted mt-1">{skill.description}</p>
                 </div>
                 <Button
@@ -217,7 +223,7 @@ export function OmniMarketplaceTab({
             <Card key={skill.id}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="font-semibold">{skill.name}</h4>
+                  <h4>{skill.name}</h4>
                   <p className="text-sm text-text-muted mt-1">
                     {skill.source} · {skill.installs.toLocaleString()} {t("installs")}
                   </p>

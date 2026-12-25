@@ -4,12 +4,21 @@
 
 ---
 
-Releylar (Vercel, Deno, Cloudflare) yuqori oqim ulanishini serversiz
-backendda yakunlaydi, bu OmniRouteʼga provayder API kalitini server tomonida
-saqlagan holda barqaror hududdan tashqi ulanishni amalga oshirish imkonini
-beradi. Ushbu hujjatda operatorlar amaliy muhitda duch keladigan ikkita nosozlik
-holati va OmniRoute ularning har biri uchun taqdim etadigan tiklash usullari
-bayon etilgan.
+O'rni (Vercel, Deno, Cloudflare) serversiz serverda yuqori oqim ulanishini to'xtatadi, shuning uchun OmniRoute provayder API kalitini server tomonida ushlab turganda barqaror mintaqadan chiqishi mumkin. Ushbu hujjat mahalliy hisob ma'lumotlarini tekshirish, to'g'ridan-to'g'ri Cloudflare sinovlari diagnostikasi va tiklash yo'llarini qamrab oladi.
+
+## Avval tanlangan qatorni tekshiring
+
+In** → hovuz sozlamalari** , topshirig'ingiz tomonidan ishlatiladigan oxirgi nuqtani toping va bosing** Sinov** (`POST /api/settings/proxy/test` bilan `proxyId`). `proxyId` taqdim etilganda, tekshiruv qo'ng'iroq qiluvchi tomonidan taqdim etilgan maydonlarni maqsadni bekor qilishiga ruxsat berish o'rniga, saqlangan xost, tur va server tarafidagi hisobga olish ma'lumotlarini ma'lumotlar bazasidan birgalikda hal qiladi.
+
+| Topish                                    | Ma'nosi / `authStatus`                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth yoʻq yoki maskalangan                | O'rni bilan aloqa qilishdan oldin bo'sh yoki tahrirlangan (`***`) qiymati — `authStatus: "missing"`.                                              |
+| Lokal tarzda shifrdan chiqarib bo‘lmadi   | Saqlangan `relayAuthEnc` o'rni bilan bog'lanishdan oldin `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` bilan shifrini ochib bo'lmaydi. |
+| Relay o‘z ma’lumotlarini rad etdi         | Cloudflare Ishchi `401` — `authStatus: "rejected"` bilan to'g'ridan-to'g'ri, maqsadsiz chaqiruvni (`x-omniroute-relay-check`) rad etdi.           |
+| Relay o'z ma'lumotlarini qabul qildi      | Cloudflare Ishchi to'g'ridan-to'g'ri sinovdan o'tdi (`204`) — `authStatus: "accepted"` (401/403 hosting siyosatidan yoki yuqori oqimdan kelgan).  |
+| 401 yoki 403 ning kelib chiqishi noma'lum | Hech qanday sinov isboti qaytarilmadi (masalan, older Worker, Deno, Vercel) — `authStatus: "unknown"`.                                            |
+
+Yangilangan Cloudflare Ishchilar yuklangan skript korpusiga tokenni joylashtirish oʻrniga Ishchi `secret_text` bogʻlovchi `OMNIROUTE_RELAY_AUTH` orqali reley sirini bogʻlaydilar va `x-omniroute-relay-check` olib yuruvchi toʻgʻridan-toʻgʻri maqsadsiz `GET` probiga javob beradilar.
 
 ## Reley autentifikatsiyasi qanday saqlanadi
 
@@ -24,30 +33,19 @@ proksining `notes` JSON maydonida saqlaydi:
 So‘rov vaqtida `extractRelayAuth(notes)` mavjud bo‘lgan shaklni qaytaradi,
 shuning uchun reley qayta ishga tushirishlardan keyin ham ishlashda davom etadi.
 
-## 1-nosozlik holati — kalit almashtirilgandan keyin tokenni deshifrlab bo‘lmaydi
+## Muvaffaqiyatsizlik rejimi 1 — kalitni aylantirgandan so'ng shifrlab bo'lmaydigan token
 
-**Alomat:** avval ishlagan releylar muhit yoki sirlar menejerida
-`STORAGE_ENCRYPTION_KEY` almashtirilganidan keyin yuqori oqimdan `401`/autentifikatsiya
-xatolarini qaytara boshlaydi. Saqlangan `relayAuthEnc` blokini endi deshifrlab
-bo‘lmaydi, shu sababli `extractRelayAuth` bo‘sh satrni qaytaradi va reley hech
-qanday autentifikatsiya maʼlumotini yubormaydi.
+**Alomat:** Ilgari ishlagan o'rni endi `STORAGE_ENCRYPTION_KEY` ning muhit yoki maxfiy boshqaruvchi aylanishidan so'ng yuqori oqim `401`/auth xatolarini qaytaradi. Saqlangan `relayAuthEnc` blobni endi shifrlab bo'lmaydi, shuning uchun `extractRelayAuth` bo'sh qatorni qaytaradi va o'rni autentlikni yubormaydi.
 
-**Tiklash — joyida tuzatish (qayta joylashtirishsiz):**
+**Qayta tiklash — ta'mirlash joyida (qayta joylashtirish yo'q):**
 
-1. **Sozlamalar → Proksi puli** bo‘limini oching.
-2. Autentifikatsiya maʼlumotlari mavjud bo‘lmagan reley qatorlarida sariq
-   `auth missing` belgisi va **Taʼmirlash** tugmasi ko‘rsatiladi.
-3. **Taʼmirlash** tugmasini bosing. OmniRoute
-   `POST /api/settings/proxies/[id]/repair-relay` so‘rovini yuboradi, u:
-   - `relayAuthEnc` qiymatini **joriy** kalit bilan deshifrlaydi;
-   - ochiq matndagi `relayAuth` qiymatini qayta `notes` ichiga yozadi;
-   - `{ repaired: true, mode: "recovered" }` qiymatini qaytaradi.
+1. Ochiq** → hovuz sozlamalari** .
+2. Mutaxassisligi yoʻq estafeta qatorlarida sariq `auth missing` nishoni va a koʻrsatiladi** Ta'mirlash** tugmasi.
+3. bosing** Ta'mirlash** . OmniRoute mahalliy o'qish qobiliyatini tekshirish uchun `POST /api/settings/proxies/[id]/repair-relay` qo'ng'iroq qiladi:
+   - agar o'qilishi mumkin bo'lgan ochiq matn yoki shifrlangan hisob ma'lumotlari mavjud bo'lsa, u saqlangan eslatmalarni mutatsiyalashtirmasdan `200 { repaired: false, mode: "noop" }` qaytaradi;
+   - agar hisob ma'lumotlari etishmayotgan yoki shifrlab bo'lmaydigan bo'lsa (`STORAGE_ENCRYPTION_KEY` nomuvofiqligi yoki yo'qolishi), u `409` `error.details.mode: "redeploy"` va `error.details.authState` bilan qaytaradi, shuning uchun tiklash aniq qayta joylashishi mumkin.
 
-Reley joylashtirish hisob maʼlumotlarini qayta kiritmasdan xizmat ko‘rsatishni
-davom ettiradi.
-
-Bu faqat joriy `STORAGE_ENCRYPTION_KEY` blokni hali ham deshifrlay olsa ishlaydi.
-Agar kalitni migratsiyasiz almashtirgan bo‘lsangiz, blokni tiklab bo‘lmaydi.
+Bu faqat joriy `STORAGE_ENCRYPTION_KEY` blokni shifrini hal qila olsagina ishlaydi. Agar siz kalitni aylantirsangiz** holda** migratsiya, blobni tiklab bo'lmaydi.
 
 ## 2-nosozlik holati — tiklab bo‘lmaydigan token (eski kalit endi mavjud emas)
 
@@ -87,13 +85,10 @@ sidecar backend nosog‘lom bo‘ladi va uni tuzatishingiz yoki reley backend
 strategiyasini `ts` ga o‘zgartirishingiz kerak (`RELAY_BACKEND_STRATEGY.md` ga
 qarang).
 
-## API maʼlumotnomasi
+## API ma'lumotnomasi
 
-| Metod  | Yo‘l                                      | Tana                    | Muvaffaqiyat                                                                                                                                    | Xatolik                                                                                |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | Qayta hosil qilinganda `200 { repaired: true, mode: "recovered" }`; ochiq matn allaqachon mavjud bo‘lsa `200 { repaired: false, mode: "noop" }` | Tiklab bo‘lmasa `409 { mode: "redeploy" }`; reley turi bo‘lmasa `400`; topilmasa `404` |
+| Usul   | Yo'l                                      | Tana                    | Muvaffaqiyat                                                                                                                      | Muvaffaqiyatsizlik                                                                                              |
+| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` ochiq matn yoki shifrlangan autentifikatsiya mahalliy sifatida o'qilishi mumkin bo'lganda | `409 { mode: "redeploy", details: { authState } }` tuzatib bo'lmaydigan; `400` o'rni turi emas; `404` topilmadi |
 
-`GET /api/settings/proxies` ro‘yxat marshruti har bir elementga sirlardan xoli
-`relayInfo: { isRelay, authMissing, repairMode }` qiymatini biriktiradi, shunda
-boshqaruv paneli tokenni hech qachon oshkor qilmasdan taʼmirlash imkoniyatini
-ko‘rsatishi mumkin.
+Ro'yxat marshruti `GET /api/settings/proxies` har bir elementga sirsiz `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` biriktiradi, shuning uchun asboblar paneli ta'mirlash imkoniyatlarini ko'rsatishi va tokenni hech qachon ochmasdan foydalanuvchi eslatmalarini tahrirlashi mumkin.

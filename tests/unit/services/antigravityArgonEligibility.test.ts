@@ -32,7 +32,7 @@ test("applyAntigravityArgonEligibilityToPsd: when hasArgon is false on empty psd
 
   assert.equal(result.changed, true);
   assert.equal(result.nextPsd.hasArgon, false);
-  assert.deepEqual(result.nextPsd.excludedModels, ["gemini-4*", "*argon*"]);
+  assert.deepEqual(result.nextPsd.excludedModels, ["*argon*"]);
 });
 
 test("applyAntigravityArgonEligibilityToPsd: when hasArgon is false preserves existing operator exclusions", () => {
@@ -43,24 +43,19 @@ test("applyAntigravityArgonEligibilityToPsd: when hasArgon is false preserves ex
 
   assert.equal(result.changed, true);
   assert.equal(result.nextPsd.hasArgon, false);
-  assert.deepEqual(result.nextPsd.excludedModels, [
-    "claude-3-haiku*",
-    "gpt-4*",
-    "gemini-4*",
-    "*argon*",
-  ]);
+  assert.deepEqual(result.nextPsd.excludedModels, ["*argon*", "claude-3-haiku*", "gpt-4*"]);
 });
 
 test("applyAntigravityArgonEligibilityToPsd: when hasArgon is false is idempotent", () => {
   const psd = {
     hasArgon: false,
-    excludedModels: ["claude-3-haiku*", "gemini-4*", "*argon*"],
+    excludedModels: ["*argon*", "claude-3-haiku*"],
   };
   const result = applyAntigravityArgonEligibilityToPsd(psd, false);
 
   assert.equal(result.changed, false);
   assert.equal(result.nextPsd.hasArgon, false);
-  assert.deepEqual(result.nextPsd.excludedModels, ["claude-3-haiku*", "gemini-4*", "*argon*"]);
+  assert.deepEqual(result.nextPsd.excludedModels, ["*argon*", "claude-3-haiku*"]);
 });
 
 test("applyAntigravityArgonEligibilityToPsd: when hasArgon is true strips auto-managed patterns", () => {
@@ -131,6 +126,15 @@ test("isModelExcludedByConnection: integrates correctly with applyAntigravityArg
     true
   );
 
+  for (const model of [
+    "gemini-4-neon-high",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-hydrogen-tiered-high",
+    "antigravity/gemini-4-carbon-high",
+  ]) {
+    assert.equal(isModelExcludedByConnection(model, ineligiblePsd), false, model);
+  }
+
   assert.equal(isModelExcludedByConnection("gemini-3.8-flash", ineligiblePsd), false);
   assert.equal(isModelExcludedByConnection("gemini-2.5-pro", ineligiblePsd), false);
 
@@ -146,4 +150,86 @@ test("isModelExcludedByConnection: integrates correctly with applyAntigravityArg
   );
 
   assert.equal(isModelExcludedByConnection("claude-3-haiku-20240307", eligiblePsd), true);
+});
+
+// An operator can pin the eligibility per account (hasArgonOverride) when Google's quota
+// summary under-reports it: Pro accounts list no separate Argon group yet serve Gemini 4.
+test("applyAntigravityArgonEligibilityToPsd: hasArgonOverride true wins over a detected false", () => {
+  const psd = {
+    hasArgonOverride: true,
+    hasArgon: false,
+    excludedModels: ["claude-3-haiku*", "gemini-4*", "*argon*"],
+  };
+  const result = applyAntigravityArgonEligibilityToPsd(psd, false);
+
+  assert.equal(result.changed, true);
+  assert.equal(result.nextPsd.hasArgon, true);
+  assert.deepEqual(result.nextPsd.excludedModels, ["claude-3-haiku*"]);
+  assert.equal(result.nextPsd.hasArgonOverride, true);
+  assert.equal(isModelExcludedByConnection("gemini-4-neon-high", result.nextPsd), false);
+  assert.equal(isModelExcludedByConnection("gemini-4-argon-high", result.nextPsd), false);
+});
+
+test("applyAntigravityArgonEligibilityToPsd: hasArgonOverride true on an eligible account is a no-op", () => {
+  const psd = { hasArgonOverride: true, hasArgon: true, excludedModels: ["gpt-4*"] };
+  const result = applyAntigravityArgonEligibilityToPsd(psd, false);
+
+  assert.equal(result.changed, false);
+  assert.deepEqual(result.nextPsd.excludedModels, ["gpt-4*"]);
+});
+
+test("applyAntigravityArgonEligibilityToPsd: hasArgonOverride false wins over a detected true", () => {
+  const psd = { hasArgonOverride: false };
+  const result = applyAntigravityArgonEligibilityToPsd(psd, true);
+
+  assert.equal(result.changed, true);
+  assert.equal(result.nextPsd.hasArgon, false);
+  assert.deepEqual(result.nextPsd.excludedModels, ["*argon*"]);
+});
+
+test("applyAntigravityArgonEligibilityToPsd: a cleared (null) hasArgonOverride follows detection again", () => {
+  const psd = { hasArgonOverride: null, hasArgon: true };
+  const result = applyAntigravityArgonEligibilityToPsd(psd, false);
+
+  assert.equal(result.nextPsd.hasArgon, false);
+  assert.deepEqual(result.nextPsd.excludedModels, ["*argon*"]);
+});
+
+// Earlier releases wrote the adjacent pair "gemini-4*", "*argon*" on accounts without Argon,
+// which blocked every Gemini 4 model (#21132). Dropping the pattern from the code is not enough:
+// the pair is already stored, so a quota refresh has to repair it.
+test("a refresh drops the stored legacy gemini-4* from an Argon-ineligible account", () => {
+  const psd = {
+    hasArgon: false,
+    excludedModels: ["claude-3-haiku*", "gemini-4*", "*argon*"],
+  };
+  const result = applyAntigravityArgonEligibilityToPsd(psd, false);
+
+  assert.equal(result.changed, true, "the repair must be persisted");
+  assert.deepEqual(result.nextPsd.excludedModels, ["claude-3-haiku*", "*argon*"]);
+  assert.equal(isModelExcludedByConnection("gemini-4-hydrogen-high", result.nextPsd), false);
+  assert.equal(isModelExcludedByConnection("gemini-4-argon-high", result.nextPsd), true);
+
+  const again = applyAntigravityArgonEligibilityToPsd(result.nextPsd, false);
+  assert.equal(again.changed, false, "the repair runs once");
+});
+
+test("an operator's own gemini-4* exclusion survives repeated refreshes", () => {
+  let psd: Record<string, unknown> = { excludedModels: ["gemini-4*"] };
+  for (let refresh = 0; refresh < 3; refresh += 1) {
+    psd = applyAntigravityArgonEligibilityToPsd(psd, false).nextPsd;
+  }
+
+  assert.deepEqual(psd.excludedModels, ["*argon*", "gemini-4*"]);
+  assert.equal(isModelExcludedByConnection("gemini-4-hydrogen-high", psd), true);
+});
+
+test("an operator's gemini-4* away from the legacy pair survives a change of eligibility", () => {
+  const psd = { hasArgon: false, excludedModels: ["*argon*", "gpt-4*", "gemini-4*"] };
+
+  assert.equal(applyAntigravityArgonEligibilityToPsd(psd, false).changed, false);
+  assert.deepEqual(applyAntigravityArgonEligibilityToPsd(psd, true).nextPsd.excludedModels, [
+    "gpt-4*",
+    "gemini-4*",
+  ]);
 });

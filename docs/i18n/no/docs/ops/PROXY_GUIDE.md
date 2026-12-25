@@ -132,32 +132,32 @@ Det første treffet vinner. Dette betyr at du kan angi en global proxy som reser
 
 ---
 
-## Proxyregister (CRUD)
+## Fullmaktsregister (CRUD)
 
-Proxyregisteret er en SQLite-tabell (`proxy_registry`) som lagrer alle proxyene dine. Hver proxy har:
+Proxy-registeret er en SQLite tabell (`proxy_registry`) som lagrer alle proxyene dine. Hver proxy har:
 
-| Felt       | Type    | Beskrivelse                                         |
-| ---------- | ------- | --------------------------------------------------- |
-| `id`       | UUID    | Unik identifikator                                  |
-| `name`     | String  | Menneskelesbar etikett                              |
-| `type`     | String  | Protokoll: `http`, `https`, `socks5`                |
-| `host`     | String  | Proxyens vertsnavn eller IP-adresse                 |
-| `port`     | Integer | Portnummer                                          |
-| `username` | String  | Brukernavn for autentisering (kryptert ved lagring) |
-| `password` | String  | Passord for autentisering (kryptert ved lagring)    |
-| `region`   | String  | Etikett for geografisk region                       |
-| `notes`    | String  | Fritekstnotater                                     |
-| `status`   | String  | `active` eller `inactive`                           |
-| `source`   | String  | `manual` eller `oneproxy`                           |
+| Felt       | Type    | Beskrivelse                          |
+| ---------- | ------- | ------------------------------------ |
+| `id`       | UUID    | Unik identifikator                   |
+| `name`     | String  | Etikett som kan leses av mennesker   |
+| `type`     | String  | Protokoll: `http`, `https`, `socks5` |
+| `host`     | String  | Proxy-vertsnavn eller IP             |
+| `port`     | Heltall | Portnummer                           |
+| `username` | String  | Auth-brukernavn (kryptert i hvile)   |
+| `password` | String  | Auth-passord (kryptert i hvile)      |
+| `region`   | String  | Etikett for geografisk område        |
+| `notes`    | String  | Fritekstnotater                      |
+| `status`   | String  | `active` eller `inactive`            |
+| `source`   | String  | `manual` eller `oneproxy`            |
 
 ### Opprette en proxy
 
-**Via kontrollpanelet:**
+**Via Dashboard:**
 
-1. Gå til **Innstillinger → Proxy**
-2. Klikk på **Legg til proxy**
-3. Fyll ut type, vert, port og eventuelle autentiseringsopplysninger
-4. Lagre
+1. Gå til** Innstillinger → Proxy**
+2. Klikk** Legg til proxy**
+3. Fyll inn påloggingsinformasjonen for type, vert, port og valgfri autentisering
+4. Spare
 
 **Via API:**
 
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Oppdatere en proxy
+### Oppdatering av en proxy
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,54 +187,58 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Merk:** Påloggingsopplysninger beholdes med mindre du uttrykkelig sender ikke-tomme erstatninger. Hvis du sender tomme strenger for `username`/`password`, beholdes de lagrede verdiene.
+For HTTP, HTTPS og SOCKS5, utelat `username` og `password` for å beholde lagret legitimasjon. En eksplisitt tom streng sletter det feltet.
 
-### Slette en proxy
+### Redigere et relé
+
+For Cloudflare, Vercel og Deno, endre verten bare til et klarert endepunkt for samme relé. OmniRoute sender reléets legitimasjon til den konfigurerte verten. Vanlige redigeringer bevarer den, inkludert dens krypterte representasjon. Dashbordet redigerer operatørnotater separat. Tomme eller nullnotater fjerner bare den teksten. Grensen på 1000 tegn inkluderer alle private metadata. For å bytte backends, opprett en egen oppføring.
+
+### Sletting av en proxy
 
 ```bash
-# Mislykkes hvis proxyen er tilordnet et nivå
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Tving sletting (fjerner også tilordninger)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Vise proxyer
+### Oppføringsfullmakter
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Tilordne proxyer til nivåer
+### Tilordne fullmakter til Scopes
 
 ```bash
-# Tilordne til globalt nivå
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Tilordne til en bestemt leverandør
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Tilordne til en bestemt tilkobling/nøkkel
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Fastslå gjeldende proxy
+### Løser effektiv proxy
 
-Kontroller hvilken proxy som vil bli brukt for en gitt tilkobling:
+Sjekk hvilken proxy som skal brukes for en gitt tilkobling:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Returnerer den valgte proxyen med nivået (`account`, `provider` eller `global`) og kilden.
+Returnerer den løste proxyen med nivået (`account`, `provider` eller `global`) og kilden.
 
-### Massetilordning
+### Masseoppdrag
 
 Tilordne én proxy til flere leverandører eller tilkoblinger samtidig:
 
@@ -248,172 +252,172 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/eksport
+### Import/Export
 
-Proxyer er inkludert i systemet for **sikkerhetskopiering/gjenoppretting**. Når du eksporterer OmniRoute-konfigurasjonen:
+Fullmakter er inkludert i**Backup/Restore** system. Når du eksporterer OmniRoute konfigurasjonen:
 
-1. Gå til **Kontrollpanel → Innstillinger → Sikkerhetskopiering**
-2. Klikk på **Eksporter** — proxyregisteret og tilordningene er inkludert
-3. For å gjenopprette klikker du på **Importer** og laster opp sikkerhetskopifilen
+1. Gå til** Dashboard → Innstillinger → Backup**
+2. Klikk** Eksport** — proxy-register og oppdrag er inkludert
+3. Klikk på for å gjenopprette** Import** og last opp sikkerhetskopifilen
 
-Proxyregisteret støtter også **upsert etter vert+port** — hvis du importerer en proxy som allerede finnes (samme vert og port), oppdateres den i stedet for at det opprettes et duplikat.
+Proxy-registeret støtter også** upsert av vert + port** — hvis du importerer en proxy som allerede eksisterer (samme vert og port), oppdateres den i stedet for å lage en duplikat.
 
-### Migrering fra eldre versjoner
+### Eldre migrasjon
 
-Hvis du konfigurerte proxyer i en eldre versjon (før registeret), migrerer OmniRoute dem automatisk:
+Hvis du konfigurerte proxyer i en eldre versjon (pre-register), migrerer OmniRoute dem automatisk:
 
 ```
-Eldre key_value-lager → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dette skjer én gang ved første oppstart etter oppgraderingen. Bruk `migrateLegacyProxyConfigToRegistry({ force: true })` for å kjøre migreringen på nytt.
+Dette skjer én gang ved første oppstart etter oppgradering. Bruk `migrateLegacyProxyConfigToRegistry({ force: true })` for å kjøre på nytt.
 
 ---
 
-## 1proxy-markedsplass for gratis proxyer
+## 1proxy gratis proxy-markedsplass
 
-> 🆕 **Bidratt av [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (sak [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕** Bidraget av [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) (utgave [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788) )
 
-OmniRoute integreres med fellesskapsplattformen **[1proxy](https://1proxy-api.aitradepulse.com)** for å gi tilgang til **hundrevis av gratis, validerte proxyer** fra hele verden. Dette er perfekt for brukere som ikke har sin egen proxy-infrastruktur.
+OmniRoute integreres med** [1 proxy](https://1proxy-api.aitradepulse.com)** fellesskapsplattform å gi tilgang til** hundrevis av gratis, validerte proxyer** fra hele verden. Dette er perfekt for brukere som ikke har sin egen proxy-infrastruktur.
 
-### Slik fungerer det
+### Hvordan det fungerer
 
 ```
-┌─────────────┐  Synkroniser  ┌─────────────────┐    Roter      ┌──────────┐
-│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Leverandør│
-│  (ekstern)  │  opptil 500   │  source=oneproxy │ etter kvalitet│   API    │
-└─────────────┘    proxyer    └─────────────────┘               └──────────┘
+┌─────────────┐     Sync      ┌─────────────────┐    Rotate     ┌──────────┐
+│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
+│  (external) │   up to 500   │  source=oneproxy │  by quality   │   API    │
+└─────────────┘    proxies    └─────────────────┘               └──────────┘
 ```
 
-1. **Synkroniser** — OmniRoute henter validerte proxyer fra 1proxy API-et
-2. **Lagre** — Proxyene lagres i den samme `proxy_registry`-tabellen med `source = 'oneproxy'`
-3. **Filtrer** — Filtrer etter protokoll, land og kvalitetspoeng
-4. **Roter** — Velg den beste proxyen ved hjelp av kvalitetsbaserte, tilfeldige eller sekvensielle strategier
-5. **Automatisk nedgradering** — Mislykkede proxyer får redusert kvalitetspoengsummen sin; under terskelen → merkes som inaktive
+1. **Synkroniser** — OmniRoute henter validerte proxyer fra 1proxy API
+2. **Lager** — Proxies lagres i samme `proxy_registry` tabell som `source = 'oneproxy'`
+3. **Filter** — Filtrer etter protokoll, land, kvalitetspoeng
+4. **Rotere** — Velg den beste proxyen ved å bruke kvalitets-, tilfeldige eller sekvensielle strategier
+5. **Automatisk nedbrytning** — Mislykkede fullmakter får redusert kvalitetspoengsum; under terskel → markert som inaktiv
 
-### Synkronisering av proxyer
+### Synkroniserer proxyer
 
-**Via kontrollpanelet:**
+**Via Dashboard:**
 
-1. Gå til fanen **Innstillinger → 1proxy**
-2. Klikk på **«Synkroniser nå»**
-3. Vis statistikk: totalt antall proxyer, antall aktive, gjennomsnittlig kvalitet og fordeling etter land
+1. Gå til** Innstillinger → 1proxy** fanen
+2. Klikk** "Synkroniser nå"**
+3. Se statistikk: totalt antall fullmakter, antall aktive, gjennomsnittlig kvalitet, fordeling etter land
 
 **Via API:**
 
 ```bash
-# Start synkronisering
+# Trigger sync
 curl -X POST http://localhost:20128/api/settings/oneproxy \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Svar:
+# Response:
 # { "success": true, "added": 127, "updated": 45, "failed": 2, "total": 172 }
 ```
 
 ### Filtrering av proxyer
 
 ```bash
-# Filtrer etter protokoll
+# Filter by protocol
 curl "http://localhost:20128/api/settings/oneproxy?protocol=socks5"
 
-# Filtrer etter land
+# Filter by country
 curl "http://localhost:20128/api/settings/oneproxy?countryCode=US"
 
-# Filtrer etter minste kvalitetspoengsum
+# Filter by minimum quality score
 curl "http://localhost:20128/api/settings/oneproxy?minQuality=80"
 
-# Kombiner filtre
+# Combine filters
 curl "http://localhost:20128/api/settings/oneproxy?protocol=http&countryCode=DE&minQuality=70"
 ```
 
-### Kvalitetspoeng for proxyer
+### Proxy kvalitetspoeng
 
-Hver proxy fra 1proxy leveres med metadata:
+Hver 1proxy proxy kommer med metadata:
 
-| Felt            | Beskrivelse                                     |
-| --------------- | ----------------------------------------------- |
-| `qualityScore`  | Vurdering fra 0–100 basert på 1proxy-validering |
-| `latencyMs`     | Målt nettverksforsinkelse                       |
-| `anonymity`     | `transparent`, `anonymous` eller `elite`        |
-| `googleAccess`  | Om proxyen har tilgang til Google-tjenester     |
-| `countryCode`   | ISO-landskode på to bokstaver                   |
-| `lastValidated` | Tidsstempel for siste validering                |
+| Felt            | Beskrivelse                                    |
+| --------------- | ---------------------------------------------- |
+| `qualityScore`  | 0-100 rangering fra 1 proxy-validering         |
+| `latencyMs`     | Målt nettverksforsinkelse                      |
+| `anonymity`     | `transparent`, `anonymous` eller `elite`       |
+| `googleAccess`  | Om proxyen kan få tilgang til Google tjenester |
+| `countryCode`   | To-bokstavs ISO -landskode                     |
+| `lastValidated` | Tidsstempel for siste validering               |
 
-Kvalitetspoengene justeres dynamisk:
+Kvalitetspoeng justeres dynamisk:
 
-- **Mislykkede forespørsler** reduserer poengsummen med 10 poeng
-- **Poengsummen faller til ≤10** → proxyen merkes som `inactive`
-- Inaktive proxyer utelates fra rotasjonen
+- **Mislykkede forespørsler** redusere poengsummen med 10 poeng
+- **Poengsummen synker til ≤ 10** → proxy er merket med `inactive`
+- Inaktive fullmakter er ekskludert fra rotasjon
 
 ### Rotasjonsstrategier
 
 ```bash
-# Roter etter kvalitet (beste proxy først) — standard
+# Rotate by quality (best proxy first) — default
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -H "Content-Type: application/json" \
   -d '{"strategy": "quality"}'
 
-# Tilfeldig rotasjon
+# Random rotation
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "random"}'
 
-# Sekvensiell (minst nylig validert først)
+# Sequential (least recently validated first)
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "sequential"}'
 ```
 
-### Kretsbryter
+### Strømbryter
 
-1proxy-synkroniseringen har en innebygd kretsbryter:
+1proxy sync har en innebygd kretsbryter:
 
-- Etter **5 sammenhengende synkroniseringsfeil** blokkeres flere synkroniseringsforsøk
+- Etter** 5 påfølgende synkroniseringsfeil** , blokkeres ytterligere synkroniseringsforsøk
 - Tilbakestill med: `resetOneproxyCircuitBreaker()` eller start serveren på nytt
 - Synkroniseringsstatus er tilgjengelig på `GET /api/settings/oneproxy?action=status`
 
-### Sletting av 1proxy-proxyer
+### Sletting av 1proxy proxyer
 
 ```bash
-# Slett én enkelt 1proxy-proxy
+# Delete a single 1proxy proxy
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?id=proxy-uuid"
 
-# Slett ALLE 1proxy-proxyer (manuelle proxyer berøres ikke)
+# Clear ALL 1proxy proxies (manual proxies are untouched)
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?clearAll=1"
 ```
 
 ---
 
-## Antideteksjon og skjuling
+## Anti-deteksjon og stealth
 
-OmniRoute ruter ikke bare trafikk gjennom en proxy — det får også trafikken til å se legitim ut:
+OmniRoute ruter ikke bare trafikk gjennom en proxy — det får trafikken til å se legitim ut:
 
-### Forfalskning av TLS-fingeravtrykk
+### TLS Fingeravtrykkspoofing
 
-Bruker `wreq-js` til å generere nettleserlignende TLS-fingeravtrykk og omgår dermed botdeteksjonssystemer som flagger TLS-håndtrykk som ikke kommer fra nettlesere.
+Bruker `wreq-js` til å generere nettleserlignende TLS -fingeravtrykk, og omgår botdeteksjonssystemer som flagger TLS -håndtrykk som ikke er nettlesere.
 
-### Samsvar med CLI-fingeravtrykk
+### CLI Fingerprint Matching
 
-**Bryteren for CLI-fingeravtrykk** (`Innstillinger → Sikkerhet`) endrer rekkefølgen på HTTP-hoder og felt i JSON-innholdet slik at de samsvarer med den nøyaktige signaturen til opprinnelige CLI-binærfiler (Claude Code, Codex osv.). Dette fungerer **i tillegg til** proxyen:
+De**CLI Fingerprint Toggle** (`Settings → Security`) omorganiserer HTTP overskrifter og JSON kroppsfelt for å matche den nøyaktige signaturen til opprinnelige CLI binærfiler (Claude -kode, Codex, etc.). Dette fungerer** på toppen av** proxy:
 
 ```
-Din IP (blokkert) → Proxy-IP (USA) → Leverandør-API
-                     + TLS-forfalskning
-                     + CLI-fingeravtrykk
+Your IP (blocked) → Proxy IP (US) → Provider API
+                    + TLS spoof
+                    + CLI fingerprint
 ```
 
-Du får både **IP-maskering** og **forespørselsautentisitet** samtidig.
+Du får begge deler**IP maskering** og** be om autentisitet** samtidig.
 
-### Bevaring av proxy-IP
+### Proxy IP Bevaring
 
-Fargekodede merker i kontrollpanelet viser hvilket proxynivå som er aktivt:
+Fargekodede merker i dashbordet viser hvilket proxy-nivå som er aktivt:
 
-| Merke | Nivå       | Betydning                                      |
-| ----- | ---------- | ---------------------------------------------- |
-| 🟢    | Globalt    | All trafikk går gjennom denne proxyen          |
-| 🟡    | Leverandør | Bare trafikk fra denne leverandøren proxes     |
-| 🔵    | Tilkobling | Denne bestemte nøkkelen/kontoen bruker proxyen |
+| Skilt | Nivå        | Betydning                                       |
+| ----- | ----------- | ----------------------------------------------- |
+| 🟢    | Global      | All trafikk går gjennom denne proxyen           |
+| 🟡    | Leverandør  | Bare denne leverandørens trafikk er proxy       |
+| 🔵    | Forbindelse | Denne spesifikke key/account bruker denne proxy |
 
-Merket viser også den fastslåtte proxy-IP-en for verifisering.
+Merket viser også den løste proxy IP for verifisering.
 
 ---
 
@@ -777,51 +781,28 @@ Bruk `random`
 jevnt)
 ```
 
-## Automatisk utelukkelse av feilende egne proxyer
+## Automatisk utestenging av feil for dine egne proxyer
 
-Markedsplasspoolen til 1proxy nedgraderer allerede automatisk proxyer som feiler (se
-[Poengsummer for proxykvalitet](#proxy-quality-scores)). For
-proxyer **du** har lagt til i registeret, gir den bakgrunnskjørende helsesjekkplanleggeren
-(`src/lib/proxyHealth/scheduler.ts`) den samme funksjonaliteten for å «utelukke et dødt medlem fra
-kjeden automatisk», uten å slette noe:
+1proxy-markedsplasspoolen degraderer allerede mislykkede proxyer automatisk på egen hånd (se [Proxy-kvalitetspoeng](#proxy-quality-scores) ). For fullmakter** du** lagt til i registeret, gir bakgrunnshelseplanleggeren (`src/lib/proxyHealth/scheduler.ts`) den samme "ekskluder et dødt medlem fra kjeden automatisk", uten å slette noe:
 
 ```bash
-# .env — deaktiver en proxy midlertidig etter 3 mislykkede sonderinger på rad, og aktiver den
-# automatisk igjen så snart den begynner å svare på sonderinger.
+# .env — soft-disable a proxy after 3 consecutive failed probes, re-enable it
+# automatically once it starts answering probes again.
 PROXY_AUTO_DISABLE=true
 PROXY_AUTO_REMOVE_AFTER=3
 ```
 
-Slik fungerer dette i en kjede med flere proxyer:
+Slik passer den inn i en multi-proxy-kjede:
 
-1. Planleggeren sonderer hver registrerte proxy hvert `PROXY_HEALTH_INTERVAL_MS`
-   (standardverdi 10 min; minimum 1 min).
-2. Etter `PROXY_AUTO_REMOVE_AFTER` påfølgende **entydige** feil (en reell
-   tilkoblingsfeil — tidsavbrudd eller sonderingsmålets egne 5xx-feil teller aldri, se
-   [Helsesjekk av proxyer](#proxy-health-checking-v3816)), settes proxyens `status`
-   til `dead`.
-3. `dead` er en av statusene som utelukkes av filteret for aktive statuser som brukes ved
-   løsning av pool/rotasjon, slik at et omfangs rotasjon (round-robin / tilfeldig / fast /
-   latenstid — se [Beslutningstre for rotasjonsstrategi](#rotation-strategy-decision-tree))
-   umiddelbart slutter å tildele denne proxyen til nye forespørsler. Ingen andre proxyer i
-   poolen påvirkes, og hele poolen faller aldri stille tilbake til en direkte
-   tilkobling — se fail-closed-vernet i [Proxysystemet med fire nivåer](#4-level-proxy-system).
-4. Planleggeren fortsetter å sondere `dead`-proxyer med samme intervall. Den neste
-   vellykkede sonderingen endrer `status` tilbake til `active`, og proxyen tas inn i rotasjonen igjen —
-   uten at den må legges til manuelt på nytt.
+1. Planleggeren sonderer hver registrerte proxy hver `PROXY_HEALTH_INTERVAL_MS` (standard 10 min; minimum 1 min).
+2. Etter `PROXY_AUTO_REMOVE_AFTER` på rad** avgjørende** feil (en reell tilkoblingsfeil — en timeout eller sondemålets egen 5xx teller aldri, se [Proxy Health Checking](#proxy-health-checking-v3816) ), proxyens `status` er satt til `dead`.
+3. `dead` er en av statusene som live-statusfilteret som brukes av pool/rotation -oppløsning ekskluderer, så et scopes rotasjon (round-robin / random / sticky / latency / session — se [Rotation Strategy Decision Tree](#rotation-strategy-decision-tree) ) slutter umiddelbart å gi den proxyen til nye forespørsler. Ingen andre proxyer i bassenget er berørt, og hele bassenget faller aldri stille tilbake til en direkte forbindelse — se [4-Level Proxy System](#4-level-proxy-system) feillukket vakt.
+4. Planleggeren fortsetter å undersøke `dead` proxyer på samme intervall. Den neste vellykkede sonden snur `status` tilbake til `active` og den går inn igjen i rotasjon — uten manuell re-add.
 
-Dette er bevisst **valgfritt og ikke-destruktivt**: Som standard teller og
-logger planleggeren bare feil (se policy C i `decision.ts`), og `PROXY_AUTO_DISABLE`
-sletter aldri en rad — det er formålet med det separate og mer aggressive
-`PROXY_AUTO_REMOVE`-flagget. Hvis begge er satt til `true`, har `PROXY_AUTO_REMOVE`
-forrang (en proxy som snart skal slettes, har ingen nytte av å bli midlertidig deaktivert først). Se
-referansen [Miljøkonfigurasjon](../reference/ENVIRONMENT.md) for en fullstendig
-liste over variabler.
+Dette er bevisst** opt-in og ikke-destruktiv** : som standard teller og logger planleggeren bare feil (se policy C i `decision.ts`), og `PROXY_AUTO_DISABLE` sletter aldri en rad — som er det det separate, mer aggressive `PROXY_AUTO_REMOVE` flagget er til for. Hvis begge er satt til `true`, vinner `PROXY_AUTO_REMOVE` (en proxy som skal slettes har ingen bruk for en myk deaktivering i mellom). Se [Environment Config-](../reference/ENVIRONMENT.md) referansen for hele variabellisten.
 
 ---
 
-> 📖 **Relatert dokumentasjon:**
+> 📖** Relatert dokumentasjon:**
 >
-> - [Brukerveiledning](../guides/USER_GUIDE.md) — Generelt oppsett og konfigurasjon
-> - [API-referanse](../reference/API_REFERENCE.md) — Fullstendig API-dokumentasjon
-> - [Miljøkonfigurasjon](../reference/ENVIRONMENT.md) — Alle miljøvariabler
+> - [Brukerveiledning](../guides/USER_GUIDE.md) — Generell oppsett og konfigurasjon - [API Referanse](../reference/API_REFERENCE.md) — Full API dokumentasjon - [Environment Config](../reference/ENVIRONMENT.md) — Alle miljøvariabler

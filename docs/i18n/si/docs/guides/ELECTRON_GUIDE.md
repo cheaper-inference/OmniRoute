@@ -4,9 +4,9 @@
 
 ---
 
-> **සත්‍ය මූලාශ්‍රය:** `electron/` වැඩබිම** අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — v3.8.40
+> **සත්‍ය මූලාශ්‍රය:** `electron/` වැඩබිම
 
-OmniRoute විසින් ගොඩනගා ඇති හරස් වේදිකා ඩෙස්ක්ටොප් යෙදුමක් (Windows / macOS / Linux) නැව්ගත කරයි**Electron 41** +** ඉලෙක්ට්රෝන සාදන්නා 26.10** . ඩෙස්ක්ටොප් යෙදුම ළමා ක්‍රියාවලියක් ලෙස Next.js ස්වාධීන සේවාදායකයක් බිහි කරයි, එයට `BrowserWindow` පෙන්වා, සහ පද්ධති තැටියක්, ස්වයංක්‍රීය යාවත්කාලීන කරන්නා, IPC පාලම සහ ශුන්‍ය-වින්‍යාස රහස් බූට්ස්ට්‍රැප් එක් කරයි.
+OmniRoute විසින් ගොඩනගා ඇති හරස් වේදිකා ඩෙස්ක්ටොප් යෙදුමක් (Windows / macOS / Linux) නැව්ගත කරයි**Electron 45** +** ඉලෙක්ට්රෝන සාදන්නා 26.18** . ඩෙස්ක්ටොප් යෙදුම ළමා ක්‍රියාවලියක් ලෙස Next.js ස්වාධීන සේවාදායකයක් ඇති කරයි, එයට `BrowserWindow` පෙන්වා, සහ පද්ධති තැටියක්, ස්වයංක්‍රීය යාවත්කාලීන කරන්නා, IPC පාලම සහ ශුන්‍ය-වින්‍යාස රහස් බූට්ස්ට්‍රැප් එක් කරයි.
 
 ## ගෘහ නිර්මාණ ශිල්පය
 
@@ -35,11 +35,11 @@ OmniRoute විසින් ගොඩනගා ඇති හරස් වේද
 
 | පැකේජය             | අනුවාදය                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| යෙදුම් අනුවාදය     | `3.8.0`                                                   |
+| `electron`         | `^45.8.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| යෙදුම් අනුවාදය     | `3.8.56`                                                  |
 | යෙදුම් id          | `online.omniroute.desktop`                                |
 | නිෂ්පාදන නම        | `OmniRoute`                                               |
 
@@ -145,9 +145,19 @@ spawn(process.execPath, [serverScript], {
 විශේෂ අවස්ථා:
 
 - `waitForServer()` කවුළුව පෙන්වීමට පෙර තත්පර 30ක් දක්වා URL ඡන්ද විමසීමක් කරයි (සීතල ආරම්භයේදී හිස් තිරයක් නැත).
-- `stdio: "pipe"` stdout/stderr අල්ලා ගනී; සූදානම් වාක්‍ය ඛණ්ඩ (`Ready` / `listening`) IPC හරහා `server-status: running` විමෝචනය කරයි.
+- `stdio: "pipe"` stdout/stderr අල්ලා ගනී; සූදානම් වාක්‍ය ඛණ්ඩ (`Ready` / `listening`) IPC හරහා `server-status: running` නිකුත් කරයි.
 - `before-quit` මනරම් SIGTERM (WAL මුරපොල) සඳහා තත්පර 5ක් බලා සිට පසුව SIGKILL යවයි.
 - තැටියේ ඇති වරාය ස්විචරය (`20128`, `3000`, `8080`) නැවතී සේවාදායකය නැවත ආරම්භ කරයි, පසුව BrowserWindow නැවත පූරණය කරයි.
+
+### මීළඟ නිදහස් තොට (තොරතුරු)
+
+පෙරනිමියෙන් embedded සේවාදායකය port `20128` ඉල්ලා එහි නතර වේ. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` සමඟින් (නැවත ආරම්භ කිරීමට අවශ්‍ය විශේෂාංග ධජයක්, පෙරනිමියෙන් ක්‍රියා විරහිතයි), කාර්යබහුල `20128` යෙදුම `20129` ට `20133` කිරීමට උත්සාහ කරයි, එකින් එක, එය බැඳිය හැකි පළමු එක භාවිතා කරයි.
+
+- **කොඩිය කියවන තැන.** Electron ප්‍රධාන ක්‍රියාවලිය CommonJS වන අතර ඕනෑම දත්ත සමුදායක් හෝ උපකරණ පුවරුවක් පැවතීමට පෙර සේවාදායකය ආරම්භ කරයි, එබැවින් එය එහි පරිසරයෙන් ධජය කියවයි: ක්‍රියාවලි පරිසරය, `<DATA_DIR>/.env`, හෝ `<DATA_DIR>/server.env`. ධජයේ උපකරණ පුවරුව ප්‍රතික්‍ෂේප කිරීම ප්‍රධාන ක්‍රියාවලිය මගින් කියවනු නොලැබේ; පරිසර විචල්‍යය සකසා යෙදුම නැවත ආරම්භ කරන්න. ඇසුරුම් කළ යෙදුමට zod පරායත්තතාවයක් නොමැත, එබැවින් ධජ අගය සහ IPC සිදුවීම් `electron/lib/localServerStartup.js` අතින් වලංගු වේ (දැඩි වර්ගය, වරාය පරාසය, සීමා සහිත කේතය, ගැලපෙන ටෝකනය).
+- **තහවුරු කළ බැඳීමක් පමණක් ගණන් ගනී.** සේවාදායකයේ දවටනය (`server-ws.mjs`) `listening` හෝ කවචයට සවන්දීමේ දෝෂය පුද්ගලික IPC නාලිකාවක් හරහා වාර්තා කරයි, කවචය පරිසරය හරහා ගමන් කරන එක් උත්සාහයක ටෝකනයක් සමඟ ටැග් කර ඇත (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). කවචය ඊළඟ වරායට ගමන් කරන්නේ ක්‍රියාශීලී දරුවා සහ එම දරුවාගේ පිටවීමෙන් පසුව `EADDRINUSE` වාර්තා කිරීමෙන් පසුව පමණි. `20128` මත `200` පිළිතුරු දෙන තවත් වැඩසටහනක් කිසිවිටෙක කිසිවක් අනුමත නොකරයි: කවුළුව URL, tray , `port-changed`, `server-status`, `get-app-info` සහ සේවාදායකයේ `PORT`/`OMNIROUTE_PORT` සියල්ලම සක්‍රීය දරුවා තහවුරු කළ (සහ එහි සෞඛ්‍ය පරීක්‍ෂණය සමත් වූ) වරාය අනුගමනය කරයි.
+- **විෂය පථය.** පෙරනිමි තොට සමඟ පමණක් දේශීය චිත්රක මාදිලිය. පැහැදිලි `PORT` හෝ `OMNIROUTE_PORT`, බෙදීමක් `API_PORT`/`DASHBOARD_PORT`, දුරස්ථ සේවාදායකයක්, dev මාදිලිය සහ හිස රහිත මාදිලිය තනි-වරාය ආරම්භය තබා ගන්න. නැවත ආරම්භ කිරීම සහ තැටි තොට ස්විචරය තහවුරු කළ තොට භාවිත කරමින් තබා ගන්නා අතර නැවත කිසිදා සොයන්නේ නැත. අහඹු-වරාය වැටීමක් නොමැත.
+- **සෑම වරායක්ම කාර්යබහුල වන විට** (හෝ `EACCES` වැනි වෙනත් හේතුවක් නිසා බන්ධනය අසාර්ථක වේ) යෙදුම දෝෂ සහිත කොටුවක් පෙන්වන අතර කවුළුවක් විවෘත කිරීම වෙනුවට ඉවත් වේ.
+- **උරුම මිටි.** `server-ws.mjs` එහි බැඳීම වාර්තා නොකරන (පැරණි ගොඩනැංවීම්, හෝ හිස් `server.js`) මිටියකට තොටක් තහවුරු කළ නොහැක, එබැවින් සෙවීම ක්‍රියා විරහිත වන අතර ආරම්භය උරුමය වේ.
 
 ## Zero-config Secret Bootstrap
 
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## ස්වයංක්‍රීය යාවත්කාලීන කිරීම
 
-GitHub සපයන්නා (`diegosouzapw/OmniRoute`) සමඟ `electron-updater` භාවිතා කරයි.
+GitHub සපයන්නා (`cheaper-inference/OmniRoute`) සමඟ `electron-updater` භාවිතා කරයි.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - සිදුවීම් `update-status` IPC හරහා විදැහුම්කරු වෙත යොමු කරන ලදී: `checking`, `available`, `not-available`, `downloading` ( `percent` සමඟ ), `downloaded`, `error`
@@ -211,6 +221,12 @@ GitHub සපයන්නා (`diegosouzapw/OmniRoute`) සමඟ `electron-upda
 2. `prepare-electron-standalone.mjs` → නැවත `.next/electron-standalone` බවට පත් කර `server.js` + `required-server-files.json` ඇතුළත නිරපේක්ෂ මාර්ග නැවත ලියයි, එවිට බණ්ඩලය නැවත ස්ථානගත කළ හැකිය.
 3. `electron-builder` පැකේජ `main.js`, `preload.js`, `node_modules`, සහ `extraResources: { ../.next/electron-standalone → app }`.
 
+### ජීවන චක්‍ර ස්ක්‍රිප්ට් අබල කර ස්ථාපනය කරන්න
+
+`npm ci --ignore-scripts` `electron/` වලින් ධාවනය කරන්න. ඩෙස්ක්ටොප් අගුළු ගොනුවට අනුමත ස්ථාපන කොකු නොමැත. මුදා හැරීමේ කාර්ය ප්‍රවාහය බෙදාගත් ස්වාධීන සහ එක් ධාවකයෙකුගේ පසුබෑම සඳහා එකම ස්ක්‍රිප්ට්-රහිත මූල ස්ථාපනය භාවිතා කරයි, පසුව ඇසුරුම් කිරීමට පෙර වේදිකා විකල්ප හයිඩ්‍රේට් කරයි.
+
+`prepare:bundle` සත්කාරක සඳහා වේදිකාගත `better-sqlite3` පැකේජය සහ Node-API prebuild අවශ්‍ය වේ. හරස් ඇසුරුම් සඳහා, ස්ථාපක ඉලක්ක වලට ගැලපෙන පරිදි `ELECTRON_TARGET_PLATFORM` සහ `ELECTRON_TARGET_ARCHS` සකසන්න. Linux නිකුතුව glibc prebuilds දෙකම පරීක්ෂා කිරීමට `linux` සහ `x64,arm64` භාවිතා කරයි.
+
 ### ඉලක්ක ගොඩනඟන්න
 
 | OS      | ඉලක්ක                                    |
@@ -219,7 +235,45 @@ GitHub සපයන්නා (`diegosouzapw/OmniRoute`) සමඟ `electron-upda
 | macOS   | DMG (Intel + arm64, යෙදුම් වෙත ඇද දමන්න) |
 | Linux   | AppImage + DEB (x64 + arm64)             |
 
-NSIS සැකසුම්: `oneClick: false`, පරිශීලකයාට ස්ථාපන නාමාවලිය තෝරා ගැනීමට ඉඩ සලසයි, ඩෙස්ක්ටොප් සහ ආරම්භක-මෙනු කෙටිමං සාදයි.
+NSIS සැකසුම්: `oneClick: false`, පරිශීලකයාට ස්ථාපන නාමාවලිය තෝරා ගැනීමට ඉඩ දෙයි, ඩෙස්ක්ටොප් සහ ආරම්භක-මෙනු කෙටිමං සාදයි.
+
+### Microsoft ගබඩා සංස්කරණය
+
+Windows මත x64 MSIX ගොඩනඟන්න. හවුල්කාර මධ්‍යස්ථානයේ යෙදුම වෙන් කිරීමෙන් පසු, යෙදුමේ අනන්‍යතා විස්තරවලින් පැකේජ අනන්‍යතා නම, ප්‍රකාශක කැපී පෙනෙන නම සහ ප්‍රකාශක සංදර්ශක නම පිටපත් කරන්න. root සහ Electron පරායත්තයන් ස්ථාපනය කර ඇති විට, මෙම විධාන PowerShell හි repo root වෙතින් ක්‍රියාත්මක කරන්න.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+ගබඩාව ගොඩ නැගීම ස්වාධීන බණ්ඩලය අදියර කර `.msix` සිට `.build/electron-store/` දක්වා ලියයි. අත්සන් කිරීමේ සහතිකයක් සපයා නොමැති විට ගබඩාව ඉදිරිපත් කළ පැකේජයට අත්සන් කරයි. `node scripts/build/generate-appx-tiles.mjs` සමඟ යෙදුම් නිරූපකය වෙනස් කිරීමෙන් පසු ටයිල් පින්තූර නැවත උත්පාදනය කරන්න.
+
+ගබඩා පැකේජ මෙම සංස්කරණය ස්වයංක්‍රීයව සක්‍රීය කරයි. සාමාන්‍ය ඩෙස්ක්ටොප් තැනීමක ගබඩා සීමාවන් ක්‍රියාත්මක කිරීමට, දියත් කිරීමට පෙර Electron ප්‍රධාන ක්‍රියාවලි පරිසරය තුළ `OMNIROUTE_STORE_EDITION=1` හෝ `true` සකසන්න. ප්‍රධාන ක්‍රියාවලිය එහි කාවැද්දූ සේවාදායකය සඳහා සංස්කරණය සකසයි. මෙම ධජය සඳහා `.env` හෝ `server.env` භාවිතා කරන්න, සේවාදායකය තනිවම ධාවනය කරන විට පමණි.
+
+Store සංස්කරණය desktop autostart, MITM සහ traffic interception controls, Management cloudflared tunnel (binary download and launch) සහ Tailscale installer අබල කරයි. ngrok සහ දැනටමත් ස්ථාපනය කර ඇති Tailscale සේවාලාභියෙකු පවතී. එය `/api/services` යටතේ කාවැද්දූ සේවා හසුරුවන්නන් වෙත වන සියලුම ඉල්ලීම් අවහිර කරයි, කාවැද්දූ සේවා ස්වයංක්‍රීය ආරම්භය මඟ හරියි, සහ ඒවායේ ගබඩා කර ඇති මාදිලි නොමැති බව සලකුණු කරයි. එය `/api/local` (දේශීය සේවා දියත් කිරීම්), `/api/vnc-session`, සහ `/api/system/version` යටතේ විකෘති කිරීම් අවහිර කරයි.
+
+Store සංස්කරණය `POST /api/plugins/marketplace/install` හරහා ප්ලගින වෙළඳපල ස්ථාපනය අවහිර කරන අතර `GET` ඇතුළුව කළමනාකරණ ප්‍රතිපත්තිය මගින් හසුරුවන සෑම HTTP ක්‍රමයක් සඳහාම `/api/version-manager/check-update` හි CLIProxyAPI යාවත්කාලීන සෙවීම අවහිර කරයි. ස්ථානීය ෆෝල්ඩරවලින් ස්ථාපිත ප්ලගීන සහ ප්ලගීන පවතී. cloudflared සහ AgentBridge සඳහා දේශීය තත්ත්‍වයේ කියවීම් පවතී. ගොඩනඟන ලද කුසලතා `eval_code` සහ `execute_command` වැලිපිල්ල බහාලුමක් ආරම්භ කිරීමට පෙර ඉල්ලීම් ප්‍රතික්ෂේප කරයි.
+
+පාලනයක් අක්‍රිය කර ඇති විට, උපකරණ පුවරුව " Microsoft Store සංස්කරණයේ නොමැත" පෙන්වයි. ක්‍රියාව අසාර්ථක වීමට ඉඩ දෙනවා වෙනුවට. දැන්වීම Antigravity MITM කාඩ්පත, Cloudflare උමග සහ Tailscale ස්ථාපන ක්‍රියා, නියෝජිත පාලම, රථවාහන පරීක්ෂක සහ කාවැද්දූ සේවා පිටු සහ කුසලතා වැලිපිල්ල මත දිස් වේ.
+
+Microsoft වෙළඳසැල යෙදුම් යාවත්කාලීන ලබා දෙයි. උපකරණ පුවරුව මුදා හැරීම් බැලීම් මඟහරින අතර එහි යාවත්කාලීන බැනරය සහ බාගත කිරීමේ සබැඳිය සඟවයි. [Microsoft ගබඩා ප්‍රතිපත්ති](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+උපකරණ පුවරුව මුල් පිටුවේ හවුල්කාර කාඩ්පත් (Kimi, ලාභ අනුමානය සහ OmniCopilot) සහ Combos පිටුවේ Kimi කේතීකරණ පෙරසැකසුම් ද සඟවයි.
+
+Store සංස්කරණයේ, Claude Code, GitHub Copilot CLI, සහ Codex CLI සඳහා ස්වයංක්‍රීය අනුවාද සෙවීම් සඳහා අදාළ සැපයුම්කරු සඳහා සක්‍රිය සම්බන්ධතාවක් අවශ්‍ය වේ. OpenRouter සපයන්නාගේ සංඛ්‍යාලේඛන ඉල්ලුම මත නැවුම් කරයි, සහ ආරම්භක මාදිලි නාමාවලිය උණුසුම් කිරීම සජීවී AI හෝඩ් නැවුම් කිරීම මග හරියි. උපකරණ පුවරුව සහ ප්‍රලේඛන භාෂා තේරීම් කාරකයන් ඇසුරුම් කළ ධජ භාවිතා කරන අතර npm ගෝලීය-උපසර්ගය හඳුනාගැනීම npm හි යාවත්කාලීන දැනුම්දීම අක්‍රීය කරයි.
+
+#### .msix ගොඩනැගීම
+
+කාර්ය ප්‍රවාහය ගබඩාවේ පෙරනිමි ශාඛාව මත වූ පසු, විවෘත කරන්න** ක්‍රියා → Build Microsoft Store MSIX → වැඩ ප්‍රවාහය ධාවනය කරන්න** . ඔබගේ යෙදුමෙන් අගයන් පිටපත් කරන්න** නිෂ්පාදන කළමනාකරණය → නිෂ්පාදන අනන්‍යතාවය** හවුල්කාර මධ්‍යස්ථානයේ පිටුව.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+ධාවනය සාර්ථක වූ පසු, `omniroute-store-msix` බාගන්න** පුරාවස්තු** . එහි අත්සන් නොකළ x64 `.msix` අඩංගු වන අතර එය දින තුනක් සඳහා රඳවා තබා ගනී.
 
 ## දුම් පරීක්ෂණ ඇසුරුම් කළ ගොඩනැගීම
 
@@ -273,7 +327,7 @@ AppImage අත්සන් කිරීම වෛකල්පිත — සක�
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-නිකුතු GitHub Releases (`diegosouzapw/OmniRoute`) වෙත ප්‍රකාශයට පත් කරනු ලැබේ, එය `electron-updater` නව අනුවාද සඳහා පරීක්ෂා කරයි.
+නිකුතු GitHub Releases (`cheaper-inference/OmniRoute`) වෙත ප්‍රකාශයට පත් කරනු ලැබේ, එය `electron-updater` නව අනුවාද සඳහා පරීක්ෂා කරයි.
 
 ## දෝෂගවේෂණය
 

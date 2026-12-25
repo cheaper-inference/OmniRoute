@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Asụsụ:** 🇺🇸 [Bekee](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Ntuziaka anya maka ngalaba niile dị na dashboard OmniRoute.
-
-> 📅 **Emelitere ikpeazụ:** 2026-06-28 — **v3.8.40**
+Ntuziaka anya maka ngalaba ọ bụla dị na dashboard OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@ Njikọ OpenRouter nwere ike idobe `preset` nke njikọ ọ bụla na Advanced S
 
 ---
 
-## 🎨 Combo
+## 🎨 Combos
 
-Mepụta combo njikwa ụzọ model site na atụmatụ ọha 19: priority, weighted, round-robin, context-relay, fill-first, p2c (power-of-two choices), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (last-known-good-provider), context-optimized, cache-optimized, **fusion** (na-eziga arịrịọ n’otu oge gaa na panel model, wee jiri onye ọkaikpe chịkọta otu azịza), na **pipeline**. Combo ọ bụla na-ejikọta ọtụtụ model nwere fallback akpaghị aka ma tinyekwa template ngwa ngwa na nyocha ịdị njikere.
+Mepụta combos ntugharị ihe atụ nwere atụmatụ ọha 22: mkpa, arọ, okirikiri, okirikiri, okirikiri, fill-mbụ, p2c (nhọrọ ike nke abụọ), random, obere-eji, ọnụ ahịa- kacha, nrụpụta-mara, nrụpụta-window, expiry-mbụ, headroom, quota-arọ, siri ike-random, auto-prost-amaara. emeziwanye onodu-ọkọlọtọ, nke kachasi n'ime oghere,** ngwakọta** (onye ofufe gaa na panel nke ụdị n'otu oge, wee mepụta otu azịza site na onye ọka ikpe),** ọkpọkọ** , na** jev** (nbanye TypeSafe Jev nnabata n'elu ndepụta aha gị). Ngwakọta ngwakọta nke ọ bụla nwere ọtụtụ ụdị nwere azụ azụ na-akpaghị aka ma gụnye ndebiri ngwa ngwa yana nlele njikere.
 
-Mmezi combo ndị e mere n’oge na-adịbeghị anya:
+Nkwalite mkpokọta nso nso a:
 
-- **Onye nrụpụta combo ahaziri ahazi** — mepụta nzọụkwụ ọ bụla site n’ịhọrọ provider, model, na akaụntụ/njikọ kpọmkwem
-- **Nkwado maka provider ugboro ugboro** — jiri otu provider ahụ ọzọ ọtụtụ ugboro n’ime otu combo ma ọ bụrụhaala na tuple `(provider, model, connection)` pụrụ iche
-- **Ahụike ebumnuche combo** — nyocha na ngosipụta ahụike na-amatazi ebumnuche/nzọụkwụ combo n’otu n’otu kama ijikọta ihe niile n’ime eriri model
-- **Nhazi usoro tier jikọtara ọnụ** — `defaultTier -> fallbackTier` na-emetụtazi usoro mmezu/fallback n’oge runtime maka nzọụkwụ combo nke ọkwa kachasị elu
-- **Template system prompt** — combo `system_message` na-akwado
-  placeholder `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` na `{{FINGERPRINT}}`
-  n’akụkụ server, nke a na-agbasawanye site na ebumnuche e zigara arịrịọ n’ezie tupu dispatch.
-  A na-anabata naanị ndị nọ na allowlist ma anaghị eme ya ugboro ọzọ; placeholder ndị a na-amaghị na-anọ dịka ederede nkịtị; uru efu
-  na-agbasawanye ka ọ bụrụ efu; anaghị edegharị system prompt nke onye ahịa ma ọlị. `{{FINGERPRINT}}`
-  na-enweta uru naanị maka ndị na-eweta ọrụ n’efu dabere na fingerprint nwere fingerprint etinyere
-  ma ọ bụ nke a na-agbanwe akpaghị aka — ọ na-agbasawanye ka ọ bụrụ efu n’ebe ndị ọzọ (dịka ọmụmaatụ
-  njikọ nwere otu fingerprint, provider ndị na-abụghị fp). Mgbasawanye a na-emetụta
-  usoro dispatch ọkọlọtọ, round-robin, na session context-cache etinyere;
-  fusion, chaos, pipeline na atụmatụ nested-execute anaghị agbasawanye
-  placeholder ugbu a.
+- **Onye nrụpụta ngwakọta ahaziri ahazi** — mepụta nzọụkwụ ọ bụla site na ịhọrọ onye na-eweta, ihe nlereanya na account/connection ziri ezi
+- **Nkwado ndị na-eweta ya ugboro ugboro** — jigharịa otu onye na-eweta ya ọtụtụ oge n'otu ngwakọta ma ọ bụrụhaala na `(provider, model, connection)` tuple pụrụ iche
+- **Combo lekwasịrị anya ahụike** nyocha — na elu ahụike ugbu a na-amata ọdịiche dị n'otu n'otu n'otu n'otu targets/steps kama ịdaba ihe niile n'ime eriri ihe nlereanya.
+- **Ịtụ ọkwa n'ọkwa mejupụtara** — `defaultTier -> fallbackTier` ugbu a na-emetụta usoro ojiri gaa execution/fallback maka usoro nchikota nke ọkwa dị elu
+- **Ndebiri ngwa ngwa sistemụ** — combo `system_message` na-akwado ihe nkesa-n'akụkụ `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` na `{{FINGERPRINT}}` ebe agbasawanye site na ebumnobi na-ebugharị ozugbo tupu izipu ya. Enyere aha na nke na-abụghị nke a na-emegharị; ebe amaghi ama na-anọ nkịtị; ụkpụrụ efu gbasaa ruo efu; Agaghị edegharị usoro mkpali ndị ahịa. `{{FINGERPRINT}}` na-ekpebi naanị maka ndị na-eweta n'efu dabere na mkpisiaka nwere akara mkpisiaka mkpịrị aka ma ọ bụ tụgharịa — ọ gbasaa ka ọ tọgbọ chakoo ebe ọzọ (dịka njikọ otu mkpịsị aka, ndị na-enyeghị fp). Mgbasawanye na-ekpuchi loop izipu ọkọlọtọ, okirikiri-robin, na oge ihe ndebe ihe nkedo etinyere; njikọ, ọgba aghara, pipeline na atumatu akwụ ụgwọ anaghị agbasawanye ndị na-edebe ebe.
 
-![Dashboard Combo](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -316,14 +304,14 @@ A na-eji `src/lib/sync/bundle.ts` arụ ngwugwu nhazi ahụ. Ndị na-eji ya na-
 
 ---
 
-## 🛡️ Nweta Mpụga Nchekwa & Nchedo SSRF _(v3.6.6+)_
+## 🛡️ Nchekwa ọpụpụ ọpụpụ & SSRF Nche _(v3.6.6 +)_
 
-Oku nkwado onye na-eweta ọrụ na nchọpụta model niile na-agafezi na nchedo mpụga nwere ọkwa abụọ:
+Nkwenye niile nke ndị na-eweta na oku nchọpụta ụdị ugbu a na-aga site na nche ọpụpụ oyi akwa abụọ:
 
-1. **Nchedo URL** (`src/shared/network/outboundUrlGuard.ts`) — Na-egbochi adreesị IP nke private/loopback/link-local tupu emepee socket.
-2. **Ihe mkpuchi nweta nchebe** (`src/shared/network/safeOutboundFetch.ts`) — Na-etinye nchedo URL n'ọrụ, na-ahazi oge nkwụsị ka ha bụrụ otu, ma na-anwalegharị njehie nwa oge site n'ịgbatị oge nchere n'ụdị exponential backoff.
+1. **URL nche** (`src/shared/network/outboundUrlGuard.ts`) — Na-enyocha aha nnabata ma ọ bụ IP nke onye a tụrụ anya dịka edere ya na mbụ; n'ụdị naanị ọhaneze, ihe mkpuchi nchekwa nchekwa na-edozi aha ahụ wee jụ azịza nzuzo. Site na ndabara ọ na-egbochi ígwé ojii-metadata njedebe — niile 169.254.0.0/16 gbakwunyere aha nnabata metadata ama ama; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` na-egbochikwa ndị ọbịa nzuzo na loopback; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (ma ọ bụ ihe nketa `OUTBOUND_SSRF_GUARD_ENABLED=false`) na-atụgharị ego nlele. Uru echekwara na toggle dashboard ọkọlọtọ na-ebute ụzọ karịa mgbanwe ya, ndị na-eweta mpaghara arụnyere na-amafe onye nche n'oge nkwado igodo. Lee `docs/reference/ENVIRONMENT.md`.
+2. **Ihe mkpuchi weta nke ọma** (`src/shared/network/safeOutboundFetch.ts`) — Na-etinye ihe nchekwa URL, na-edozi oge nkwụsịtụ, ma na-emegharị mperi ndị na-adịte nwa oge na-eji nkwụghachi azụ.
 
-Mmebi iwu nchedo na-apụta dị ka HTTP 422 (`URL_GUARD_BLOCKED`), a na-edekwa ya na ndekọ nyocha nrubeisi site na `providerAudit.ts`.
+Edere mmebi iwu nchekwa dị ka `URL_GUARD_BLOCKED` — HTTP 503 site na `getSafeOutboundFetchErrorStatus` (400 n'ụzọ ihe atụ-nchọpụta) — na ezigbo ngọngọ SSRF n'oge nkwado ka edere ya na ndekọ nyocha dị ka mmemme `provider.validation.ssrf_blocked`.
 
 ---
 

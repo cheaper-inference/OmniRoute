@@ -39,34 +39,34 @@ Stiúideo trí chluaisín a aontaíonn cuardach gréasáin, scríobadh gréasái
 
 ### Cluaisín Cuardaigh
 
-Forbraíonn sé an `SearchForm` + `ResultsPanel` + `RerankPanel` atá ann cheana ina chluaisín:
+Forbraíonn sé an `SearchForm` + `ResultsPanel` + `RerankPanel` reatha ina chluaisín:
 
-- Iarratas → torthaí (teideal, URL, blúire, scór ábharthachta).
+- Ceist torthaí → (teideal, URL, blúire, scór ábharthachta).
 - Meiteashonraí an tsoláthraí sa phána Cumraíochta (costas, cuóta, stádas).
-- Rannán athrangaithe: roghnaigh samhail athrangaithe, athordaigh na torthaí, taispeáin `positionDelta`.
-- Staid fholamh le CTA nuair nach bhfuil aon soláthraí cuardaigh cumraithe.
-- Stair chuardaigh trí `SearchHistory.tsx`.
-- Glaonn sé ar `POST /v1/search` (críochphointe atá ann cheana, gan aon athruithe).
+- Alt Athrangaigh: roghnaigh samhail athrank, athordaigh na torthaí, taispeáin `positionDelta`.
+- Staid fholamh le CTA nuair nach bhfuil aon soláthraithe cuardaigh cumraithe.
+- Cuardaigh stair trí `SearchHistory.tsx`.
+- Glaonna `POST /v1/search` (deireadhphointe reatha, gan aon athruithe).
 
-### Cluaisín Scrapála
+### Scrape Cluaisín
 
 Cluaisín nua chun ábhar a bhaint as URL trí `POST /v1/web/fetch` (cruthaithe i bplean 05):
 
-- Ionchur: URL + scorán lánleathanaigh + roghnóir formáide (markdown / téacs / HTML).
-- Seol → faigh → rindreáil `ScrapeResult.tsx`.
-- Rindreálann `ScrapeResult` réamhamharc markdown + scorán amhábhair.
-- Teorainn: más mó corp an fhreagra ná **256 KB**, taispeánann an Chomhéadain `(teasctha, féach ar an amhábhar)` agus osclaíonn sí an t-amhábhar i módaldialóg Monaco (D21).
-- Painéal meiteashonraí: soláthraí (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search), aga folaigh, costas, méid an fhreagra, líon na nasc.
-- Úsáideann sé an crúca `useScrapeFetch.ts`.
+- Ionchur: URL + lán-leathanach scoránaigh roghnóir formáid + (markdown / text / HTML).
+- Cuir isteach → beir → rindreáil `ScrapeResult.tsx`.
+- `ScrapeResult` rindreáil marcáil réamhamharc + amh scoránaigh.
+- caipín: más comhlacht freagra >** 256 KB** , léiríonn UI `(truncated, view raw)` agus osclaíonn sé amh i modal Monacó (D21).
+- Painéal meiteashonraí: soláthraí (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, costas, méid freagartha, comhaireamh naisc.
+- Úsáideann `useScrapeFetch.ts` hook.
 
-### Cluaisín Comparáide
+### Déan comparáid idir Cluaisín
 
-Ritheann sé an t-iarratas/URL céanna thar suas le **4 sholáthraí go comhthreomhar** (D22):
+Ritheann an query/URL céanna trasna suas go dtí** 4 sholáthraí ag an am céanna** (D22):
 
-- Colúin taobh le taobh do gach soláthraí.
-- Méadrachtaí: aga folaigh, costas, líon na dtorthaí, méid an fhreagra.
-- Ríomh forluí URLanna don chuardach (líon na URLanna comhroinnte i gcomparáid leis an toradh tosaigh).
-- Glaonn sé ar `POST /v1/search` (cuardach) nó `POST /v1/web/fetch` (scrapáil) do gach soláthraí.
+- Colúin taobh le taobh in aghaidh an tsoláthraí.
+- Méadracht: latency, costas, comhaireamh torthaí, méid freagartha.
+- ríomh forluí URL don chuardach (líon na URLs roinnte vs an toradh tosaigh).
+- Glaonna `POST /v1/search` (cuardach) nó `POST /v1/web/fetch` (scrape) in aghaidh an tsoláthraí.
 
 ---
 
@@ -99,15 +99,29 @@ Ritheann sé an t-iarratas/URL céanna thar suas le **4 sholáthraí go comhthre
 
 ---
 
-## Catalóg Soláthraithe
+## Catalóg Soláthraí
 
-Nochtann `ProviderCatalog.tsx` liosta iomlán na soláthraithe ó `GET /api/search/providers`
-(leathnaithe in F4 chun soláthraithe aisghabhála a chur san áireamh):
+### DeepSeek Cuardach agus Fetch
 
-| `kind` | `"search"` (20 soláthraí) nó `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search) |
+Tá an**DeepSeek Cuardach** mbaineann cárta faoi** Soláthraithe Cuardaigh** ag `/dashboard/providers`, le cumais Cuardaigh agus Fetch araon. Úsáideann sé na huirlisí neamhspleácha DeepSeek APIs, neamhspleách ar mhúnla comhrá DeepSeek. Cuir eochair DeepSeek API le `deepseek-search`, nó lig do na bealaí cuardaigh agus bealaigh nasc comhrá gníomhach `deepseek` a athúsáid. Tá srianta nasc API-eochair fós i bhfeidhm maidir leis an ais-ais sin.
 
-Déantar an stádas a **dhíorthú tráth na hiarrata** trí sheiceáil an bhfuil dintiúir ann agus an bhfuil
-na heochracha uile i dtréimhse shuaimhnithe faoi láthair.
+Ní úsáideann `POST /v1/search` ach DeepSeek Search nuair a ainmníonn an t-iarratas é. Coinníonn iarratas gan `provider` á roghnú i measc na soláthraithe cuardaigh eile, fiú nuair a bhíonn nasc DeepSeek gníomhach.
+
+Bain úsáid as `provider: "deepseek-search"` le `POST /v1/search` nó `POST /v1/web/fetch` (ar fáil freisin trí na huirlisí gréasáin MCP atá ann cheana féin). Glacann Cuardach freisin leis an iarratas alias `deepseek`. Tacaíonn Cuardach le torthaí gréasáin, 1–50 toradh, agus ceisteanna ó 1–128 carachtar Unicode lena n-áirítear scagairí. léarscáil `domain_filter`, `language`, agus day/week/month/year `time_range` chun oibreoirí a cheistiú. Caomhnaítear oibreoirí fiosrúcháin atá ann cheana féin. tacaíonn `provider_options` le `need_content`, `ori_question`, agus `localization` bunaithe ar IP ; Cuireann `content_options.full_page` ar chumas `need_content` freisin.
+
+Diúltaítear tír, fritháireamh uimhriúcháin, raonta in aghaidh na huaire, agus `content_options.max_characters` seachas neamhaird go ciúin. Glacann Fetch le HTTP(S) URLs gan dintiúir leabaithe, filleann sé Markdown amháin, cuireann caipíní ar ais ábhar ag 100,000 carachtar, agus ní thacaíonn sé le doimhneacht crawl nó ag fanacht le roghnóirí. Socraítear an dá chríochphointe in aghaidh an tsrutha agus díchumasaítear atreoruithe chun an eochair API a chosaint.
+
+Cosnaíonn gach iarratas in aghaidh an tsrutha rathúil neamhfholamh** $0.00075** , neamhspleách ar chomhaireamh na dtorthaí. Cosnaíonn torthaí cuardaigh folamh agus teipeanna nialas; ní dhéanann freagraí cuardaigh i dtaisce glao réamhtheachtacha eile. Is é seo an praghsáil aonair API : ní dhéantar bille in aghaidh an iarratais ar chuardaigh a ritheann an tsamhail trí uirlisí freastalaí DeepSeek(níl ann ach comharthaí samhla). Féach an [treoir oifigiúil Cuardach & Fetch](https://api-docs.deepseek.com/guides/search/).
+
+### Freagra catalóige
+
+nochtar `ProviderCatalog.tsx` liosta iomlán na soláthróirí ó `GET /api/search/providers` (sínte i F4 chun soláthraithe beir a áireamh):
+
+| `kind` | `"search"` (24 soláthraí) nó `"fetch"` (crawl dóiteáin, léitheoir jina, cuardach tavily, iasc beag bídeach, cuardach nimble, aon chuardach-cuardach, cuardach comhthreomhar, cuardach fonnmhar) |
+
+Tá an stádas** díorthaithe ag am iarratais** trí sheiceáil cibé an bhfuil dintiúir ann agus cibé an bhfuil na heochracha go léir faoi chuimsiú faoi láthair.
+
+Níl aon eochair dá chuid féin ag `codex-search` (Codex Web Search): déanann sé cuntas ceangailte Codex (ChatGPT) a athúsáid, mar sin caitheann gach cuardach cuóta síntiúis ChatGPT agus tógann sé thart ar 10-40 s. Ritheann sé nuair a ainmníonn iarratas é; Teastaíonn bratach na gné `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` le roghnú uathoibríoch (mídhleathach de réir réamhshocraithe).
 
 ---
 
@@ -119,18 +133,18 @@ Is é `$OMNIROUTE_API_KEY` an sealbhóir áite don eochair API i gcónaí (D11, 
 
 ---
 
-## Athruithe ar an Inneall Cúil
+## Athruithe Inneall
 
-Ní raibh ach athrú amháin ar an inneall cúil ag teastáil don ghné seo:
+Ní raibh gá ach le hathrú inneall amháin don ghné seo:
 
-### `GET /api/search/providers` Leathnaithe
+### `GET /api/search/providers` leathnaithe
 
-Leathnaíodh `src/app/api/search/providers/route.ts` chun:
+leathnaíodh `src/app/api/search/providers/route.ts` go:
 
-- Gach soláthraí aisghabhála (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`) a chur san áireamh san eagar.
-- `kind: "search" | "fetch"` a chur le gach mír.
-- `status: "configured" | "missing" | "rate_limited"` a chur leis, arna dhíorthú ó staid bheo na ndintiúr.
-- Comhoiriúnacht siarghabhálach a choinneáil — níor athraíodh na réimsí atá ann cheana (`id`, `name`, etc.).
+- Cuir san áireamh gach soláthraí beir (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) san eagar.
+- Cuir `kind: "search" | "fetch"` le gach mír.
+- Cuir `status: "configured" | "missing" | "rate_limited"` a dhíorthaítear ó staid dhintiúir beo leis.
+- Comhoiriúnacht ar gcúl a choinneáil — réimsí atá ann cheana féin (`id`, `name`, etc.) gan athrú.
 
 ---
 

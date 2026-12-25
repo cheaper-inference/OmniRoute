@@ -8,7 +8,6 @@
  * Talks raw REST (see ../googleServiceAccount.ts for why there is no Google SDK here).
  */
 
-import { z } from "zod";
 import {
   getServiceAccountAccessToken,
   parseServiceAccountKey,
@@ -21,10 +20,16 @@ import type {
   LogExportRecord,
   LogExportTestResult,
 } from "../types";
+import {
+  BIGQUERY_DEFAULT_LOCATION,
+  bigQueryConfigSchema,
+  type BigQueryConfig,
+} from "./bigqueryConfig";
+
+export type { BigQueryConfig } from "./bigqueryConfig";
 
 const BIGQUERY_SCOPE = "https://www.googleapis.com/auth/bigquery";
 const BIGQUERY_API = "https://bigquery.googleapis.com/bigquery/v2";
-const NAME_PATTERN = /^[A-Za-z0-9_]+$/;
 /** BigQuery's own recommendation for rows per insertAll call. */
 const INSERT_CHUNK_SIZE = 500;
 /**
@@ -43,19 +48,6 @@ const RETRY_BASE_DELAY_MS = 500;
  */
 const MAX_FRESH_TABLE_ATTEMPTS = 6;
 const FRESH_TABLE_DELAY_MS = 2_000;
-
-export const bigQueryConfigSchema = z.object({
-  projectId: z.string().min(1).max(200),
-  datasetId: z.string().min(1).max(1024).regex(NAME_PATTERN, "Dataset id must match [A-Za-z0-9_]+"),
-  tableId: z.string().min(1).max(1024).regex(NAME_PATTERN, "Table id must match [A-Za-z0-9_]+"),
-  location: z.string().min(1).max(64).default("EU"),
-  serviceAccountJson: z.string().min(1),
-  autoCreate: z.boolean().default(true),
-  /** 0 keeps partitions forever; anything higher sets the table's partition expiry. */
-  partitionExpirationDays: z.number().int().min(0).max(3650).default(0),
-});
-
-export type BigQueryConfig = z.infer<typeof bigQueryConfigSchema>;
 
 const FIELDS: readonly LogExportConfigField[] = [
   {
@@ -84,7 +76,7 @@ const FIELDS: readonly LogExportConfigField[] = [
     labelFallback: "Dataset location",
     type: "text",
     required: true,
-    placeholder: "EU",
+    defaultValue: BIGQUERY_DEFAULT_LOCATION,
     helpFallback: "Only used when the dataset has to be created.",
   },
   {
@@ -97,7 +89,9 @@ const FIELDS: readonly LogExportConfigField[] = [
   },
   {
     key: "autoCreate",
-    labelFallback: "Create dataset and table if missing",
+    labelFallback: "Create dataset/table and add usage evidence columns",
+    helpFallback:
+      "Adds only nullable usage_evidence and usage_estimated columns to existing tables, with an etag precondition. Other fields and settings are preserved.",
     type: "boolean",
   },
   {
@@ -139,6 +133,8 @@ export const BIGQUERY_TABLE_SCHEMA = {
     { name: "ttft_ms", type: "INT64", mode: "NULLABLE" },
     { name: "tokens_in", type: "INT64", mode: "NULLABLE" },
     { name: "tokens_out", type: "INT64", mode: "NULLABLE" },
+    { name: "usage_evidence", type: "STRING", mode: "NULLABLE" },
+    { name: "usage_estimated", type: "BOOL", mode: "NULLABLE" },
     { name: "tokens_cache_read", type: "INT64", mode: "NULLABLE" },
     { name: "tokens_cache_write", type: "INT64", mode: "NULLABLE" },
     { name: "tokens_reasoning", type: "INT64", mode: "NULLABLE" },
@@ -177,7 +173,12 @@ export const BIGQUERY_TABLE_SCHEMA = {
 } as const;
 
 /** Project a canonical export record onto the BigQuery column names. */
-export function toBigQueryRow(record: LogExportRecord, exportedAt: string, includeTtft = true) {
+export function toBigQueryRow(
+  record: LogExportRecord,
+  exportedAt: string,
+  includeTtft = true,
+  includeEvidence = true
+) {
   return {
     id: record.id,
     timestamp: record.timestamp,
@@ -194,6 +195,12 @@ export function toBigQueryRow(record: LogExportRecord, exportedAt: string, inclu
     ...(includeTtft ? { ttft_ms: record.ttftMs } : {}),
     tokens_in: record.tokensIn,
     tokens_out: record.tokensOut,
+    ...(includeEvidence
+      ? {
+          usage_evidence: record.usageEvidence ? JSON.stringify(record.usageEvidence) : null,
+          usage_estimated: record.estimated ?? null,
+        }
+      : {}),
     tokens_cache_read: record.tokensCacheRead,
     tokens_cache_write: record.tokensCacheWrite,
     tokens_reasoning: record.tokensReasoning,
@@ -246,7 +253,11 @@ function estimateRowBytes(record: LogExportRecord, exportedAt: string): number {
 }
 
 interface BigQueryResponseBody {
-  schema?: { fields?: Array<{ name?: string }> };
+  etag?: string;
+  schema?: {
+    fields?: Array<{ name?: string; type?: string; mode?: string; [key: string]: unknown }>;
+    [key: string]: unknown;
+  };
   error?: { message?: string; status?: string };
   insertErrors?: Array<{ index?: number; errors?: Array<{ message?: string }> }>;
 }
@@ -255,6 +266,12 @@ interface BigQueryResponse {
   ok: boolean;
   status: number;
   json: BigQueryResponseBody | null;
+}
+
+function hasEvidenceFields(body: BigQueryResponseBody | null): boolean {
+  return ["usage_evidence", "usage_estimated"].every((name) =>
+    body?.schema?.fields?.some((field) => field.name === name)
+  );
 }
 
 function hasTtftField(body: BigQueryResponseBody | null): boolean {
@@ -271,8 +288,9 @@ class BigQueryClient implements LogExportClient {
   private readonly key: ServiceAccountKey;
   /** Set when prepare() created the table in this run — see MAX_FRESH_TABLE_ATTEMPTS. */
   private createdTableThisRun = false;
-  /** Only TTFT is optional for legacy tables; all other columns remain strictly checked. */
+  /** Legacy TTFT is optional; evidence is mandatory for evidence-bearing records. */
   private includeTtft = true;
+  private includeEvidence = true;
 
   constructor(
     private readonly config: BigQueryConfig,
@@ -281,13 +299,19 @@ class BigQueryClient implements LogExportClient {
     this.key = parseServiceAccountKey(config.serviceAccountJson);
   }
 
-  private async request(method: string, path: string, body?: unknown): Promise<BigQueryResponse> {
+  private async request(
+    method: string,
+    path: string,
+    body?: unknown,
+    etag?: string
+  ): Promise<BigQueryResponse> {
     const token = await getServiceAccountAccessToken(this.key, BIGQUERY_SCOPE, this.fetchImpl);
     const response = await this.fetchImpl(`${BIGQUERY_API}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
+        ...(etag ? { "If-Match": etag } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -338,10 +362,34 @@ class BigQueryClient implements LogExportClient {
     return { ok: false, detail: describeFailure(table.status, table.json) };
   }
 
+  /** Auto-create permits only the two additive nullable evidence columns, never replacement. */
+  private async repairEvidenceSchema(table: BigQueryResponseBody | null): Promise<void> {
+    if (this.includeEvidence || !this.config.autoCreate || !table?.etag || !table.schema?.fields)
+      return;
+    const fields = table.schema.fields;
+    const additions = BIGQUERY_TABLE_SCHEMA.fields.filter(
+      (field) =>
+        ["usage_evidence", "usage_estimated"].includes(field.name) &&
+        !fields.some((existing) => existing.name === field.name)
+    );
+    if (!additions.length) return;
+    const response = await this.request(
+      "PATCH",
+      this.tablePath,
+      { schema: { ...table.schema, fields: [...fields, ...additions] } },
+      table.etag
+    );
+    if (!response.ok) throw new Error(describeFailure(response.status, response.json));
+    // Do not acknowledge a schema update until the returned schema confirms both columns.
+    this.includeEvidence = hasEvidenceFields(response.json);
+  }
+
   async prepare(): Promise<void> {
     const table = await this.request("GET", this.tablePath);
     if (table.ok) {
       this.includeTtft = hasTtftField(table.json);
+      this.includeEvidence = hasEvidenceFields(table.json);
+      await this.repairEvidenceSchema(table.json);
       return;
     }
     if (table.status !== 404) throw new Error(describeFailure(table.status, table.json));
@@ -395,6 +443,8 @@ class BigQueryClient implements LogExportClient {
       const existing = await this.request("GET", this.tablePath);
       if (!existing.ok) throw new Error(describeFailure(existing.status, existing.json));
       this.includeTtft = hasTtftField(existing.json);
+      this.includeEvidence = hasEvidenceFields(existing.json);
+      await this.repairEvidenceSchema(existing.json);
       return;
     }
     this.includeTtft = true;
@@ -402,6 +452,16 @@ class BigQueryClient implements LogExportClient {
   }
 
   async send(records: readonly LogExportRecord[]): Promise<void> {
+    // Existing tables need nullable usage_evidence STRING and usage_estimated BOOL.
+    // Fail before insertAll; the runner keeps its cursor and retries after schema repair.
+    if (
+      !this.includeEvidence &&
+      records.some((record) => record.usageEvidence || record.estimated)
+    ) {
+      throw new Error(
+        "BigQuery table needs nullable usage_evidence STRING and usage_estimated BOOL columns before exporting metering evidence"
+      );
+    }
     if (records.length === 0) return;
     const exportedAt = new Date().toISOString();
     // The caller's batch size is a cursor unit, not an HTTP limit. insertAll caps a
@@ -445,7 +505,7 @@ class BigQueryClient implements LogExportClient {
       ignoreUnknownValues: false,
       rows: records.map((record) => ({
         insertId: record.id,
-        json: toBigQueryRow(record, exportedAt, this.includeTtft),
+        json: toBigQueryRow(record, exportedAt, this.includeTtft, this.includeEvidence),
       })),
     };
 
