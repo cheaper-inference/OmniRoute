@@ -461,6 +461,10 @@ try {
   await program.parseAsync(process.argv);
 } catch (err) {
   if (err?.exitCode !== undefined) {
+    // Commander has already printed its own errors, help and version.
+    if (!String(err.code).startsWith("commander.")) {
+      console.error("\x1b[31m✖", formatCliError(err), "\x1b[0m");
+    }
     const unsupportedArg =
       nativeAgyCommand === "usage" && err.exitCode === 1 && err.code?.startsWith("commander.");
     process.exit(unsupportedArg ? 2 : err.exitCode);

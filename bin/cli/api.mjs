@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
+import { t } from "./i18n.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
@@ -25,6 +26,8 @@ export const RETRY_DEFAULTS = Object.freeze({
 });
 
 const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
+// The server, or a proxy in front of it, may have finished the write before answering these.
+const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export function getBaseUrl(opts = {}) {
@@ -159,11 +162,17 @@ export function shouldRetryStatus(status, method, opts = {}) {
   if (MUTATING_METHODS.has(method) && NON_RETRYABLE_ON_MUTATION.has(status)) {
     return status === 429 ? Boolean(opts.retryMutationsOn429) : false;
   }
+  if (isUnsafeToReplay(method, opts) && AMBIGUOUS_ON_MUTATION.has(status)) return false;
   return true;
 }
 
-export function shouldRetryError(err, opts = {}) {
-  if (opts.retry === false) return false;
+/** `opts.replaySafe` marks a write that can be sent twice, such as a login poll. */
+function isUnsafeToReplay(method, opts) {
+  return MUTATING_METHODS.has(method) && !opts.replaySafe;
+}
+
+export function shouldRetryError(err, opts = {}, method = "GET") {
+  if (opts.retry === false || isUnsafeToReplay(method, opts)) return false;
   const codes = opts.retryableErrorCodes || RETRY_DEFAULTS.retryableErrorCodes;
   if (err?.code && codes.includes(err.code)) return true;
   if (err?.name === "AbortError" || /timeout|abort/i.test(err?.message || "")) return true;
@@ -258,7 +267,7 @@ export async function apiFetch(path, opts = {}) {
     } catch (err) {
       lastErr = err;
       // A caller that aborted its own signal wants the request stopped, not retried.
-      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts)) {
+      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts, method)) {
         const delay = computeBackoff(attempt, null);
         if (verbose) {
           process.stderr.write(
@@ -268,10 +277,17 @@ export async function apiFetch(path, opts = {}) {
         await sleep(delay);
         continue;
       }
+      if (err?.name === "AbortError" && !opts.signal?.aborted) throw timeoutError(method, timeout);
       throw normalizeNetworkError(err);
     }
   }
   throw normalizeNetworkError(lastErr);
+}
+
+/** Only the per-attempt timer aborts a request that its caller did not cancel. */
+function timeoutError(method, ms) {
+  const key = MUTATING_METHODS.has(method) ? "common.timeoutWrite" : "common.timeout";
+  return new ApiError(t(key, { ms }), { code: "ETIMEDOUT", exitCode: 124 });
 }
 
 function enrichResponse(res, opts) {
