@@ -77,6 +77,7 @@ import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./te
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
 import {
+  closeTranslatedStream,
   formatTranslatedStreamError,
   prepareTranslatedStreamFailure,
   projectStreamFailureEvent,
@@ -1106,6 +1107,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     (mode === STREAM_MODE.PASSTHROUGH
       ? clientResponseFormat === FORMATS.ANTIGRAVITY
       : sourceFormat === FORMATS.ANTIGRAVITY) === true;
+  const projectFailure = (event: unknown) => projectStreamFailureEvent(event, clientResponseFormat);
 
   // Single source of truth for the [DONE] decision, used at both emission
   // sites below. Only OpenAI Chat Completions clients expect [DONE];
@@ -2301,7 +2303,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             if (trimmed.startsWith("data:") && trimmed.slice(5).trim() !== "[DONE]") {
               try {
                 let parsed = parsedPassthroughData ?? JSON.parse(trimmed.slice(5).trim());
-                const projectedFailure = projectStreamFailureEvent(parsed);
+                const projectedFailure = projectFailure(parsed);
                 if (projectedFailure) {
                   parsed = projectedFailure.publicPayload;
                   failurePayload = projectedFailure.internalFailure;
@@ -3423,6 +3425,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
           if (mode === STREAM_MODE.PASSTHROUGH) {
             const tailProcessorContext = {
+              clientResponseFormat,
               getSkipPassthroughEvent: () => skipPassthroughEvent,
               setSkipPassthroughEvent: (value: boolean) => {
                 skipPassthroughEvent = value;
@@ -3586,7 +3589,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 // More content after a bare error group means the gateway carried on: the
                 // bare lines were noise, so clear the hold.
                 passthroughBareLines.acceptPayload(bufferedPayload);
-                bufferedProjectedFailure = projectStreamFailureEvent(bufferedPayload);
+                bufferedProjectedFailure = projectFailure(bufferedPayload);
                 if (bufferedProjectedFailure) {
                   bufferedPayload = bufferedProjectedFailure.publicPayload;
                   bufferedProjectedFailure.internalFailure.streamSnapshot ??=
@@ -4247,11 +4250,11 @@ export function createSSEStream(options: StreamOptions = {}) {
             reqLogger?.appendOpenAIChunk?.(openaiOutput);
           }
 
-          if (flushed?.length > 0) {
-            for (const item of flushed) {
-              emitTranslatedClientItem(controller, item);
-            }
+          const end = closeTranslatedStream(flushed, state, targetFormat, sourceFormat, reqLogger);
+          for (const item of end.items) {
+            emitTranslatedClientItem(controller, item);
           }
+          if (end.errorFrame) forward(controller, encoder.encode(end.errorFrame));
 
           // A translator can discover a missing upstream terminal during flush.
           // Record that failure before usage estimation or successful completion.

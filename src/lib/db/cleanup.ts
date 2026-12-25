@@ -12,6 +12,7 @@ import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryR
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { invalidateConnectionSpeedCache } from "./readCache";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
@@ -1309,6 +1310,12 @@ let _cleanupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
  */
 export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Promise<void> {
   const label = phase === "startup" ? "Startup" : "Periodic";
+  // Not a retention choice, so it runs with auto-cleanup off too.
+  try {
+    pruneExpiredDashboardSessions();
+  } catch (pruneErr) {
+    console.error(`[Cleanup] ${label} removal of expired dashboard sessions failed:`, pruneErr);
+  }
   const result = await runAutoCleanup();
   if (result.totalDeleted > 0) {
     console.log(`[Cleanup] ${label} cleanup freed ${result.totalDeleted} rows.`);

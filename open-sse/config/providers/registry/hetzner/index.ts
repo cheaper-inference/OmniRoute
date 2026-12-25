@@ -6,7 +6,7 @@ export const hetznerProvider: RegistryEntry = {
   alias: "hetzner",
   format: "openai",
   executor: "default",
-  baseUrl: "https://inference.hetzner.com/api/v1/chat/completions",
+  baseUrl: "https://inference.hetzner.com/v1/chat/completions",
   authType: "apikey",
   authHeader: "bearer",
   models: [
