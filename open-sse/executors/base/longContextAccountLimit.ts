@@ -31,14 +31,29 @@ interface ClaudeAccount {
   providerSpecificData?: Record<string, unknown> | null;
 }
 
-/** The stored plan, from the login. A setup token has none, so it counts as unknown. */
-function isProPlan(data: ClaudeAccount["providerSpecificData"]): boolean {
-  return /^(?:claude_)?pro$/i.test(String(data?.organizationType || data?.plan || "").trim());
+/**
+ * Whether the stored plan includes the 1M window on Opus: Max, Team and Enterprise do. The first
+ * field that names a plan decides, the organization before an older copy. The login and the usage
+ * refresh store `claude_max`, an imported credentials file `max` and `default_claude_max_5x`.
+ * A setup token stores none of them, so it counts as not included.
+ */
+function planIncludesOpus1m(data: ClaudeAccount["providerSpecificData"]): boolean {
+  for (const value of [
+    data?.organizationType,
+    data?.plan,
+    data?.subscriptionType,
+    data?.rateLimitTier,
+  ]) {
+    const plan = /(?:^|_)(free|pro|max|team|enterprise)(?:_|$)/i.exec(String(value ?? "").trim());
+    if (plan) return !/^(?:free|pro)$/i.test(plan[1]);
+  }
+  return false;
 }
 
 /**
- * Whether a `[1m]` suffix would spend usage credits on a subscription that blocks extra usage
- * (the default). Sonnet 4.6 spends them on every plan, Opus 4.6 only on Pro.
+ * Whether a `[1m]` suffix could spend usage credits on a subscription that blocks extra usage
+ * (the default). Sonnet 4.6 spends them on every plan, Opus 4.6 where the plan does not include
+ * the window or is not known.
  * https://code.claude.com/docs/en/model-config
  */
 export function suffixSpendsBlockedUsage(
@@ -49,5 +64,7 @@ export function suffixSpendsBlockedUsage(
   if (!isClaudeExtraUsageBlockEnabled(provider, account?.providerSpecificData)) return false;
   if (!account?.accessToken && !account?.apiKey?.startsWith("sk-ant-oat")) return false;
   if (/^claude-sonnet-4-6(?:-|$)/i.test(model)) return true;
-  return /^claude-opus-4-6(?:-|$)/i.test(model) && isProPlan(account.providerSpecificData);
+  return (
+    /^claude-opus-4-6(?:-|$)/i.test(model) && !planIncludesOpus1m(account.providerSpecificData)
+  );
 }

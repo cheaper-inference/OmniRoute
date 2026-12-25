@@ -143,7 +143,11 @@ async function ask(model: string, { stream = false, client1m = false } = {}) {
       }),
     })
   );
-  return { status: response.status, body: await response.text() };
+  return {
+    status: response.status,
+    body: await response.text(),
+    retryAfter: response.headers.get("retry-after"),
+  };
 }
 
 async function assertHealthy(connectionId: string) {
@@ -241,6 +245,22 @@ for (const stream of [false, true]) {
     for (const account of accounts) await assertHealthy(account);
   });
 }
+
+test("the other account is only cooling down: the client gets a 429 with the time to wait", async () => {
+  const pro = await seedAccount("pro");
+  const max = await seedAccount("max");
+  await providersDb.updateProviderConnection(max, {
+    rateLimitedUntil: new Date(Date.now() + 10 * 60_000).toISOString(),
+  });
+  const calls = stubLongConversation(["max"]);
+
+  const { status, body, retryAfter } = await ask(`claude/${SONNET}`, { client1m: true });
+  assert.equal(status, 429, body);
+  assert.ok(Number(retryAfter) > 500 && Number(retryAfter) <= 600, String(retryAfter));
+  assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+  assert.deepEqual(calls, ["pro:1m", "pro:200k"]);
+  await assertHealthy(pro);
+});
 
 test("Sonnet 4.6 [1m] with extra usage blocked everywhere says so", async () => {
   const accounts = [await seedAccount("a"), await seedAccount("b")];

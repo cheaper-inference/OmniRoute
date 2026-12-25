@@ -1,4 +1,5 @@
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { isAccountContextLimit } from "@omniroute/open-sse/executors/base/longContextAccountLimit.ts";
 import {
   errorResponse,
   modelCooldownResponse,
@@ -23,6 +24,9 @@ type CredentialCooldownState = {
  * upstream status (400/402) answers with that status and message, so an earlier
  * attempt's 429 cannot hide it. A 429 lock, which is also the default when the lock kept no
  * status, leaves the attempt's own status in front.
+ *
+ * An attempt refused by size because of its account's own 1M limit does not stay in front: the
+ * account that is cooling down may take the request, so the client gets a 429 and the time to wait.
  */
 function cooldownStatusAndMessage(
   credentials: CredentialCooldownState,
@@ -36,6 +40,12 @@ function cooldownStatusAndMessage(
     credentials.cooldownScope === "model" ? echoableModelLockStatus(lockStatus) : null;
   if (echoedStatus !== null) {
     return { status: echoedStatus, errorMsg: credentials.lastError || lastError || "Unavailable" };
+  }
+  if (lastStatus === HTTP_STATUS.BAD_REQUEST && isAccountContextLimit(lastError)) {
+    return {
+      status: HTTP_STATUS.RATE_LIMITED,
+      errorMsg: credentials.lastError || "The other accounts are cooling down",
+    };
   }
   return {
     status: lastStatus || lockStatus || HTTP_STATUS.SERVICE_UNAVAILABLE,

@@ -86,7 +86,7 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
   let blockLogged = false;
 
   return {
-    /** The account blocks extra usage and the `[1m]` suffix would spend it: do not add the beta. */
+    /** The account blocks extra usage and the `[1m]` suffix could spend it: do not add the beta. */
     blocked,
 
     /** Leave the beta out when it is known to be refused. Mutates `headers`. */
@@ -98,7 +98,7 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
       blockLogged = true;
       log?.info?.(
         "ANTHROPIC_BETA",
-        `[1m] ignored for ${provider}/${model}: it spends usage credits and this connection has "Block extra Claude usage" on`
+        `[1m] ignored for ${provider}/${model}: it can spend usage credits and this connection has "Block extra Claude usage" on`
       );
     },
 

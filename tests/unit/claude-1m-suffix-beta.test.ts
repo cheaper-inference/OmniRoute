@@ -117,7 +117,19 @@ const BLOCK_CASES: Array<[string, string, Record<string, unknown>, number]> = [
   ["Opus on Pro with extra usage allowed", OPUS, { ...PRO, blockExtraUsage: false }, 1],
   ["Opus on Max", OPUS, MAX, 1],
   ["Opus on an account that moved from Pro to Max", OPUS, { ...MAX, plan: "pro" }, 1],
-  ["Opus on an unknown plan", OPUS, {}, 1],
+  ["Opus on Team", OPUS, { organizationType: "claude_team" }, 1],
+  ["Opus on Enterprise", OPUS, { organizationType: "claude_enterprise" }, 1],
+  ["Opus on Max, plan from an imported file", OPUS, { subscriptionType: "max" }, 1],
+  ["Opus on Max, plan only in the tier", OPUS, { rateLimitTier: "default_claude_max_5x" }, 1],
+  [
+    "Opus on Pro with an older Max tier",
+    OPUS,
+    { ...PRO, rateLimitTier: "default_claude_max_5x" },
+    0,
+  ],
+  ["Opus on a tier that names no plan", OPUS, { rateLimitTier: "default_claude_ai" }, 0],
+  ["Opus on an unknown plan", OPUS, {}, 0],
+  ["Opus on an unknown plan with extra usage allowed", OPUS, { blockExtraUsage: false }, 1],
   ["Opus 4.7, 1M included, on Pro", "claude-opus-4-7", PRO, 1],
 ];
 
