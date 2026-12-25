@@ -14,6 +14,8 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-antigravi
 process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+const { createStreamController, pipeWithDisconnect } =
+  await import("../../open-sse/utils/streamHandler.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 test.after(() => {
@@ -42,16 +44,19 @@ const CLAUDE_TEXT = [
 ]
   .map((event) => `event: ${event.type}\n${data(event)}`)
   .join("");
-const GOOGLE_TEXT = data({
-  response: { candidates: [{ content: { role: "model", parts: [{ text: "partial" }] } }] },
-});
+const googleText = (text: string) =>
+  data({ response: { candidates: [{ content: { role: "model", parts: [{ text }] } }] } });
+const GOOGLE_TEXT = googleText("partial");
 
+/** Runs the whole path to the client: the disconnect-aware pipe writes an error of its own. */
 async function run(options: Record<string, unknown>, parts: string[]) {
   const failures: Failure[] = [];
+  const pending = [...parts];
   const source = new ReadableStream<Uint8Array>({
-    start(controller) {
-      for (const part of parts) controller.enqueue(new TextEncoder().encode(part));
-      controller.close();
+    pull(controller) {
+      const part = pending.shift();
+      if (part === undefined) controller.close();
+      else controller.enqueue(new TextEncoder().encode(part));
     },
   });
   const stream = createSSEStream({
@@ -64,18 +69,13 @@ async function run(options: Record<string, unknown>, parts: string[]) {
     },
     ...options,
   } as never);
-  let text = "";
-  const decoder = new TextDecoder();
-  const reader = source.pipeThrough(stream).getReader();
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      text += decoder.decode(value, { stream: true });
-    }
-  } catch {
-    // The stream may also reject after its error frame; the frame is what the client reads.
-  }
+  const client = createStreamController({
+    provider: "test-provider",
+    model: "m",
+    clientResponseFormat: options.sourceFormat,
+  } as never);
+  const response = new Response(source, { headers: { "content-type": "text/event-stream" } });
+  const text = await new Response(pipeWithDisconnect(response, stream, client)).text();
   const payloads = text
     .split("\n")
     .filter((line) => line.startsWith("data:"))
@@ -88,16 +88,21 @@ const translated = (upstream: string, parts: string[], client: string = FORMATS.
 const sameFormat = (client: string, parts: string[]) =>
   run({ mode: "passthrough", sourceFormat: client, clientResponseFormat: client }, parts);
 
-/** The answer so far reached the client, and its last payload is exactly this error. */
-function assertGoogleError(
+/** The client gets exactly one error, as its last payload, and one failure is recorded. */
+function assertOneGoogleError(
   result: Awaited<ReturnType<typeof run>>,
   error: { code: number; message: string; status: string }
 ) {
-  assert.match(result.text, /partial/);
   assert.deepEqual(JSON.parse(result.payloads.at(-1) ?? "null"), { error }, result.text);
   assert.equal(result.payloads.filter((payload) => payload.includes('"error"')).length, 1);
   assert.doesNotMatch(result.text, /\[DONE\]/);
   assert.equal(result.failures.length, 1);
+}
+
+/** The answer so far also reached the client. */
+function assertGoogleError(...args: Parameters<typeof assertOneGoogleError>) {
+  assert.match(args[0].text, /partial/);
+  assertOneGoogleError(...args);
 }
 
 test("an OpenAI upstream that fails mid-answer sends the Google error to Antigravity", async () => {
@@ -122,6 +127,41 @@ test("a Claude upstream that fails mid-answer sends the Google error to Antigrav
     `event: error\n${data({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } })}`,
   ]);
   assertGoogleError(result, { code: 502, message: "Overloaded", status: "UNAVAILABLE" });
+});
+
+test("an error before any text reaches Antigravity once, with the provider's status", async () => {
+  const chunk = (delta: unknown) => data({ choices: [{ index: 0, delta, finish_reason: null }] });
+  const call = { index: 0, id: "t1", type: "function", function: { name: "f", arguments: "{" } };
+  const limited = data({ error: { message: "slow down", code: "rate_limit_exceeded" } });
+  for (const delta of [
+    { role: "assistant", content: "" },
+    { role: "assistant", tool_calls: [call] },
+  ]) {
+    assertOneGoogleError(await translated(FORMATS.OPENAI, [chunk(delta), limited]), {
+      code: 429,
+      message: "slow down",
+      status: "RESOURCE_EXHAUSTED",
+    });
+  }
+
+  const start = {
+    type: "message_start",
+    message: { id: "msg_1", type: "message", role: "assistant", content: [] },
+  };
+  const overloaded = { type: "error", error: { type: "overloaded_error", message: "Overloaded" } };
+  assertOneGoogleError(
+    await translated(FORMATS.CLAUDE, [
+      `event: message_start\n${data(start)}`,
+      `event: error\n${data(overloaded)}`,
+    ]),
+    { code: 502, message: "Overloaded", status: "UNAVAILABLE" }
+  );
+
+  const error = { code: 429, message: "slow down", status: "RESOURCE_EXHAUSTED" };
+  assertOneGoogleError(
+    await sameFormat(FORMATS.ANTIGRAVITY, [googleText(""), data({ error })]),
+    error
+  );
 });
 
 test("a same-format Antigravity stream keeps the Google error envelope", async () => {

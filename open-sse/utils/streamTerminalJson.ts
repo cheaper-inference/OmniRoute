@@ -27,6 +27,7 @@ type ObserverState = {
   started: boolean;
   objectRoot: boolean;
   type: string | undefined;
+  rootError: boolean;
   finishedChoice: boolean;
   response: ResponsesStreamContext;
   sequenceNumber: number | undefined;
@@ -46,6 +47,8 @@ type ObserverState = {
 export type TerminalJsonResult = {
   valid: boolean;
   type: string | undefined;
+  /** The root object has an `error` object. */
+  rootError: boolean;
   finishedChoice: boolean;
   responsesContext?: ResponsesStreamContext;
 };
@@ -74,6 +77,7 @@ function createState(observeResponses: boolean): ObserverState {
     started: false,
     objectRoot: false,
     type: undefined,
+    rootError: false,
     finishedChoice: false,
     response: {},
     sequenceNumber: undefined,
@@ -130,6 +134,9 @@ function childOfRoot(s: ObserverState, parent: Frame, char: string): Scope {
     case "type":
       s.type = undefined;
       s.capture = { kind: "type" };
+      return "other";
+    case "error":
+      s.rootError = char === "{";
       return "other";
     case "choices":
       s.finishedChoice = false;
@@ -424,6 +431,7 @@ function finishObserver(s: ObserverState): TerminalJsonResult {
   return {
     valid: s.valid && complete && s.started && s.objectRoot && s.stack.length === 0,
     type: s.type,
+    rootError: s.rootError,
     finishedChoice: s.finishedChoice,
     ...(s.observeResponses
       ? {
@@ -437,7 +445,7 @@ function finishObserver(s: ObserverState): TerminalJsonResult {
 }
 
 /** A bounded JSON syntax observer, not a deserializer. It retains only the
- * root type and choices[].finish_reason, never output snapshots/tool arguments.
+ * root type, whether the root has an error and choices[].finish_reason, never output snapshots/tool arguments.
  * Opt-in Responses metadata is also bounded and only usable after full validation.
  * Full grammar validation is necessary: a type inside broken JSON proves nothing.
  */
