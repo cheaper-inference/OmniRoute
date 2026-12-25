@@ -43,6 +43,8 @@ import {
   type IngestBudgetAcquireResult,
 } from "./ingestByteAdmission";
 import { decodeRequestBodyBytes, normalizeContentEncoding } from "../utils/requestBodyEncoding";
+import { createProviderLimiter } from "../../lib/providerConcurrencyLimiter";
+import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import {
   checkResourcePressureGuard,
   getBackgroundPressureShedCount,
@@ -1195,32 +1197,42 @@ async function getChatBodyLimitBytes(): Promise<number> {
   }
 }
 
+// Compressed bodies are decoded at most 4 at a time in the process; the others wait in arrival
+// order. zlib yields its output in small thread-pool jobs, so without this every body that
+// arrives together grows its output at the same time. Nothing in a slot waits for another request.
+const decodeSlots = getProcessStore("chatAdmission.decodeSlots", () => createProviderLimiter(4));
+
 /**
- * Decode a compressed body exactly once, expanding to at most `maxOutputBytes` (decompression-
- * bomb guard; the hard limit, or less when the ingest budget has less room). Identity bodies
- * pass through as the same buffer, with no copy.
+ * Decode a compressed body exactly once. `maxOutputBytes` (decompression-bomb guard; the hard
+ * limit, or less when the ingest budget has less room) is read when the request gets its decode
+ * slot. Identity bodies pass through as the same buffer, with no copy and no wait.
  */
 async function decodeAdmittedBody(
   request: Request,
   body: Uint8Array,
   hardMaxBytes: number,
-  maxOutputBytes = hardMaxBytes
+  maxOutputBytes = () => hardMaxBytes
 ): Promise<{ body: Uint8Array } | { response: Response } | { budgetExceeded: true }> {
   const encoding = normalizeContentEncoding(request.headers.get("content-encoding"));
   if (!encoding) return { body };
-  const decoded = await decodeRequestBodyBytes(body, encoding, maxOutputBytes);
-  // `=== true` (not a truthiness test): the repo compiles without strictNullChecks, where
-  // only an equality check narrows the boolean discriminant to the failure branch below.
-  if (decoded.ok === true) return { body: decoded.body };
-  if (decoded.reason === "too_large" && maxOutputBytes < hardMaxBytes) {
-    return { budgetExceeded: true };
-  }
-  return {
-    response:
-      decoded.reason === "too_large"
-        ? chatAdmissionRejectionResponse(413, hardMaxBytes)
-        : contentEncodingRejectionResponse(decoded.reason),
-  };
+  return decodeSlots("decode", async () => {
+    // The client left while the request waited: nothing to decode for.
+    if (request.signal?.aborted) return { response: errorResponse(499, "Request aborted") };
+    const outputLimit = maxOutputBytes();
+    const decoded = await decodeRequestBodyBytes(body, encoding, outputLimit);
+    // `=== true` (not a truthiness test): the repo compiles without strictNullChecks, where
+    // only an equality check narrows the boolean discriminant to the failure branch below.
+    if (decoded.ok === true) return { body: decoded.body };
+    if (decoded.reason === "too_large" && outputLimit < hardMaxBytes) {
+      return { budgetExceeded: true as const };
+    }
+    return {
+      response:
+        decoded.reason === "too_large"
+          ? chatAdmissionRejectionResponse(413, hardMaxBytes)
+          : contentEncodingRejectionResponse(decoded.reason),
+    };
+  });
 }
 
 /** Reserve heavyweight capacity and ingest the body with a hard byte bound. */
@@ -1441,9 +1453,15 @@ export async function admitChatRequest(
   }
   // Never expand past what the budget could still hold for this request: zlib then fails before
   // allocating the oversized buffer, instead of the size being checked after decoding.
-  const budgetRoom = controller.maxInflightBytes - controller.inflightBytes + chargedBytes;
-  const maxDecodedBytes = Math.min(hardMaxBytes, Math.max(largeBodyBytes, budgetRoom));
-  const decoded = await decodeAdmittedBody(request, body, hardMaxBytes, maxDecodedBytes);
+  // A request that waited for a decode slot gets the larger of the room on arrival and the room
+  // now: the wait must not refuse a body that would have been decoded without it.
+  const budgetRoom = () => controller.maxInflightBytes - controller.inflightBytes + chargedBytes;
+  const roomOnArrival = budgetRoom();
+  let maxDecodedBytes = hardMaxBytes;
+  const decoded = await decodeAdmittedBody(request, body, hardMaxBytes, () => {
+    const room = Math.max(largeBodyBytes, roomOnArrival, budgetRoom());
+    return (maxDecodedBytes = Math.min(hardMaxBytes, room));
+  });
   if ("response" in decoded) {
     releaseAll();
     return { admit: false, response: decoded.response };
