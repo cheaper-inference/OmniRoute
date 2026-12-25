@@ -19,6 +19,7 @@ process.env.REQUIRE_API_KEY = "false";
 // outlive it. The 0 = "no deadline" case needs its own process: qoder2api-fetch-timeout-zero.test.ts.
 process.env.FETCH_TIMEOUT_MS = "150";
 
+delete process.env.TLS_FINGERPRINT_PROVIDERS;
 const core = await import("../../src/lib/db/core.ts");
 const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
 const { createProviderConnection, deleteProviderConnectionsByProvider } =
