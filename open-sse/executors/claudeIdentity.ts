@@ -448,6 +448,11 @@ export function selectBetaFlags(
   // a proxy for ATU force-injects the heavy-agent pair the client never negotiated —
   // the same class of mutation #3415 closed. Opaque clients keep the full set.
   const allowHeavy = clientBetaSet === null || clientBetaSet.has("advanced-tool-use-2025-11-20");
+  // context-1m-2025-08-07 trips Anthropic's long-context credit gate on Claude Pro
+  // accounts (429 "Usage credits are required for long context requests."). When a
+  // real Claude Code client negotiated its own anthropic-beta, only emit context-1m
+  // if the client actually requested it. Opaque clients keep the full set.
+  const allowContext1m = clientBetaSet === null || clientBetaSet.has("context-1m-2025-08-07");
   const hasSystem =
     !!b.system &&
     (typeof b.system === "string" || (Array.isArray(b.system) && b.system.length > 0));
@@ -461,7 +466,7 @@ export function selectBetaFlags(
   const effectiveModel = model ?? (typeof b.model === "string" ? b.model : "");
   const isHeavyAgent = isFullAgent && isHeavyAgentModel(effectiveModel);
   const isOpusAgent = shouldUseMidConversationSystem(b, effectiveModel);
-  const isContext1m = isFullAgent && isContext1mModel(effectiveModel);
+  const isContext1m = isFullAgent && isContext1mModel(effectiveModel) && allowContext1m;
   // Message-level output_config (per-message effort directive, #14746): Anthropic
   // rejects it with 400 `messages.N.output_config: Extra inputs are not permitted`
   // unless its gating beta ships on the same request.
