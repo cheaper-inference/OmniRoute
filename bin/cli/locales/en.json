@@ -6,6 +6,7 @@
     "rateLimited": "Rate limit exceeded. Retry after {seconds}s.",
     "timeout": "Request timed out after {ms}ms.",
     "timeoutWrite": "Request timed out after {ms}ms. The action may already have been done. Check before running the command again.",
+    "timeoutInvalid": "Ignoring --timeout {value}: it must be a whole number of milliseconds.",
     "success": "Done.",
     "yes": "yes",
     "no": "no",
@@ -785,7 +786,8 @@
       "combo": "Force a specific combo by name",
       "concurrency": "Number of concurrent samples (default: 4)",
       "tag": "Tag this run for later filtering",
-      "watch": "Watch run progress until completion"
+      "watch": "Watch run progress until completion",
+      "waiting": "Running the suite. This can take several minutes. Ctrl+C stops the wait, but the server finishes the run."
     },
     "list": {
       "description": "List eval runs",

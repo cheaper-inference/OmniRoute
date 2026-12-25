@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { render, Box, Text, useInput } from "ink";
 import TextInput from "ink-text-input";
 import { marked } from "marked";
@@ -131,6 +131,10 @@ function ReplApp({ initialOptions, onExit }) {
   const [historyIdx, setHistoryIdx] = useState(-1);
   const [pending, setPending] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
+  const request = useRef(null);
+
+  // Leaving the REPL must not keep the process waiting for an answer nobody will read.
+  useEffect(() => () => request.current?.abort(), []);
 
   useEffect(() => {
     if (statusMsg) {
@@ -190,11 +194,14 @@ function ReplApp({ initialOptions, onExit }) {
         ],
       };
       if (session.combo) payload.combo = session.combo;
+      request.current = new AbortController();
       const res = await apiFetch("/v1/chat/completions", {
         method: "POST",
         body: payload,
         baseUrl: initialOptions.baseUrl,
         apiKey: initialOptions.apiKey,
+        timeout: initialOptions.timeout,
+        signal: request.current.signal,
       });
       const data = await res.json();
       const latencyMs = Date.now() - t0;

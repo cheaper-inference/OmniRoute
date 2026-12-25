@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch } from "../api.mjs";
+import { answerTimeout, EVAL_RUN_TIMEOUT_MS } from "../answerTimeout.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -137,7 +138,9 @@ export async function runEvalRun(suiteId, opts, cmd) {
     concurrency: opts.concurrency ?? 4,
     ...(opts.tag ? { tag: opts.tag } : {}),
   };
-  const res = await apiFetch("/api/evals", { method: "POST", body });
+  const timeout = answerTimeout(cmd, EVAL_RUN_TIMEOUT_MS);
+  if (!globalOpts.quiet) process.stderr.write(t("eval.run.waiting") + "\n");
+  const res = await apiFetch("/api/evals", { method: "POST", body, timeout });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);

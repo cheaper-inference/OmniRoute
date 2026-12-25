@@ -99,7 +99,11 @@ export const RETRY_DEFAULTS = {
 
 ### Global flags wired
 
-- `--timeout <ms>` (default 30000) — per attempt
+- `--timeout <ms>` (default 30000) — per attempt. `0` means no limit in `chat`, `stream`, `repl`,
+  `eval run` and `mcp call`.
+- A command that waits for a whole model answer takes its time from `answerTimeout()`
+  (`bin/cli/answerTimeout.mjs`): `--timeout`, then `OMNIROUTE_HTTP_TIMEOUT_MS`, then its own default.
+  `chat` and `repl` wait 21 minutes and `eval run` has no limit.
 
 ### Method semantics
 

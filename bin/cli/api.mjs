@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import { t } from "./i18n.mjs";
+import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
@@ -29,6 +30,8 @@ const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
 // The server, or a proxy in front of it, may have finished the write before answering these.
 const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+// Node's fetch gives up after this long without response headers, whatever timeout is set here.
+const NODE_HEADERS_TIMEOUT_MS = 300_000;
 
 export function getBaseUrl(opts = {}) {
   if (opts.baseUrl) return stripTrailingSlash(opts.baseUrl);
@@ -227,6 +230,9 @@ async function readResponseBody(res) {
 // `signal` (opts.signal) lets a caller cancel the request; it combines with the
 // per-attempt timeout when both are set.
 function fetchOnce(url, init, timeoutMs, signal) {
+  if (!timeoutMs || timeoutMs >= NODE_HEADERS_TIMEOUT_MS) {
+    init = { ...init, dispatcher: longWaitDispatcher() };
+  }
   if (!timeoutMs) return fetch(url, signal ? { ...init, signal } : init);
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), timeoutMs);

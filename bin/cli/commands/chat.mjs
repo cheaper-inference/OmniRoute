@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { apiFetch } from "../api.mjs";
+import { answerTimeout, MODEL_ANSWER_TIMEOUT_MS } from "../answerTimeout.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 import { resolveDataDir } from "../data-dir.mjs";
@@ -60,7 +61,8 @@ export async function runChatCommand(promptArg, opts, cmd) {
     method: "POST",
     body,
     acceptNotOk: true,
-    timeout: globalOpts.timeout,
+    // A stream answers with its first event within seconds; only a whole answer takes long.
+    timeout: answerTimeout(cmd, opts.stream ? undefined : MODEL_ANSWER_TIMEOUT_MS),
   });
 
   if (!response.ok) {
