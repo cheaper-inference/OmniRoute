@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createProgram } from "../../../bin/cli/program.mjs";
 import { withApiKeyFlag } from "../../../bin/cli/utils/apiKeyFlag.mjs";
 
@@ -18,6 +18,8 @@ const ENV_VARS = [
   "LOCALAPPDATA",
   "XDG_CONFIG_HOME",
   "DATA_DIR",
+  "GEMINI_CLI_HOME",
+  "WHYCODES_HOME",
 ];
 
 // These save the key without a request; they are checked through the file they write.
@@ -84,6 +86,31 @@ for (const command of setupCommands) {
       } else {
         assert.deepEqual(await runIn(home, args), ["Bearer sk-flag"]);
       }
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+}
+
+// Windows has no permission bits to check.
+const onPosix = { skip: process.platform === "win32" };
+
+for (const [name, file] of [
+  ["setup-roo", ".omniroute/roo-settings.json"],
+  ["setup-whycodes", "config.toml"],
+]) {
+  test(`${name} keeps the key private in a file that others could read`, onPosix, async () => {
+    const home = mkdtempSync(join(tmpdir(), "omniroute-setup-key-"));
+    const path = join(home, file);
+    try {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, "", { mode: 0o644 });
+      await runIn(home, [
+        ...[name, "--remote", "http://127.0.0.1:9", "--api-key", "sk-flag"],
+        ...["--model", "glm/glm-5.2", "--yes", "--allow-container-write"],
+      ]);
+      assert.match(readFileSync(path, "utf8"), /sk-flag/);
+      assert.equal(statSync(path).mode & 0o777, 0o600);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
