@@ -1,1 +1,0 @@
-- **fix(ci):** the desktop release run no longer repeats the npm publish that the release event already does, so it no longer ends red after every release.
