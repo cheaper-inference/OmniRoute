@@ -206,6 +206,29 @@ function numberField(model: CatalogRow, key: string): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
+function matchesCapabilities(model: CatalogRow, filters: CatalogDiscoveryFilters): boolean {
+  if (!filters.capabilities.length) return true;
+  const capabilities = model.capabilities;
+  if (!capabilities || typeof capabilities !== "object") return false;
+  const flags = capabilities as Record<string, unknown>;
+  return filters.capabilities.every((capability) => flags[capability] === true);
+}
+
+function matchesKindAndQuery(
+  model: CatalogRow,
+  filters: CatalogDiscoveryFilters,
+  needle: string | null
+): boolean {
+  if (filters.kind !== null) {
+    const type = typeof model.type === "string" && model.type ? model.type : "chat";
+    if (type !== filters.kind) return false;
+  }
+  if (needle === null) return true;
+  const id = typeof model.id === "string" ? model.id.toLowerCase() : "";
+  const name = typeof model.name === "string" ? model.name.toLowerCase() : "";
+  return id.includes(needle) || name.includes(needle);
+}
+
 /** Apply the discovery predicates. Order-preserving; returns the input when nothing is set. */
 export function filterCatalogModels<T extends CatalogRow>(
   models: T[],
@@ -214,27 +237,14 @@ export function filterCatalogModels<T extends CatalogRow>(
   const needle = filters.q ? filters.q.toLowerCase() : null;
   const excluded = filters.exclude.length > 0 ? new Set(filters.exclude) : null;
   return models.filter((model) => {
-    if (filters.capabilities.length > 0) {
-      const capabilities = model.capabilities;
-      if (!capabilities || typeof capabilities !== "object") return false;
-      const flags = capabilities as Record<string, unknown>;
-      if (!filters.capabilities.every((capability) => flags[capability] === true)) return false;
-    }
+    if (!matchesCapabilities(model, filters)) return false;
     if (filters.minContext !== null && numberField(model, "context_length") < filters.minContext) {
       return false;
     }
     if (filters.maxOutput !== null && numberField(model, "max_output_tokens") < filters.maxOutput) {
       return false;
     }
-    if (filters.kind !== null) {
-      const type = typeof model.type === "string" && model.type ? model.type : "chat";
-      if (type !== filters.kind) return false;
-    }
-    if (needle !== null) {
-      const id = typeof model.id === "string" ? model.id.toLowerCase() : "";
-      const name = typeof model.name === "string" ? model.name.toLowerCase() : "";
-      if (!id.includes(needle) && !name.includes(needle)) return false;
-    }
+    if (!matchesKindAndQuery(model, filters, needle)) return false;
     if (filters.ownedBy !== null && model.owned_by !== filters.ownedBy) return false;
     if (excluded && typeof model.id === "string" && excluded.has(model.id)) return false;
     return true;
