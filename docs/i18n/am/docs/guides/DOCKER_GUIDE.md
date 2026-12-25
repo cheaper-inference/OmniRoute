@@ -229,34 +229,34 @@ OmniRoute የተሰራጨውን የፍጥነት ገዳቢ እና የጋራ መ�
 docker compose up -d --scale redis=0
 ```
 
-## የምርት Compose
+## የምርት አዘጋጅ
 
-ከልማት ጎን ለጎን ለሚሰራ የተነጠለ የምርት ቅጽበታዊ ቅጂ፣ `docker-compose.prod.yml`ን ይጠቀሙ።
+ለገለልተኛ የምርት ቅጽበታዊ ገጽ እይታ ከዴቭ ጋር እየሄደ፣ `docker-compose.prod.yml` ይጠቀሙ።
 
-| ዝርዝር           | እሴት                                                                            |
-| -------------- | ------------------------------------------------------------------------------ |
-| ፋይል            | `docker-compose.prod.yml`                                                      |
-| ነባሪ የዳሽቦርድ ወደብ | `PROD_DASHBOARD_PORT=20130` (ከውስጣዊ `${DASHBOARD_PORT:-20128}` ጋር የተዛመደ)        |
-| ነባሪ API ወደብ    | `PROD_API_PORT=20131`                                                          |
-| ምስል            | `omniroute:prod` (ከ`runner-cli` ዒላማ የተገነባ)                                     |
-| Redis ኮንቴይነር   | `omniroute-redis-prod` (`redis:8.6.2`፣ የተለየ `redis-prod-data` የውሂብ ጥራዝ)        |
-| የውሂብ ጥራዝ       | `omniroute-prod-data` (ስም የተሰጠው፣ እንደገና በሚገነባበት ጊዜ የሚቆይ)                        |
-| የጤና ምርመራዎች     | `node healthcheck.mjs` + `redis-cli ping`፣ `depends_on` በRedis ጤናማነት ሁኔታ የተገደበ |
+| ዝርዝር          | ዋጋ                                                                          |
+| ------------- | --------------------------------------------------------------------------- |
+| ፋይል           | `docker-compose.prod.yml`                                                   |
+| ነባሪ ዳሽቦርድ ወደብ | `PROD_DASHBOARD_PORT=20130` (ወደ ውስጣዊ `${DASHBOARD_PORT:-20128}` የተቀረጸ)      |
+| ነባሪ API ወደብ   | `PROD_API_PORT=20131`                                                       |
+| ምስል           | `omniroute:prod` (ከ `runner-cli` ኢላማ የተሰራ)                                  |
+| Redis መያዣ     | `omniroute-redis-prod` (`redis:8.8.5`፣ የተወሰነ `redis-prod-data` መጠን)         |
+| የውሂብ መጠን      | `omniroute-prod-data` (የተሰየመ፣ በመልሶ ግንባታዎች ላይ የቀጠለ)                          |
+| የጤና ምርመራዎች    | `node healthcheck.mjs` + `redis-cli ping`፣ `depends_on` በ Redis ጤና ላይ የተከለለ |
 
-አጠቃቀም፦
+እንዴት መጠቀም እንደሚቻል፡-
 
 ```bash
-# የምርት stackን ይገንቡ እና ያስጀምሩ
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# ምዝግቦችን በቀጥታ ይልቀቁ
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# ያቁሙ እና ያስወግዱ (የውሂብ ጥራዞችን ያቆዩ)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-የምርት stack ከልማት compose ጋር በትይዩ ይሰራል (የተለያዩ የኮንቴይነር ስሞች፣ ወደቦች እና የውሂብ ጥራዞች)፣ ስለዚህ ምርት እንደተነሳ ሳለ በአካባቢዎ ላይ መሻሻልዎን መቀጠል ይችላሉ።
+የፕሮድ ቁልል ከዴቭ ጥንቅር (የተለያዩ የመያዣ ስሞች፣ ወደቦች እና ጥራዞች) ጋር በትይዩ ነው የሚሰራው፣ ስለዚህ ምርቱ በሚቆይበት ጊዜ በአገር ውስጥ መደጋገሙን መቀጠል ይችላሉ።
 
 ## Dockerfile ደረጃዎች
 
@@ -459,10 +459,10 @@ volumes:
 
 ## የምስል መለያዎች
 
-| ምስል                          | መለያ      | መጠን     | መግለጫ                                          |
-| ---------------------------- | -------- | ------- | --------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | ከፍተኛ** የታተመ** የተረጋጋ SemVer (git `main` አይደለም) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | ይህን የመለያ ክፍል ለ GitOps ይሰኩት                    |
+| ምስል                          | መለያ      | መጠን           | መግለጫ                                          |
+| ---------------------------- | -------- | ------------- | --------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB የታመቀ | ከፍተኛ** የታተመ** የተረጋጋ SemVer (git `main` አይደለም) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB የታመቀ | ይህን የመለያ ክፍል ለ GitOps ይሰኩት                    |
 
 ተመሳሳይ ምስሎች ለሶስት ማከማቻዎች ታትመዋል፣ በየአርኪቴክቸር መፍቻዎች ተመሳሳይ ናቸው `cheaperinference/omniroute` (Docker Hub፣ the Cheaper Inference organization, from 3.8.53 on), `ghcr.io/cheaper-inference/omniroute` እና the legacy `diegosouzapw/omniroute`, እሱም የመሳብ ታሪኩን የሚይዝ እና አሁንም እያንዳንዱን ልቀት የሚቀበል። ነባር `diegosouzapw/omniroute` ማሰማራቶች ማዘመን ይቀጥላሉ; የምስሉን ስም መቀየር አማራጭ ነው። ከታች ያለው `:next` / `:next-web` የቅድመ-መለቀቅ ቻናል ለ `diegosouzapw/omniroute` እና GHCR ብቻ ታትሟል።
 
@@ -494,7 +494,7 @@ OmniRoute ለተረጋጋ ልቀቶች፣ ገባሪ ልቀት-ቅርንጫፍ �
 
 #### የቅድመ-መለቀቅ ጣቢያን በመጠቀም
 
-`next` ቻናል በእያንዳንዱ ግፊት ወደ የአሁኑ `release/v*` ቅርንጫፍ እንደገና ይገነባል እና ለ AMD64 እና ARM64 ታትሟል። የቆዩ የጥገና ቅርንጫፎች ሊጽፉት አይችሉም. ቻናሉ ቀጣዩ የተረጋጋ መለያ ከመቁረጡ በፊት ወደ ንቁ የመልቀቂያ ቅርንጫፍ ለተቀላቀሉ ጥገናዎች ሊጎተት የሚችል ምስል ያቀርባል።
+`next` ቻናል በእያንዳንዱ ግፊት ወደ የአሁኑ `release/v*` ቅርንጫፍ እንደገና ይገነባል እና ለ AMD64 እና ARM64 ታትሟል። የቆዩ የጥገና ቅርንጫፎች እንደገና ሊጽፉት አይችሉም. ቻናሉ ቀጣዩ የተረጋጋ መለያ ከመቁረጡ በፊት ወደ ንቁ የመልቀቂያ ቅርንጫፍ ለተቀላቀሉ ጥገናዎች ሊጎተት የሚችል ምስል ያቀርባል።
 
 ```bash
 docker pull diegosouzapw/omniroute:next
@@ -523,7 +523,7 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-ከመሞከርዎ በፊት፣ የ OmniRoute ውሂብ መጠንን ወይም የታሰረውን የውሂብ ማውጫን ምትኬ ያስቀምጡ። ወደ ኋላ ለመንከባለል፣ ከዚህ ቀደም ጥቅም ላይ የዋለውን የተረጋጋ ስሪት ወደነበረበት መመለስ ወይም መፍጨት እና መያዣውን እንደገና ይፍጠሩ፡
+ከመሞከርዎ በፊት፣ የ OmniRoute ውሂብ መጠንን ወይም የታሰረውን የውሂብ ማውጫን ምትኬ ያስቀምጡ። ለመመለስ፣ ከዚህ ቀደም ጥቅም ላይ የዋለውን የተረጋጋ ስሪት ወደነበረበት መመለስ ወይም መፍጨት እና መያዣውን እንደገና ይፍጠሩ፡
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
@@ -532,11 +532,11 @@ docker compose up -d
 
 የመልቀቂያ-ቅርንጫፍ ግንባታ `latest` ፈጽሞ ማንቀሳቀስ አይችልም; ብቁ የሆነ የተረጋጋ የትርጉም ስሪት ብቻ የተረጋጋ ጠቋሚውን ሊያበረታታ ይችላል። የ `next` ምስሎቹ የሚለቀቀውን ምስል ፍተሻ ያቆያሉ እና ወሳኝ-የተጋላጭነት በርን ይዘጋሉ።
 
-**`latest` ለ git የምንዛሪ ዋስትና አይደለም።** የተዋሃዱ ጥገናዎች በ `main` ላይ ወይም ንቁ በሆነው `release/v*` ቅርንጫፍ ላይ ናቸው።** አይደለም** በ `:latest` ውስጥ የተረጋጋ SemVer ምስል እስኪታተም ድረስ እና የማተም ስራ `:latest` (ከዚያ SemVer ጋር ተመሳሳይ መፍጨት) ያስተዋውቃል። `latest` አስቀድሞ ማስተካከያውን በሚያሳይበት ጊዜ GitHub የቀዘቀዘ ከመሰለ፣ የሚለቀቀውን ቅርንጫፉን ለመፈተሽ `:next` ይጎትቱ ወይም የ SemVer መለያን ይጠብቁ።
+**`latest` ለ git የምንዛሪ ዋስትና አይደለም።** በ `main` ላይ ወይም ንቁ በሆነው `release/v*` ቅርንጫፍ ላይ የተዋሃዱ ጥገናዎች አሉ።** አይደለም** በ `:latest` ውስጥ የተረጋጋ SemVer ምስል እስኪታተም ድረስ እና የማተም ስራ `:latest` (ከዚያ SemVer ጋር ተመሳሳይ መፍጨት) ያስተዋውቃል። `latest` አስቀድሞ ማስተካከያውን በሚያሳይበት ጊዜ GitHub የቀዘቀዘ ከመሰለ፣ የሚለቀቀውን ቅርንጫፉን ለመፈተሽ `:next` ይጎትቱ ወይም የ SemVer መለያን ይጠብቁ።
 
 | ትፈልጋለህ                                          | ተጠቀም                        |
 | ----------------------------------------------- | --------------------------- |
-| GitOps / መንሸራተት የሌለበት ምርት                       | ፒን `:X.Y.Z` (ወይም የምስሉ መፍጨት) |
+| GitOps / መንሸራተት የሌለበት ምርት                       | ፒን `:X.Y.Z` (ወይም የምስል መፍጨት) |
 | የታተሙ ማረጋጊያዎችን ይከተሉ እና በእያንዳንዱ ልቀት ላይ እንደገና ይፍጠሩ | `:latest`                   |
 | ያልተለቀቀ `release/v*` ይፈጽማል                       | `:next` (አመራረት አይደለም)       |
 | `main`                                          | `:main` (አመራረት አይደለም)       |

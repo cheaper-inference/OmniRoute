@@ -20,6 +20,17 @@ La stratégie inter-fournisseurs par défaut autorise jusqu'à trois tentatives 
   - Une requête épinglée sur une connexion (`x-omniroute-connection`) y reste.
   - Un identifiant préfixé (`provider/model`) n'est jamais redirigé vers un autre fournisseur.
 
+## Comment un identifiant de modèle nu choisit son fournisseur
+
+Un identifiant de modèle sans préfixe `provider/` est envoyé au fournisseur du modèle où OmniRoute peut le savoir. Les règles résident dans `resolveModelByProviderInference` (`open-sse/services/model.ts`), et elles ne nomment que Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic et Gemini. Aucune règle ne nomme un fournisseur sponsor ; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` échoue si c'est le cas.
+
+- Un identifiant dans le catalogue de OpenAI, tel que `gpt-5.5`, va à OpenAI même lorsque vous n'avez pas de connexion OpenAI. L'exception est Codex. Avec une connexion Codex active, les modèles par défaut de Codex CLI, tels que `gpt-5.5`, accèdent à Codex même lorsque OpenAI est également connecté, et les autres identifiants partagés par les deux catalogues vont à Codex lorsque OpenAI n'est pas connecté.
+- Claude Code obtient les identifiants `claude-*` nus uniquement lorsque vous activez le** Code Claude par défaut** basculez sur la page du fournisseur de code Claude. Il est désactivé par défaut.
+- Les identifiants avec trait d'union de Claude Code, tels que `claude-sonnet-4-6`, correspondent également à la forme en pointillé utilisée par d'autres catalogues (`claude-sonnet-4.6`). Si un fournisseur actif propose la forme en pointillés, il reçoit la demande. Si plusieurs le font et Anthropic en fait partie, Anthropic l'obtient. Sinon, le fournisseur que vous avez connecté en premier l'obtient et les autres deviennent des cibles de basculement. Les connexions créées dans la même milliseconde conservent l'ordre du catalogue. Sans aucun actif, l'identifiant est ambigu et nécessite un préfixe.
+- Lorsqu'aucune règle ne s'applique, le premier fournisseur actif dans l'ordre du catalogue sert l'identifiant : l'ordre du catalogue de modèles intégré de OmniRoute, puis les fournisseurs dont la liste de modèles synchronisés possède l'identifiant. Les autres fournisseurs actifs qui le servent deviennent des cibles de basculement (voir ci-dessus). Avec plusieurs candidats et aucun actif, la demande échoue car ambiguë.
+- Les fournisseurs qui répertorient l'identifiant uniquement dans leur liste de modèles synchronisés ou personnalisés sont classés en fonction de votre plus ancienne connexion active à chacun, de sorte que le fournisseur que vous avez connecté en premier mène.
+- Un préfixe `provider/model` gagne toujours.
+
 Les états du circuit sont `closed`, `open` et `half_open`. Un temps de recharge programme une sonde limitée ; une sonde réussie ferme le circuit et une sonde échouée le rouvre.
 
-Le basculement du fournisseur s’exécute à l’intérieur de la passerelle. Voir [Quand OmniRoute lui-même est inaccessible](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) pour le comportement du client lors d'une panne de passerelle.
+Le basculement du fournisseur s’exécute à l’intérieur de la passerelle. Voir [Lorsque OmniRoute lui-même est inaccessible](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) pour le comportement du client lors d'une panne de passerelle.

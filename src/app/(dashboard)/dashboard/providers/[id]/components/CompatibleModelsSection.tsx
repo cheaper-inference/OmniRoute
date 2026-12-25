@@ -9,7 +9,11 @@
  */
 import React, { useState, useCallback, useMemo } from "react";
 import { filterUnavailableModelRows } from "@/lib/providers/mergeProviderModelListing";
-import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
+import {
+  sortModelsFreeFirst,
+  isModelFreeBadge,
+  stripProviderQualifier,
+} from "@/shared/utils/freeModels";
 import { Button, Input } from "@/shared/components";
 import {
   matchesModelCatalogQuery,
@@ -302,7 +306,11 @@ export default function CompatibleModelsSection({
 
   const handleAdd = async () => {
     if (!newModel.trim() || adding) return;
-    const modelId = newModel.trim();
+    const typedId = newModel.trim();
+    const bareId = stripProviderQualifier(providerStorageAlias, typedId);
+    // `openrouter/auto` is OpenRouter's own id, not `auto` with a pasted provider prefix.
+    const modelId =
+      providerStorageAlias === "openrouter" && !bareId.includes("/") ? typedId : bareId;
     const resolvedAlias = resolveAlias(modelId, modelAliases);
     if (!resolvedAlias) {
       notify.error(t("allSuggestedAliasesExist"));
@@ -333,8 +341,10 @@ export default function CompatibleModelsSection({
         throw new Error(errorData.error?.message || t("failedSaveCustomModel"));
       }
 
-      // Only create alias after customModel is saved successfully
-      await onSetAlias(modelId, resolvedAlias, providerStorageAlias);
+      // Only create alias after customModel is saved successfully, under the id the server
+      // stored: it drops a compatible node's configured prefix from a pasted `<prefix>/<model>`.
+      const { model } = await customModelRes.json();
+      await onSetAlias(model.id, resolvedAlias, providerStorageAlias);
       setNewModel("");
       notify.success(t("modelAddedSuccess", { modelId }));
       onModelsChanged?.();

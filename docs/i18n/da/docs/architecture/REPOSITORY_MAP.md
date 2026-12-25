@@ -491,7 +491,6 @@ Gatebeholdning og politikker: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frosne ESLint undertrykkelser anvendt af `npm run lint`                                                                 |
 | `quality/gate-manifest.json`             | Portmanifest kontrolleret af `scripts/quality/gate-manifest.mjs`                                                        |
 | `quality/vitest-exclusions.json`         | Karantænebeholdning for `vitest.quarantine.config.ts`                                                                   |
-| `quality/skill-templates/`               | Kanoniske SKILL.md skabeloner kontrolleret af `scripts/quality/check-skill-contract.mjs`                                |
 | `quality/release-acceptance.schema.json` | Udgivelses-accept bevisskema — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                          |
 | `release/`                               | Ændringslogafstemninger og wreq-js native manifest, licensbeholdning og meddelelser                                     |
 

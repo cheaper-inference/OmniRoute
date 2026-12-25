@@ -23,41 +23,41 @@ OmniRoute-এর বিদ্যমান ডিপ্লয়মেন্ট �
 
 ## দুটি প্রোফাইল
 
-### `memory` — Qdrant ভেক্টর মেমরি Sidecar
+### `memory` — Qdrant ভেক্টর মেমরি সাইডকার
 
-**কখন চালু করবেন:**
+**কখন ফ্লিপ করতে হবে:**
 
-- প্রতি ডিপ্লয়মেন্টে > 1M এম্বেডিং (বৃহৎ স্কেলে sqlite-vec ধীর হতে শুরু করে)।
-- এমন multi-replica ডিপ্লয়মেন্ট, যেখানে `omniroute-1/2/3`-এর মধ্যে শেয়ার করা ভেক্টর স্টেট প্রয়োজন।
-- আপনার কাছে ইতিমধ্যেই একটি বাহ্যিক Qdrant ক্লাস্টার রয়েছে (Qdrant Cloud, on-prem)।
+- > 1M এম্বেডিং প্রতি স্থাপনা (sqlite-vec স্কেলে ধীর হতে শুরু করে)।
+- মাল্টি-রেপ্লিকা ডিপ্লয়মেন্ট যার জন্য `omniroute-1/2/3` জুড়ে ভাগ করা ভেক্টর স্টেট প্রয়োজন।
+- আপনার ইতিমধ্যেই একটি বাহ্যিক Qdrant ক্লাস্টার রয়েছে (Qdrant ক্লাউড, অন-প্রেম)।
 
-**এটি যা যোগ করে:**
+**এটা কি যোগ করে:**
 
-| সার্ভিস  | ইমেজ                    | পোর্ট       | নোট                                                 |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW ইনডেক্স; স্থায়ী ভলিউম `omniroute_qdrant_data` |
+| সেবা     | ছবি                     | বন্দর       | নোট                                              |
+| -------- | ----------------------- | ----------- | ------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW সূচক; ক্রমাগত ভলিউম `omniroute_qdrant_data` |
 
-**সক্রিয়করণ:** Settings UI-তে `qdrantEnabled = true` করুন **অথবা** `QDRANT_HOST=qdrant` env সেট করুন। অগ্রাধিকারের নিয়মগুলোর জন্য [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) দেখুন (settings টেবিল → env var → ডিফল্ট)।
+**সক্রিয়করণ:** UI সেটিংসে `qdrantEnabled = true` ফ্লিপ করুন** বা** সেট `QDRANT_HOST=qdrant` env. অগ্রাধিকার নিয়মের জন্য [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) দেখুন (সেটিংস টেবিল → env var → ডিফল্ট)।
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example`-এর 1672-1683 লাইন দেখুন)।
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` লাইন 1672-1683 দেখুন)।
 
-### `bifrost` — Bifrost Tier-1 রাউটার Sidecar
+### `bifrost` — Bifrost Tier-1 রাউটার সাইডকার
 
-**কখন চালু করবেন:**
+**কখন ফ্লিপ করতে হবে:**
 
-- আপনি ≥3টি `omniroute` রেপ্লিকা চালান এবং একটি একক Go প্রসেসে provider rotation কেন্দ্রীভূত করতে চান।
-- সব রেপ্লিকাজুড়ে upstream-provider অনুরোধের জন্য একটি একক audit/logging ইন্টারফেস চান।
-- OmniRoute রেপ্লিকাগুলো থেকে স্বাধীনভাবে Tier-1 রাউটিং স্তরের অনুভূমিক স্কেলিং চান।
+- আপনি ≥ 3 `omniroute` রেপ্লিকা চালান এবং একটি একক Go প্রক্রিয়াতে প্রদানকারীর ঘূর্ণন কেন্দ্রীভূত চান।
+- আপনি সমস্ত প্রতিলিপি জুড়ে আপস্ট্রিম-প্রদানকারীর অনুরোধের জন্য একটি একক audit/logging পৃষ্ঠ চান।
+- আপনি Tier-1 রাউটিং স্তরের অনুভূমিক স্কেলিং চান OmniRoute প্রতিলিপিগুলি থেকে স্বাধীন।
 
-**এটি যা যোগ করে:**
+**এটা কি যোগ করে:**
 
-| সার্ভিস   | ইমেজ                              | পোর্ট  | নোট                                                                 |
+| সেবা      | ছবি                               | বন্দর  | নোট                                                                 |
 | --------- | --------------------------------- | ------ | ------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-ভিত্তিক Tier-1 রাউটার; স্থায়ী লগ ভলিউম `omniroute_bifrost_logs` |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | গো-ভিত্তিক Tier-1 রাউটার; ক্রমাগত লগ ভলিউম `omniroute_bifrost_logs` |
 
-**সক্রিয়করণ:** `.env.example`-এ `BIFROST_BASE_URL=http://bifrost:8080` সেট করুন। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)-এ বিদ্যমান sidecar প্রক্সি রুটটি (PR #4381-এ যোগ করা হয়েছে) এটি স্বয়ংক্রিয়ভাবে গ্রহণ করবে।
+**সক্রিয়করণ:** `.env.example` এ `BIFROST_BASE_URL=http://bifrost:8080` সেট করুন। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) এ বিদ্যমান সাইডকার প্রক্সি রুট ( PR #4381 এ যোগ করা হয়েছে) এটি স্বয়ংক্রিয়ভাবে তুলে নেবে।
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example`-এর 1685-1695 লাইন দেখুন)।
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` লাইন 1685-1695 দেখুন)।
 
 ## এই PR স্পষ্টভাবে যা করে না
 

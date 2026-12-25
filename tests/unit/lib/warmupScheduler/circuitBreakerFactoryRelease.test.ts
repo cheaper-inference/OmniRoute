@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import net from "node:net";
+import { INFO_REPLY, startFakeRedis } from "../../../_helpers/fakeRedisServer.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-warmup-release-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -36,32 +36,8 @@ test.after(() => {
  * INFO is answered for real. Refusing it too leaves ioredis waiting on a
  * ready-check that `connectTimeout` does not bound.
  */
-function startProbeRefusingRedis(): Promise<{
-  port: number;
-  socketClosed: () => boolean;
-  close: () => void;
-}> {
-  return new Promise((resolve) => {
-    let closed = false;
-    const server = net.createServer((socket) => {
-      socket.on("close", () => {
-        closed = true;
-      });
-      socket.on("error", () => {});
-      socket.on("data", (buf) => {
-        if (buf.toString().toLowerCase().includes("info")) {
-          const body = "redis_version:7.0.0\r\n";
-          socket.write(`$${body.length}\r\n${body}\r\n`);
-          return;
-        }
-        socket.write("-ERR probe refused\r\n");
-      });
-    });
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as { port: number };
-      resolve({ port, socketClosed: () => closed, close: () => server.close() });
-    });
-  });
+function startProbeRefusingRedis() {
+  return startFakeRedis(([cmd]) => (cmd === "info" ? INFO_REPLY : "-ERR probe refused\r\n"));
 }
 
 async function waitUntil(cond: () => boolean, timeoutMs: number): Promise<void> {

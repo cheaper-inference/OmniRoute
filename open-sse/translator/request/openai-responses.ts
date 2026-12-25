@@ -575,10 +575,11 @@ export function openaiResponsesToOpenAIRequest(
           currentAssistantMsg.content = content;
         } else if (content != null) {
           const existingContent = currentAssistantMsg.content;
-          currentAssistantMsg.content = [
-            ...(Array.isArray(existingContent) ? existingContent : [existingContent]),
-            ...(Array.isArray(content) ? content : [content]),
-          ];
+          // A string joins as a text part: later steps drop a bare string. An empty one adds nothing.
+          currentAssistantMsg.content = [existingContent, content]
+            .flat()
+            .filter((part) => part !== "")
+            .map((part) => (typeof part === "string" ? { type: "text", text: part } : part));
         }
         if (pendingReasoningContent) {
           currentAssistantMsg.reasoning_content = appendReasoningContent(

@@ -8,7 +8,7 @@
 
 OmniRoute ay naglalantad ng isang napapalawak na balangkas ng Mga Kasanayan na nagbibigay-daan sa mga modelo ng wika (at mga operator) na bumuo ng mga magagamit muli na kakayahan — mula sa mga pagbabasa ng filesystem at mga kahilingan ng HTTP sa sandboxed code execution at na-curate na mga kasanayan sa marketplace.
 
-Ang isang kasanayan ay isang bersyon, na tinukoy ng schema na yunit ng trabaho. OmniRoute ay maaaring mag-inject ng mga kasanayan bilang mga kahulugan ng tool sa mga papalabas na kahilingan, harangin ang mga tawag sa tool na babalik mula sa modelo, patakbuhin ang tumutugmang handler, at ibalik ang resulta sa modelo upang magpatuloy ang pag-uusap. Ang modelo ay hindi kailanman nakikita ang pagpapatupad — lamang ang tool interface.
+Ang isang kasanayan ay isang bersyon, na tinukoy ng schema na yunit ng trabaho. OmniRoute ay maaaring mag-iniksyon ng mga kasanayan bilang mga kahulugan ng tool sa mga papalabas na kahilingan, harangin ang mga tawag sa tool na babalik mula sa modelo, patakbuhin ang tumutugmang handler, at, sa mga hindi pag-stream na kahilingan na naka-on ang loop ng tool na pagmamay-ari ng server, ibalik ang resulta sa modelo upang magpatuloy ang pag-uusap (tingnan [ang Streaming at ang Server-Owned Tool Loop](#streaming-and-the-server-owned-tool-loop) ). Ang modelo ay hindi kailanman nakikita ang pagpapatupad — lamang ang tool interface.
 
 ---
 
@@ -34,43 +34,44 @@ Para sa Agent Skills catalog, generator, MCP tools, at A2A skill, tingnan ang [d
 
 ---
 
-## Mga Konsepto
+## Mga konsepto
 
 ### Mga Pinagmumulan ng Kasanayan
 
-Magkakasamang umiiral sa iisang registry ang tatlong pinagmumulan ng mga kasanayan:
+Tatlong mapagkukunan ng mga kasanayan ang magkakasamang nabubuhay sa parehong registry:
 
-1. **Mga built-in na kasanayan** (`src/lib/skills/builtins.ts`) — kasama sa OmniRoute. Sinasaklaw ang mga karaniwang kaso:
-   - `file_read`, `file_write` — sandbox workspace para sa bawat API key sa ilalim ng `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — papalabas na HTTP sa pamamagitan ng `safeOutboundFetch` na may `guard: "public-only"`
-   - `web_search` — naisasaksak na search provider na may caching (`executeWebSearch`)
-   - `eval_code` — pagpapatakbo ng `node` o `python` sa Docker sandbox
-   - `execute_command` — shell command sa Docker sandbox
-   - `browser` — scaffolding na gumagamit ng Playwright, naka-disable bilang default (`builtin/browser.ts`)
-2. **SkillsMP** (ang OmniRoute Marketplace) — kinukuha mula sa `https://skillsmp.com/api/v1/skills/search`. Nangangailangan ng `skillsmpApiKey` sa Settings.
-3. **SkillsSH** (community catalog ng `skills.sh`) — kinukuha mula sa `https://skills.sh/api/search`. Hindi kailangan ng authentication; kinukuha ang nilalaman ng SKILL.md mula sa GitHub raw.
+1. **Mga built-in na kasanayan** (`src/lib/skills/builtins.ts`) — na ipinadala kasama ng OmniRoute. Sakop ang mga karaniwang kaso:
+   - `file_read`, `file_write` — per-API-key sandbox workspace sa ilalim ng `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — papalabas na HTTP hanggang `safeOutboundFetch` na may `guard: "public-only"`
+   - `web_search` — pluggable search provider na may caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` o `python` execution
+   - `execute_command` — Docker-sandboxed shell command
+2. **SkillsMP** (ang OmniRoute Marketplace) — na kinuha mula sa `https://skillsmp.com/api/v1/skills/search`. Nangangailangan `skillsmpApiKey` sa Mga Setting.
+3. **SkillsSH** (`skills.sh` community catalog) — na kinuha mula sa `https://skills.sh/api/search`. Hindi kailangan ng auth; SKILL.md content na nakuha mula sa GitHub raw.
 
-Isang "aktibong provider" ang kumokontrol kung saang catalog nag-i-install ang dashboard (`src/lib/skills/providerSettings.ts`). Palitan ito sa ilalim ng **Settings → Memory & Skills**. Default: `skillsmp`.
+Isang "aktibong provider" ang kumokontrol kung aling katalogo ang ini-install ng dashboard mula sa (`src/lib/skills/providerSettings.ts`). Ilipat ito sa ilalim** Mga Setting → Memory & Skills** . Default: `skillsmp`.
 
 ### Pagkakakilanlan ng Kasanayan
 
-Ginagamit ng mga kasanayan ang `name@version` bilang key sa in-memory registry (`src/lib/skills/registry.ts`). Dapat semver (`^\d+\.\d+\.\d+$`) ang bersyon. Nauunawaan ng `resolveVersion()` ang `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, at mga constraint na eksaktong tumutugma.
+Ang mga kasanayan ay inilalagay ng `name@version` sa in-memory registry (`src/lib/skills/registry.ts`). Ang bersyon ay dapat na semver (`^\d+\.\d+\.\d+$`). Naiintindihan `resolveVersion()` ang mga hadlang `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, at eksaktong tugma.
 
 ### Mode ng Kasanayan
 
-May runtime mode ang bawat kasanayan na kumokontrol kung kailan ito ini-inject:
+Ang bawat kasanayan ay may runtime mode na kumokontrol kapag na-inject ito:
 
-| Mode   | Gawi                                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------------------ |
-| `on`   | Palaging ini-inject bilang depinisyon ng tool                                                                |
-| `off`  | Hindi kailanman ini-inject at hindi kailanman maaaring isagawa                                               |
-| `auto` | Binibigyan ng score batay sa papasok na request; ini-inject lamang kung score ≥ `AUTO_MIN_SCORE` (default 3) |
+| Mode   | Pag-uugali                                                                                          |
+| ------ | --------------------------------------------------------------------------------------------------- |
+| `on`   | Palaging itinuturok bilang kahulugan ng tool                                                        |
+| `off`  | Never injected, never executable                                                                    |
+| `auto` | Nakapuntos laban sa papasok na kahilingan; na-inject lang kung score ≥ `AUTO_MIN_SCORE` (default 3) |
 
-`auto` ang default para sa mga kasanayang na-install mula sa marketplace. Kapag magkasabay ang `enabled=true` at `mode="off"`, nangangahulugan itong "nakarehistro ngunit hindi aktibo" — ang pag-toggle sa `enabled` sa pamamagitan ng legacy na column ay ina-update din ang `mode` upang manatiling pare-pareho ang mas lumang mga codepath (`src/app/api/skills/[id]/route.ts`).
+`auto` ay ang default para sa mga kasanayang naka-install sa marketplace. `enabled=true` at `mode="off"` na magkasama ay nangangahulugang "nakarehistro ngunit hindi aktibo" — toggling `enabled` sa pamamagitan ng legacy column ay bumubukol din `mode` kaya ang mga mas lumang codepath ay manatiling pare-pareho (`src/app/api/skills/[id]/route.ts`).
 
-### Status (mga pagpapatakbo)
+Ang mga kasanayan ay itinuturok lamang sa mga kahilingan na OmniRoute ay tumatakbo nang hindi nag-stream, kaya ang isang kahilingan na may `"stream": true` ay karaniwang wala, anuman ang mode. Tingnan [ang Streaming at ang Server-Owned Tool Loop](#streaming-and-the-server-owned-tool-loop).
 
-Sinusubaybayan ang mga pagpapatakbo ng kasanayan sa table na `skill_executions` gamit ang mga sumusunod na status (`src/lib/skills/types.ts`):
+### Katayuan (mga pagpapatupad)
+
+Ang mga pagpapatupad ng kasanayan ay sinusubaybayan sa `skill_executions` table na may mga sumusunod na status (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache ng Registry
+### Registry Cache
 
-Ang `SkillRegistry` ay isang singleton na may 60-segundong TTL cache (`registry.ts:14`). Idempotent ang `loadFromDatabase()` at inaalis nito ang mga duplicate na sabayang call sa pamamagitan ng `pendingLoad`. Ang anumang pagsusulat (`register`/`unregister`/`unregisterById`) ay nagpapawalang-bisa sa cache. Hanapin ang mga bersyon sa pamamagitan ng `getSkillVersions(name)` at `resolveVersion(name, constraint)`.
+`SkillRegistry` ay isang singleton na may 60 segundong TTL cache (`registry.ts:14`). `loadFromDatabase()` ay idempotent at binabawasan ang mga sabay-sabay na tawag sa pamamagitan ng `pendingLoad`. Ang anumang pagsusulat (`register`/`unregister`/`unregisterById`) ay nagpapawalang-bisa sa cache. Maghanap ng mga bersyon sa pamamagitan ng `getSkillVersions(name)` at `resolveVersion(name, constraint)`.
 
-### Injection na Nakabatay sa Provider
+### Provider-Aware Injection
 
-Ang `injectSkills()` sa `src/lib/skills/injection.ts` ang entry point na nagko-convert sa mga nakarehistrong kasanayan upang maging mga depinisyon ng tool na partikular sa provider:
+`injectSkills()` sa `src/lib/skills/injection.ts` ay ang entry point na ginagawang mga nakarehistrong kasanayan sa mga kahulugan ng tool na tukoy sa provider:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Ang pangalan ng tool ay ine-encode bilang `name@version` upang mapili ng handler ang tamang bersyon kapag tinawag itong muli ng modelo.
+Ang pangalan ng tool ay naka-encode bilang `name@version` para mapili ng handler ang tamang bersyon kapag tinawag ito pabalik ng modelo.
 
-### Pagmamarka ng AUTO
+### AUTO Pagmamarka
 
-Kapag `mode="auto"`, minamarkahan ang bawat kandidatong skill batay sa konteksto ng request (`scoreAutoSkill()` sa `injection.ts`):
+Kapag `mode="auto"`, ang bawat kakayahan ng kandidato ay namarkahan laban sa konteksto ng kahilingan (`scoreAutoSkill()` sa `injection.ts`):
 
-| Signal                                                            | Mga Puntos     |
-| ----------------------------------------------------------------- | -------------- |
-| Eksaktong lumilitaw ang pangalan ng skill sa konteksto            | +6             |
-| Tumutugma ang bawat token ng pangalan sa isang token ng konteksto | +2             |
-| Tumutugma sa konteksto ang bawat substring ng tag                 | +3             |
-| Tumutugma sa konteksto ang bawat token ng paglalarawan            | +1             |
-| Tumutugma ang dahilan sa background sa isang token ng pangalan    | +2 bawat token |
-| Tumutugma ang dahilan sa background sa isang tag                  | +2 bawat token |
-| Tumutugma ang provider hint sa mga tag sa provider ng request     | +2 / −2        |
+| Signal                                                                      | Mga puntos      |
+| --------------------------------------------------------------------------- | --------------- |
+| Ang pangalan ng kasanayan ay lumilitaw na verbatim sa konteksto             | +6              |
+| Ang bawat name token ay tumutugma sa isang context token                    | +2              |
+| Ang bawat substring ng tag ay tumutugma sa konteksto                        | +3              |
+| Ang bawat token ng paglalarawan ay tumutugma sa konteksto                   | +1              |
+| Ang dahilan sa background ay tumutugma sa isang token ng pangalan           | + 2 bawat token |
+| Ang dahilan sa background ay tumutugma sa isang tag                         | + 2 bawat token |
+| Ang pahiwatig ng provider sa mga tag ay tumutugma sa kahilingan ng provider | +2 / −2         |
 
-Ini-inject ang nangungunang `AUTO_MAX_SKILLS = 5` skill na may `score >= AUTO_MIN_SCORE = 3`. Nilulutas ang mga tabla gamit ang `installCount` (pababang ayos), pagkatapos ay ayon sa pangalan sa alpabetikong ayos (`injection.ts:225-235`).
+Ang mga nangungunang kasanayan `AUTO_MAX_SKILLS = 5` na may `score >= AUTO_MIN_SCORE = 3` ay na-inject. Ang mga ugnayan ay sinira ng `installCount` (desc), pagkatapos ay alpabetikong pangalan (`injection.ts:225-235`).
 
-### Pag-intercept sa Tool Call
+### Tool Call Interception
 
-Ang `handleToolCallExecution()` sa `src/lib/skills/interception.ts` ay tinatawag ng chat handler pagkatapos magbalik ang upstream ng tugon na tumatawag sa tool:
+`handleToolCallExecution()` sa `src/lib/skills/interception.ts` ay hinihimok ng tagapangasiwa ng chat pagkatapos ibalik ng upstream ang isang tugon sa pagtawag sa tool:
 
-1. Binabasa ng `extractToolCalls()` ang mga format na partikular sa provider (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Inuuna ang pag-resolve sa mga built-in na alias ng tool (hal. `omniroute_web_search` → `web_search`). Isinasagawa nang inline ang mga built-in na handler.
-3. Ang lahat ng iba pa ay idinadaan sa `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Isinasama pabalik ang mga resulta sa tugon — mga item na `tool_results`, `function_call_output`, o mga block na `tool_result` ng Anthropic, ayon sa naaangkop.
+1. Nagbabasa `extractToolCalls()` ng mga hugis na partikular sa provider (OpenAI `tool_calls` / Mga Tugon `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Ang mga built-in na tool alias (hal. `omniroute_web_search` → `web_search`) ay unang naresolba. Ang mga built-in na handler ay tumatakbo nang inline.
+3. Anumang iba pang ruta sa pamamagitan ng `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Ang mga resulta ay pinagsama-sama pabalik sa tugon: isang `tool_results` array sa Mga Pagkumpleto ng Chat, `function_call_output` item sa Mga Tugon API, at simpleng assistant na mga text block sa Anthropic Messages, dahil tumatanggap Anthropic ng mga `tool_result` block sa mga mensahe ng user lang. Ang exception ay `omniroute_web_search`, na nagiging `server_tool_use` + `web_search_tool_result` na pares.
 
-Maaaring itakda sa `false` ang `customSkillExecutionEnabled` sa konteksto ng pagpapatupad upang payagan lamang ang built-in na pag-intercept (ginagamit ng mga request path na tahasang nagdi-disable sa mga handler na tinukoy ng user).
+`customSkillExecutionEnabled` sa konteksto ng pagpapatupad ay maaaring itakda sa `false` upang payagan lamang ang built-in na interception (ginagamit ng mga path ng kahilingan na tahasang hindi pinapagana ang mga handler na tinukoy ng user).
+
+### Streaming at ang Server-Owned Tool Loop
+
+Ang mga kasanayan at ang built-in na memory tool ay ini-inject lamang sa mga kahilingan na OmniRoute ay nagpapatakbo ng non-streaming (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute intercepts tool ay tumatawag lamang sa non-streaming path, at isang streaming client ang nagpapatakbo ng mga tool nito mismo, kaya ang isang kahilingan sa `"stream": true` ay hindi nakakakuha ng mga injected na tool at hindi kailanman binibigyan ng tool na hindi nito idineklara. Ang pagbubukod ay isang streaming Responses API client, o isang Claude client na idinala sa Cursor, na nagdedeklara ng isang `web_search` tool na pinapalitan ng OmniRoute ng sarili nitong fallback: pinapatakbo OmniRoute ang humihiling na hindi nag-stream at nire-replay ang huling sagot bilang SSE (`open-sse/handlers/chatCore.ts`), kaya sinusunod nito ang mga panuntunang hindi nag-stream sa ibaba. Ang isang streaming agent na nangangailangan ng mga kasanayan o memorya ay maaaring tumawag sa kanila sa MCP sa halip, gamit ang mga `omniroute_skills_*` tool (tingnan [MCP Tools](#mcp-tools) ) at ang `omniroute_memory_*` tools.
+
+Sa isang kahilingang hindi nag-stream, ang mangyayari pagkatapos tumawag ang modelo ng isang injected na kasanayan ay depende sa `SERVER_OWNED_TOOL_LOOP_ENABLED` feature flag ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), na naka-off bilang default:
+
+- **I-flag off (default).** Pinapatakbo OmniRoute ang kasanayan at idinaragdag ang resulta sa tugon, tulad ng inilarawan sa [Tool Call Interception](#tool-call-interception), ngunit hindi nito muling tinatawagan ang modelo, kaya hindi na nakikita ng modelo ang resulta. Sa Mga Pagkumpleto ng Chat ang tugon ay nagtatapos pa rin sa tool call ng modelo (`finish_reason: "tool_calls"`) at nagdadala ng output sa `tool_results`. Upang magpatuloy, kailangang ipadala ng kliyente ang resulta pabalik mismo.
+- **Naka-flag.** Para sa Mga Pagkumpleto ng Chat (`/v1/chat/completions`) at Anthropic Mga Mensahe (`/v1/messages`), ipapadala OmniRoute ang mga resulta ng kasanayan pabalik sa modelo at ibinabalik ang susunod na sagot ng modelo (`src/lib/skills/serverOwnedToolLoop.ts`). Gumagawa ito ng hindi hihigit sa 3 follow-up na tawag (`MAX_FOLLOW_UPS`) sa loob ng 120 segundong badyet (`LOOP_BUDGET_MS`). Ang loop ay humihinto nang maaga, at ang tugon ay nagdadala ng mga resulta ng kasanayang nakalap sa ngayon, kapag ang modelo ay tumawag din sa isang tool na idineklara ng kliyente, kapag ang output ng tool ay umabot sa limitasyon sa laki nito, o kapag ang follow-up na bilang o ang oras na badyet ay naubos.
+
+Ang loop ay tumatakbo lamang para sa dalawang APIs na iyon. Hindi ito tumatakbo para sa mga kahilingan sa streaming o para sa Mga Tugon API (`/v1/responses`), anuman ang sinasabi ng bandila (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Ang pagpapatakbo nito sa mga kahilingan sa streaming ay sinusubaybayan sa [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Nire-resolve ng `file_read` at `file_write` ang bawat path nang relatibo sa work
 
 ---
 
-## Hybrid Executor (preview)
-
-Tinutukoy ng `src/lib/skills/hybrid.ts` ang isang `HybridExecutor` na nagpapasya sa pagitan ng `direct` (nasa loob ng proseso) at `sandbox` na pagpapatupad sa bawat tawag, na may landas ng muling pagsubok na `autoUpgrade` kapag nagkaroon ng timeout/memory error. Ang mga naka-wire na implementasyon ng `directExecutor` / `sandboxRunner` ay mga stub (`executeDirect`, `executeInSandbox` ay nagbabalik ng mga placeholder object) — ituring ang module na ito bilang isang kontratang ginagawa pa lamang. Dumadaan pa rin ang aktuwal na pagpapatupad sa `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Imbakan
 
 Makikita ang schema sa dalawang migration:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Ang `handlerCode` string ay a** paghahanap ng pangalan ng handler** — hindi maipapatupad na code. Minamapa ito ng tagapagpatupad sa pamamagitan ng `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Ang mga pag-install ng marketplace ay nag-iimbak ng SKILL.md text sa field na ito bilang dokumentasyon at pagpapatupad ng ruta sa pamamagitan ng mga tool na binuo ng modelong tawag. Ang di-makatwirang pinagmulan na ibinigay ng user ay hindi sinusuri.
+Ang `handlerCode` string ay a** paghahanap ng pangalan ng handler** — hindi maipapatupad na code. Minamapa ito ng tagapagpatupad sa pamamagitan ng `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Sa halip, iniimbak ng mga pag-install ng Marketplace ang `SKILL.md` text sa field na ito: kapag tinawag ng modelo ang ganoong tool, ibinabalik OmniRoute ang text na iyon bilang resulta ng tool, hanggang 32,000 character at may abiso kung kailan ito naputol. Ang di-makatwirang pinagmulan na ibinigay ng user ay hindi sinusuri, at walang code mula sa isang marketplace ang naisasagawa.
 
 ---
 
@@ -257,21 +263,15 @@ Tingnan ang [MCP-SERVER.md](./MCP-SERVER.md) para sa pag-setup ng transport at m
 
 ---
 
-## Integrasyon ng A2A
+## Pagdaragdag ng Bagong Built-in na Kasanayan
 
-Ini-export ng `src/lib/skills/a2a.ts` ang A2A skill descriptor na `memory_aware_routing` at isang helper na `registerA2ASkill(registry)`. Ang mga custom na A2A skill ay nasa `src/lib/a2a/skills/` at ipinapadala sa pamamagitan ng `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa buong lifecycle ng task.
-
----
-
-## Pagdaragdag ng Bagong Built-in na Skill
-
-1. **Tukuyin ang handler** sa `src/lib/skills/builtins.ts` (o sa katabing file sa ilalim ng `src/lib/skills/builtin/`). Signature: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Sandboxed na code path?** Tawagin ang `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gamitin ang `normalizeImage()` laban sa allowlist.
-3. **Filesystem path?** Palaging ipadaan sa `resolveWorkspacePath(input, context)` bago galawin ang disk.
-4. **Network call?** Gamitin ang `safeOutboundFetch` na may `guard: "public-only"`; linisin ang mga header sa pamamagitan ng `sanitizeHeaders()`.
-5. **Irehistro** sa pamamagitan ng pagdaragdag ng entry sa `builtinSkills` (o pagtawag sa istilong `registerBrowserSkill(executor)` sa pag-boot).
-6. **Ikonekta ang mga built-in na tool alias** (opsyonal) sa `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) kung ibang pangalan ang inilalabas ng upstream model.
-7. **Mga test** sa `src/lib/skills/__tests__/` (Vitest).
+1. **Tukuyin ang handler** sa `src/lib/skills/builtins.ts`. Lagda: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Sandboxed code path?** Tawagan mo `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gamitin `normalizeImage()` laban sa allowlist.
+3. **path ng filesystem?** Palaging dumaan sa `resolveWorkspacePath(input, context)` bago hawakan ang disk.
+4. **Tawag sa network?** Gumamit `safeOutboundFetch` sa `guard: "public-only"`; sanitize ang mga header sa pamamagitan ng `sanitizeHeaders()`.
+5. **Magrehistro** sa pamamagitan ng pagdaragdag ng entry sa `builtinSkills`.
+6. **Wire built-in na tool alias** (opsyonal) sa `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) kung ang upstream na modelo ay naglalabas ng ibang pangalan.
+7. **Mga pagsubok** sa `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Ini-export ng `src/lib/skills/a2a.ts` ang A2A skill descriptor na `memory_aware_
 
 ---
 
-## Lifecycle ng Pagpapatupad (v3.8.16+)
+## Lifecycle ng Pagpapatupad (v3.8.16 +)
 
-Ang `SkillExecutor` (`src/lib/skills/executor.ts`) ay isang **singleton** na namamahala sa bawat invocation ng skill. Mahalagang maunawaan ang lifecycle nito para sa pag-debug ng mga timeout, retry, at estado ng pagpapatupad.
+Ang `SkillExecutor` (`src/lib/skills/executor.ts`) ay a** singleton** na namamahala sa bawat invocation ng kasanayan. Ang pag-unawa sa lifecycle nito ay mahalaga para sa pag-debug ng mga timeout, muling pagsubok, at estado ng pagpapatupad.
 
-### Ang 5-Yugtong Lifecycle
+### Ang 5-Stage Lifecycle
 
 ```
-   tinawag ang execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← nakapila, hindi pa nasisimulan (nagawa na ang row sa DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ simulan ang handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← tinawag ang handler na may timeout
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (wala nang ibang landas — pinatigil ng parent)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Na-update ang row sa DB gamit ang status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Default na Configuration
 
-| Setting      | Default       | Maaaring i-configure sa pamamagitan ng |
-| ------------ | ------------- | -------------------------------------- |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`         |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)`   |
+| Setting   | Default       | Nako-configure sa pamamagitan ng |
+| --------- | ------------- | -------------------------------- |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)`   |
 
-> **Mahalaga**: Singleton ang executor — ang pagtawag sa `setTimeout()` ay nakaaapekto sa lahat ng susunod na invocation sa buong sistema. Kasalukuyang hindi sinusuportahan ang mga timeout na partikular sa bawat skill; kung kailangan mo ng magkakaibang timeout para sa bawat skill, magsumite ng magkakahiwalay na proseso o i-fork ang executor.
+> **Mahalaga** : Ang executor ay isang singleton — na tumatawag sa `setTimeout()` na nakakaapekto sa lahat ng kasunod na invocations sa buong mundo. Kasalukuyang hindi sinusuportahan ang mga timeout sa bawat kasanayan; kung kailangan mo ng iba't ibang timeout bawat kasanayan, magsumite ng hiwalay na mga proseso o i-fork ang executor.
 
-### Mga Value ng Status
+### Mga Halaga ng Katayuan
 
-Mula sa `src/lib/skills/types.ts`:
+mula sa `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Nakapila, hindi pa nasisimulan
-  RUNNING = "running", // Tinawag ang handler
-  SUCCESS = "success", // Nagbalik ang handler ng wastong output
-  ERROR = "error", // Nag-throw ng exception ang handler
-  TIMEOUT = "timeout", // Lumampas sa timeout ng executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Tandaan**: Ang status na `TIMEOUT` ay tinukoy sa enum ngunit **hindi talaga isinusulat sa DB** ng kasalukuyang implementasyon ng executor — lumilitaw ang mga timeout bilang `ERROR` na may mensaheng `"Skill execution timed out"`. Nakalaan ang status enum para sa paggamit sa hinaharap.
+> **Tandaan** : Ang `TIMEOUT` status ay tinukoy sa enum ngunit ay** hindi talaga nakasulat sa DB** sa pamamagitan ng kasalukuyang pagpapatupad ng executor — timeouts lumalabas bilang `ERROR` na may mensahe `"Skill execution timed out"`. Ang status enum ay nakalaan para magamit sa hinaharap.
 
-### Pagsusuri sa mga Pagpapatupad
+### Pag-inspeksyon sa mga Pagbitay
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Kunin ang isang partikular na pagpapatupad ayon sa ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Ilista ang mga kamakailang pagpapatupad para sa isang API key
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Bilangin ang kabuuang mga pagpapatupad
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Gawi ng Retry
+### Subukan muli ang Gawi
 
-Naka-store ang setting na `maxRetries` ngunit **hindi ito kasalukuyang ginagamit** ng method na `execute()` ng executor — iisang pagtatangka lamang ang ginagawa nito. Inilalantad ang value na `maxRetries` para sa implementasyon sa hinaharap at para sa mga hook na nais itong basahin.
+Ang tagapagpatupad ay hindi muling sumubok. Ang pamamaraang `execute()` nito ay gumagawa ng isang pagsubok. `maxRetries` ay isang field pa rin ng skill config (`SkillConfigSchema` sa `src/lib/skills/schemas.ts`, default `3`), ngunit hindi ito binabasa ng executor.
 
-Sa ngayon, kailangang ipatupad ang mga retry sa loob mismo ng skill handler. Ang mga built-in na
-skill ay nakarehistro sa executor (hal. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` sa `src/lib/skills/builtin/`); anumang handler
-ang irehistro mo ay maaaring mag-wrap ng sarili nitong retry loop:
+Sa ngayon, dapat na ipatupad ang mga muling pagsubok sa loob mismo ng skill handler. Ang mga built-in na kasanayan ay nakarehistro laban sa tagapagpatupad (hal. `registerBuiltinSkills(executor)`); alinmang handler ang iyong irehistro ay maaaring mag-wrap ng sarili nitong retry loop:
 
 ```ts
-// sa loob ng isang skill handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ dokumentong ito; walang float na threshold na gaya ng `0.6` at walang pagmamarka
 
 ---
 
-## Catalog ng mga Built-in na Skill
+## Built-in na Skills Catalog
 
-Kasama sa OmniRoute ang isang piniling hanay ng mga built-in na skill sa `src/lib/skills/builtin/`. Narito ang mga pinakakaraniwan:
+OmniRoute ships na may na-curate na hanay ng mga built-in na kasanayan (`src/lib/skills/builtins.ts`). Ang pinakakaraniwan:
 
-### Skill sa Browser Automation
+### Iba pang Mga Built-in na Kategorya
 
-Nagbibigay ang browser skill (`src/lib/skills/builtin/browser.ts`) ng headless browser automation sa pamamagitan ng Playwright/Puppeteer. **Ipinatupad na ito ngunit hindi kasama sa default na catalog ng mga skill** — upang magamit ito, hiwalay na i-install ang browser extension plugin.
+| Kategorya    | Mga kasanayan                                           | Mode   |
+| ------------ | ------------------------------------------------------- | ------ |
+| Mag-file I/O | `file_read`, `file_write`                               | AUTO   |
+| HTTP         | `http_request`                                          | AUTO   |
+| Maghanap     | `web_search`                                            | AUTO   |
+| Code Exec    | `eval_code` (naka-sandbox na JavaScript/Python)         | HYBRID |
+| Sistema      | `execute_command` (naka-sandbox na CLI na pagpapatupad) | MANUAL |
 
-```ts
-// Paganahin sa iyong config
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Palaging mangailangan ng tahasang pagpapatupad
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s para sa pag-load ng mga page
-  maxRetries: 1,
-};
-```
+### Pagdaragdag ng Custom na Kasanayan
 
-### Iba Pang mga Built-in na Kategorya
-
-| Kategorya            | Mga Skill                                               | Mode   |
-| -------------------- | ------------------------------------------------------- | ------ |
-| File I/O             | `file_read`, `file_write`                               | AUTO   |
-| HTTP                 | `http_request`                                          | AUTO   |
-| Paghahanap           | `web_search`                                            | AUTO   |
-| Pagpapatupad ng Code | `eval_code` (naka-sandbox na JavaScript/Python)         | HYBRID |
-| System               | `execute_command` (naka-sandbox na pagpapatupad ng CLI) | MANUAL |
-
-### Pagdaragdag ng Custom na Skill
-
-Tingnan ang [Plugin SDK at Integrasyon ng mga Skill](./PLUGIN_SDK.md) upang malaman kung paano magdagdag ng custom na skill sa pamamagitan ng plugin system.
+Tingnan ang [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) para sa kung paano magdagdag ng custom na kasanayan sa pamamagitan ng plugin system.
 
 ---
 

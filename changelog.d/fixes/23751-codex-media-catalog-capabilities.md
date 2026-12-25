@@ -1,1 +1,0 @@
-- **fix(api):** `/v1/models` lists image input for the Codex image models, no chat tools or reasoning for `codex/transcribe`, and input/output modalities for effort variants of synced-only models ([#23751](https://github.com/cheaper-inference/OmniRoute/pull/23751)) — thanks @admiraldata

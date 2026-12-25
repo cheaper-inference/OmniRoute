@@ -4,9 +4,9 @@
 
 ---
 
-> Server protokolu Model Context Protocol so 110 nástrojmi pre smerovanie, cache, kompresiu, pamäť, zručnosti, proxy, pool, Radar a operácie zdrojov kontextu.
+> Server protokolu Model Context Protocol so 129 nástrojmi pre smerovanie, cache, kompresiu, pamäť, zručnosti, proxy, pool, Radar a operácie zdrojov kontextu.
 >
-> Zdroj pravdy: `open-sse/mcp-server/server.ts` vypočítava **110 unikátnych nástrojov** pomocou `countUniqueMcpTools()`: 45 kanonických definícií (vrátane šiestich nástrojov životného cyklu CCR, trojice agent-skills, `omniroute_radar_catalog` a `omniroute_x_search`), plus pamäť (3), zručnosti (4), GitHub zručnosti (3), pool (6), gamifikácia (8), pluginy (8), Notion (6), Obsidian (22), lokálny korpus (3) a dva nástroje na kompresiu len pre RTK.
+> Zdroj pravdy: `open-sse/mcp-server/server.ts` počíta odlišné názvy nástrojov so `countUniqueMcpTools()`. Spája kanonické definície v `schemas/tools.ts` s pamäťou, zručnosťami, zručnosťami agentov, zručnosťami GitHub, poolom, gamifikáciou, pluginom, Notion, Obsidian, lokálnym korpusom, kompresiou a modulmi Rosebud. Nástroj definovaný vo viac ako jednom module sa počíta raz. Pre aktuálne číslo spustite `npm run facts -- --key=code.mcpTools` zo zdroja.
 
 ## Inštalácia
 
@@ -50,6 +50,8 @@ Server MCP odhaľuje tri transporty, všetky podporované tou istou továrňou `
 Aktívny transport HTTP (`sse` alebo `streamable-http`) je vybraný nastavením `mcpTransport`. Prepínanie prenosov zatvorí existujúce relácie na druhom prenose.
 
 ### Vzdialený prístup (vynechanie rozsahu správy)
+
+[Aktívum Rosebud a herné nástroje](../providers/ROSEBUD.md) vyžadujú poverenie pre správu a miestneho alebo LAN volajúceho. Platia aj obmedzenia pripojenia kľúča API.
 
 `/api/mcp/*` je vo vrstve LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Route guard rozpozná spätnú slučku a dôveryhodných súkromných LAN partnerov. Ostatní klienti môžu dosiahnuť prenosy, keď je aktivovaný nakonfigurovaný `/api/mcp/` bypass a predstavujú `Authorization: Bearer <api-key>` s `mcp:connect`, `manage` alebo `admin`. Overená relácia dashboardu môže tiež uspokojiť toto obídenie.
 
@@ -238,9 +240,7 @@ Definované v `open-sse/mcp-server/tools/agentSkillTools.ts`. Podporené `src/li
 
 ## Súvisiace frameworky (v3.8.0)
 
-Vyššie uvedený inventár nástrojov MCP (110 unikátnych nástrojov, vypočítaných pomocou `countUniqueMcpTools()`) je zámerne
-obmedzený na operácie smerovania/cache/kompresie/pamäte/zručností/proxy/kontextového zdroja za behu. Dva susedné
-frameworky sa dodávajú spolu so serverom MCP vo verzii v3.8.0 a sú dokumentované samostatne:
+Vyššie uvedený inventár nástrojov MCP (počítaný podľa `countUniqueMcpTools()`) je zámerne obmedzený na operácie routing/cache/compression/memory/skills/proxy/context-source za behu. Dva susedné rámce sa dodávajú spolu so serverom MCP vo verzii 3.8.0 a sú zdokumentované samostatne:
 
 ### Cloudoví agenti
 
@@ -434,7 +434,7 @@ Registry nástrojov, výziev a zdrojov MCP môžu komprimovať popisy v čase re
 
 Kompresia popisu zmenšuje metadáta každého nástroja; **redukcia kardinality nástrojov** ide o krok ďalej tým, že znižuje _počet_ oznamovaných nástrojov. Inzerovanie menšieho počtu nástrojov v manifeste `tools/list` znižuje náklady na tokeny na požiadavku, ktoré model klienta platí za katalóg nástrojov (kompresia "vrstvy 5"). Implementácia je čistý, bezstavový filter v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), zapojený do registračnej slučky v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Voliteľné, predvolene vypnuté.** Filter sa spustí len vtedy, ak je nastavená aspoň jedna z dvoch premenných prostredia; ak nie je nastavená žiadna, všetkých 110 nástrojov sa oznámi nezmenených.
+**Voliteľné, predvolene vypnuté.** Filter sa spustí len vtedy, ak je nastavená aspoň jedna z dvoch premenných prostredia; ak nie je nastavená žiadna, všetkých 129 nástrojov sa oznámi nezmenených.
 
 | Premenná         | Režim                                                                                          |
 | :--------------- | :--------------------------------------------------------------------------------------------- |

@@ -64,7 +64,7 @@ REDIS_KEY_PREFIX=omniroute:
 
 ## რეკომენდირებული წარმოების ტიუნინგი
 
-### 1. კავშირის ფონდი / კლიენტის ოფციები (ioredis `Redis` კონსტრუქტორი)
+### 1. კავშირის ფონდი / კლიენტის პარამეტრები (ioredis `Redis` კონსტრუქტორი)
 
 მიმდინარე კოდი ქმნის ერთ `new Redis(url)` მორგებული ვარიანტების გარეშე. საწარმოო მრავალ რეპლიკა განლაგებისთვის, ჩაატარეთ კლიენტის ქარხანა კოდით ან შეფუთეთ `getRedisClient()`:
 
@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**გაცვლა `maxmemory-policy allkeys-lru` სთვის:** Auth ქეში ჩანაწერები შეიძლება ამოღებულ იქნეს მეხსიერების წნევის ქვეშ. ეს არის უსაფრთხო — `setCachedApiKey` ყოველთვის ხელახლა ივსება გამოტოვებისას და SQLite სარეზერვო ვარიანტი ავტორიტეტულია. სიჩქარის შემზღუდველი Lua სკრიპტი ქმნის პატარა გასაღებებს, რომლებიც მოკლევადიანია დიზაინით.
+**გაცვლა `maxmemory-policy allkeys-lru` სთვის:** Auth ქეში ჩანაწერები შეიძლება ამოღებულ იქნეს მეხსიერების წნევის ქვეშ. ეს არის უსაფრთხო — `setCachedApiKey` ყოველთვის ხელახლა ივსება გამოტოვებისას და SQLite სარეზერვო ვარიანტი ავტორიტეტულია. სიჩქარის შემზღუდველი Lua სკრიპტი ქმნის მცირე კლავიშებს, რომლებიც მოკლევადიანია დიზაინით.
 
 ### 3. Docker შეწერის პარამეტრები
 
-prod compose (`docker-compose.prod.yml`) იყენებს `redis:8.6.2-alpine`. დამატება:
+prod compose (`docker-compose.prod.yml`) იყენებს `redis:8.8.5-alpine`. დამატება:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -141,7 +141,7 @@ redis:
 
 ### 4. მრავალ ინსტანციის / სკალირების მოსაზრებები
 
-**ერთი Redis ყველა რეპლიკისთვის** — სიჩქარის შემზღუდველი Lua სკრიპტი დამოკიდებულია ერთ ავტორიტეტულ საკვანძო სივრცეზე. მრავალი Redis შემთხვევა რეპლიკების უკან დაკარგავს ატომურობას და გააორმაგებს ბიუჯეტს. გამოიყენეთ ერთი Redis (ან Redis Sentinel კლასტერი failover-ით) ყველა აპლიკაციის ასლისთვის.
+**ერთი Redis ყველა რეპლიკისთვის** — სიჩქარის შემზღუდველი Lua სკრიპტი დამოკიდებულია ერთი ავტორიტეტული გასაღების სივრცეზე. მრავალი Redis შემთხვევა რეპლიკების უკან დაკარგავს ატომურობას და გააორმაგებს ბიუჯეტს. გამოიყენეთ ერთი Redis (ან Redis Sentinel კლასტერი failover-ით) ყველა აპლიკაციის ასლისთვის.
 
 **კავშირის რაოდენობა:** თითოეული განაცხადის რეპლიკა იხსნება** 2 TCP კავშირი** Redis მდე (განაკვეთის შემზღუდველი კლიენტი + კვოტის მაღაზიის კლიენტი). 10 რეპლიკაზე → 20 კავშირზე, ნაგულისხმევი Redis მაგალითის 10k კავშირის ჭერის ფარგლებში.
 
@@ -166,9 +166,9 @@ redis:
 
 ### 6. Redis-თავსებადი სერვერები
 
-აქ გამოყენებული ნებისმიერი სერვერი უნდა აწარმოებდეს Lua სკრიპტებს: სიჩქარის შემზღუდველი არის ერთი `EVAL`. სერვერზე Lua-ს გარეშე, `checkRateLimit()` აღრიცხავს `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` და ითვლის თითოეულ პროცესს, ასე რომ, თითოეული რეპლიკა დამოუკიდებლად ახორციელებს ლიმიტს. არჩევის გაზიარებული სესიის მსგავსების მაღაზია (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ასევე კითხულობს და განაახლებს პინებს `EVAL` ით; ლუას გარეშე ის იწერს `[SESSION_AFFINITY] Redis error; falling back to SQLite.` და თითოეული რეპლიკა ინახავს საკუთარ ქინძისთავებს. სხვა სამუშაო დატვირთვები იყენებს უბრალო ბრძანებებს (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, ჰეშები და ნაკრები), ხოლო სემანტიკური ქეშის Redis backend არ აგზავნის `FT.*` ბრძანებებს.
+აქ გამოყენებული ნებისმიერი სერვერი უნდა აწარმოებდეს Lua სკრიპტებს: სიჩქარის შემზღუდველი არის ერთი `EVAL`. სერვერზე Lua-ს გარეშე, `checkRateLimit()` აღრიცხავს `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` და ითვლის თითოეულ პროცესს, ასე რომ, თითოეული რეპლიკა დამოუკიდებლად ახორციელებს ლიმიტს. გაზიარებული სესია-აფინიტობის მაღაზია (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ასევე კითხულობს და განაახლებს პინებს `EVAL` ით; ლუას გარეშე ის იწერს `[SESSION_AFFINITY] Redis error; falling back to SQLite.` და თითოეული რეპლიკა ინახავს საკუთარ ქინძისთავებს. სხვა სამუშაო დატვირთვები იყენებს უბრალო ბრძანებებს (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, ჰეშები და ნაკრები), ხოლო სემანტიკური ქეშის Redis backend არ აგზავნის `FT.*` ბრძანებებს.
 
-დატესტილია OmniRoute 3.8.52-ით: KiviDB 1.2.0 თავისი Lua გამოსახულებით (`kividb/kividb:v1.2.0-lua`). სიჩქარის შემზღუდველი (მათ შორის მეორე პროცესის გაზიარების მრიცხველები), auth cache, quota store, warmup circuit breaker, semantic cache store და `/v1/chat/completions` მოთხოვნა ჩატის დამმუშავებლის მეშვეობით, გაიარა 19 შემოწმებიდან 18, რომელიც გადადის Redis 8.10.3-ზე. ის, რომელიც განსხვავდება: `INCRBYFLOAT` ინახავს `0.1 + 0.2` როგორც `0.30000000000000004` სადაც Redis ინახავს `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). კვოტის მაღაზია აანალიზებს ორივეს `parseFloat` ით, მაგრამ ეს ორი რიცხვი განსხვავდება ბოლო ციფრებში, ამიტომ შედარება, რომელიც ზუსტად ხვდება კვოტის ზღვარზე, შეიძლება სხვაგვარად გამოვიდეს. Sesion-affinity store არ იყო ამ გაშვების ნაწილი. ( [დაყენება](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [შედეგები](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+დატესტილია OmniRoute 3.8.52-ით: KiviDB 1.2.0 თავისი Lua გამოსახულებით (`kividb/kividb:v1.2.0-lua`). სიჩქარის შემზღუდველი (მათ შორის მეორე პროცესის გაზიარების მრიცხველები), auth cache, quota store, warmup circuit breaker, semantic cache store და `/v1/chat/completions` მოთხოვნა ჩატის დამმუშავებლის მეშვეობით, გაიარა 19 შემოწმებიდან 18, რომელიც გადადის Redis 8.10.3-ზე. ის, რომელიც განსხვავდება: `INCRBYFLOAT` ინახავს `0.1 + 0.2` როგორც `0.30000000000000004` სადაც Redis ინახავს `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). კვოტის მაღაზია აანალიზებს ორივეს `parseFloat` ით, მაგრამ ეს ორი რიცხვი განსხვავდება ბოლო ციფრებში, ამიტომ შედარება, რომელიც ზუსტად ხვდება კვოტის ზღვარზე, შეიძლება სხვაგვარად გამოვიდეს. Sesion-affinity store არ იყო ამ პერსპექტივის ნაწილი. ( [დაყენება](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [შედეგები](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite სარეზერვო                                            |
 | `src/lib/quota/redisQuotaStore.ts` | ცალკე Redis კლიენტი არასავალდებულო კვოტის მაღაზიისთვის                         |
 | `src/lib/quota/storeFactory.ts`    | გადართვა `sqlite` და `redis` კვოტის დრაივერებს შორის                           |
-| `docker-compose.prod.yml`          | Prod Redis კონტეინერი (სურათი `redis:8.6.2-alpine`)                            |
+| `docker-compose.prod.yml`          | Prod Redis კონტეინერი (სურათი `redis:8.8.5-alpine`)                            |
 | `.env.example`                     | Redis env vars დოკუმენტაცია                                                    |
 | `src/app/api/local/redis/`         | API მარშრუტები დეველოპერის კონტეინერის ორკესტრირებისთვის                       |
 | `bin/cli/commands/redis.mjs`       | CLI ბრძანებებს დეველ კონტეინერების ორკესტრირებისთვის                           |
