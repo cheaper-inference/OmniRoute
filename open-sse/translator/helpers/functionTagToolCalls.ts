@@ -20,8 +20,9 @@ const PARAMETER_OPEN = "<parameter=";
 const PARAMETER_CLOSE = "</parameter>";
 const MAX_NAME_LENGTH = 256;
 const TAG_NAME = /^[^\s<>"'=]+$/;
-/** The tags that decide where a value ends, see followTag. */
+/** The tags that decide where a value ends, see followValueTag. */
 const VALUE_TAGS = /<\/?tool_call>|<parameter=[^\s<>"'=]{1,256}>|<\/parameter>/g;
+const QUOTED_FUNCTION_OPEN = /^\s*<function=[^\s<>"'=]{1,256}>/;
 
 export type FunctionTagScan =
   /** The body is not a `<function=…>` body at all. */
@@ -53,9 +54,20 @@ type OpenValue = {
   start: number;
   /** Where to look for the next tag. */
   pos: number;
-  /** The blocks quoted in the value that are open, see followTag. */
-  quoted: boolean[];
+  /** The `<tool_call>` blocks quoted in the value that are open, the innermost one last. */
+  quoted: QuotedBlock[];
 };
+
+type QuotedBlock = {
+  start: number;
+  /** Where the tag after the last one starts, for a `<function=…>` body. */
+  pos: number;
+  isParameterOpen: boolean;
+  /** Set at the first tag in the block: only then has the start of its body arrived for sure. */
+  isJson?: boolean;
+};
+
+type TagRole = "content" | "close" | "malformed";
 
 function skipWhitespace(text: string, from: number): number {
   let pos = from;
@@ -88,26 +100,69 @@ function unwrapValue(value: string): string {
   return value.replace(/^\r?\n/, "").replace(/\r?\n$/, "");
 }
 
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openQuotedBlock(tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
+  const start = tag.index + tag[0].length;
+  quoted.push({ start, pos: start, isParameterOpen: false });
+  return "content";
+}
+
+/** Follow a tag in the JSON body of a quoted block. Only the end of the block matters. */
+function followJsonTag(text: string, tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
+  if (tag[0] === TOOL_CALL_OPEN) return openQuotedBlock(tag, quoted);
+  if (tag[0] !== TOOL_CALL_CLOSE) return "content";
+  const block = quoted.pop();
+  return isJson(text.slice(block.start, tag.index)) ? "content" : "malformed";
+}
+
+/** Follow a tag between the parameters of a quoted `<function=…>` body. */
+function followFunctionTag(text: string, tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
+  const block = quoted[quoted.length - 1];
+  if (block.pos === block.start) {
+    const open = QUOTED_FUNCTION_OPEN.exec(text.slice(block.start, tag.index));
+    if (!open) return "malformed";
+    block.pos += open[0].length;
+  }
+  const between = text.slice(block.pos, tag.index).trim();
+  if (tag[0].startsWith(PARAMETER_OPEN) && between === "") {
+    block.isParameterOpen = true;
+    return "content";
+  }
+  if (tag[0] === TOOL_CALL_CLOSE && between === FUNCTION_CLOSE) {
+    quoted.pop();
+    return "content";
+  }
+  return "malformed";
+}
+
 /**
  * Follow one tag of a value. A value may quote whole `<tool_call>` blocks, also inside each
- * other. Each entry of `quoted` is an open block and tells whether a parameter is open in it.
- *
- * A `</tool_call>` while a parameter is open, in the value itself or in a quoted block, means
- * that a call ended without closing its parameter. Reading on would run the outer call with the
- * text that follows as its value, as soon as that text mentions the closing tags.
+ * other. Such a block has to be complete, with a JSON or a `<function=…>` body: any other
+ * `<tool_call>` or `</tool_call>` means that the call ended without closing its parameter.
+ * Reading on would run it with the text that follows as its value, as soon as that text
+ * mentions the closing tags.
  */
-function followTag(tag: string, quoted: boolean[]): "content" | "close" | "malformed" {
-  const innermost = quoted.length - 1;
-  if (tag === TOOL_CALL_OPEN) {
-    quoted.push(false);
-  } else if (tag === TOOL_CALL_CLOSE) {
-    // Also when nothing is quoted: then the open parameter is the one of the value.
-    if (quoted.pop() !== false) return "malformed";
-  } else if (innermost === -1) {
-    if (tag === PARAMETER_CLOSE) return "close";
-  } else {
-    quoted[innermost] = tag !== PARAMETER_CLOSE;
+function followValueTag(text: string, tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
+  const block = quoted[quoted.length - 1];
+  if (block && !block.isParameterOpen) {
+    block.isJson ??= text[skipWhitespace(text, block.start)] === "{";
+    return block.isJson ? followJsonTag(text, tag, quoted) : followFunctionTag(text, tag, quoted);
   }
+  // Inside a parameter, of the call itself or of the innermost quoted one.
+  if (tag[0] === TOOL_CALL_OPEN) return openQuotedBlock(tag, quoted);
+  if (tag[0] === TOOL_CALL_CLOSE) return "malformed";
+  if (tag[0] !== PARAMETER_CLOSE) return "content";
+  if (!block) return "close";
+  block.isParameterOpen = false;
+  block.pos = tag.index + tag[0].length;
   return "content";
 }
 
@@ -121,7 +176,7 @@ function findParameterClose(text: string, value: OpenValue): number | "incomplet
   VALUE_TAGS.lastIndex = value.pos;
   for (let tag = VALUE_TAGS.exec(text); tag; tag = VALUE_TAGS.exec(text)) {
     value.pos = VALUE_TAGS.lastIndex;
-    const role = followTag(tag[0], value.quoted);
+    const role = followValueTag(text, tag, value.quoted);
     if (role === "close") return tag.index;
     if (role === "malformed") return role;
   }
