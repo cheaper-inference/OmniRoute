@@ -32,8 +32,7 @@ const { shouldTripProviderBreakerForResult } =
 const { projectPublicErrorIdentifier } =
   await import("../../open-sse/utils/publicErrorIdentifiers.ts");
 const { translateRequest } = await import("../../open-sse/translator/index.ts");
-const { requiresQoderHttpTransport, hasQoderLegacyFunctions } =
-  await import("../../open-sse/services/qoderCapabilities.ts");
+const { qoderSelectionRequirements } = await import("../../open-sse/services/qoderCapabilities.ts");
 const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
 const { getProviderRuntimeStatus } = await import("../../src/app/api/providers/[id]/test/route.ts");
 
@@ -296,10 +295,7 @@ test("a legacy `functions` request skips an opted-in PAT and lands on a DashScop
   };
   const both = [opted.id, dashscope.id];
   const forBody = (body: Record<string, unknown>) =>
-    getProviderCredentials("qoder", null, both, "kimi-k3", {
-      requireToolCalling: requiresQoderHttpTransport(body),
-      requireLegacyFunctions: hasQoderLegacyFunctions(body),
-    });
+    getProviderCredentials("qoder", null, both, "kimi-k3", qoderSelectionRequirements(body));
   assert.equal((await forBody(legacyBody))?.connectionId, dashscope.id);
   assert.equal((await forBody(toolBody))?.connectionId, opted.id);
 });

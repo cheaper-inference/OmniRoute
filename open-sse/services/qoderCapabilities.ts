@@ -102,6 +102,17 @@ export function requiresQoderHttpTransport(body: unknown): boolean {
   return hasQoderCallerTools(body) || hasQoderImageParts(body);
 }
 
+/** Credential-selection options for a request: which Qoder connections are able to serve it. */
+export function qoderSelectionRequirements(body: unknown): {
+  requireToolCalling: boolean;
+  requireLegacyFunctions: boolean;
+} {
+  return {
+    requireToolCalling: requiresQoderHttpTransport(body),
+    requireLegacyFunctions: hasQoderLegacyFunctions(body),
+  };
+}
+
 export function hasQoderCallerTools(body: unknown): boolean {
   if (!body || typeof body !== "object") return false;
   const request = body as Record<string, unknown>;
