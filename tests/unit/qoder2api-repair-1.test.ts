@@ -243,6 +243,11 @@ test("translateRequest keeps an empty-content legacy history paired for an opted
   assert.equal(calls.length, 2, JSON.stringify(messages));
   assert.equal(results.length, 2, JSON.stringify(messages));
   const callIds = calls.map((m) => (m.tool_calls as Array<{ id: string }>)[0].id);
+  assert.ok(
+    callIds.every((id) => typeof id === "string" && id.length > 0),
+    callIds.join()
+  );
+  assert.equal(new Set(callIds).size, callIds.length, "call ids are distinct");
   assert.deepEqual(
     results.map((m) => m.tool_call_id),
     callIds

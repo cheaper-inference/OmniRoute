@@ -354,6 +354,7 @@ test("a legacy function_call / function-result history is sent as paired tool_ca
   assert.deepEqual(call.function, { name: "lookup", arguments: "{}" });
   assert.equal(call.type, "function");
   assert.equal(messages[2].role, "tool");
+  assert.ok(typeof call.id === "string" && call.id.length > 0, "the call has a generated id");
   assert.equal(messages[2].tool_call_id, call.id);
   assert.equal(messages[2].content, "42");
   assert.deepEqual(messages[0], { role: "user", content: "Look it up" });
@@ -396,7 +397,9 @@ test("legacy history without top-level functions is still paired; a modern body 
   });
   const legacy = captured[0].body.messages as Array<Record<string, unknown>>;
   assert.equal(legacy[1].role, "tool");
-  assert.equal(legacy[1].tool_call_id, (legacy[0].tool_calls as Array<{ id: string }>)[0].id);
+  const legacyId = (legacy[0].tool_calls as Array<{ id: unknown }>)[0].id;
+  assert.ok(typeof legacyId === "string" && legacyId.length > 0, "the call has a generated id");
+  assert.equal(legacy[1].tool_call_id, legacyId);
   const modern = {
     model: "kimi-k3",
     stream: false,
