@@ -8,7 +8,7 @@ import {
   omitEmittedOpaqueReasoningFromFlush,
   type EnvelopeLocation,
 } from "./sseTextTransform";
-import { sanitizePII, getPiiResponseMode } from "./piiSanitizer";
+import { sanitizePII, sanitizePiiStreamText, getPiiResponseMode } from "./piiSanitizer";
 import {
   bufferField,
   ensureResponsesTextDeltaIds,
@@ -149,6 +149,21 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     windowSize = options.windowSize;
   }
   const W = windowSize;
+  // Per lane: the end of what went out, and how much held text calls for the next scan.
+  const lanes = new Map<string, { sent: string; scanAt: number }>();
+
+  /** Take the text that is ready out of a lane, masked. The last `keep` characters stay. */
+  const release = (index: string | number, field: BufferedField, keep: number): string => {
+    const buffers = getBuffers(index);
+    const lane = `${index}:${field}`;
+    const sent = lanes.get(lane)?.sent ?? "";
+    const next = sanitizePiiStreamText(sent, buffers[field], keep, RECORD_STATS);
+    buffers[field] = next.rest;
+    // A scan reads all the held text: past the default window, the next one waits for 1/8 more.
+    const held = next.rest.length;
+    lanes.set(lane, { sent: next.sent, scanAt: held > 200 ? Math.ceil(held * 1.125) : 0 });
+    return next.text;
+  };
 
   const processor = (
     text: string,
@@ -175,29 +190,9 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     const buffers = getBuffers(index);
     const previousLength = buffers[field].length;
     buffers[field] += text;
-    const { text: sanitized, endMatchIndex } = sanitizePII(
-      buffers[field],
-      !isStopSignal,
-      RECORD_STATS
-    );
-    let emitLength = isStopSignal ? sanitized.length : Math.max(0, sanitized.length - W);
-
-    // Cap emitLength at the start of any PII that touched the end of the buffer
-    if (!isStopSignal && endMatchIndex !== undefined && emitLength > endMatchIndex) {
-      emitLength = endMatchIndex;
-    }
-
-    // Prevent slicing in the middle of a UTF-16 surrogate pair (e.g. emojis)
-    if (emitLength > 0 && emitLength < sanitized.length) {
-      const charCode = sanitized.charCodeAt(emitLength - 1);
-      // High surrogate range is 0xD800 - 0xDBFF
-      if (charCode >= 0xd800 && charCode <= 0xdbff) {
-        emitLength -= 1;
-      }
-    }
-
-    const toEmit = sanitized.slice(0, emitLength);
-    buffers[field] = sanitized.slice(emitLength);
+    const scanAt = lanes.get(`${index}:${field}`)?.scanAt ?? 0;
+    const waits = !isStopSignal && buffers[field].length < scanAt;
+    const toEmit = waits ? "" : release(index, field, isStopSignal ? 0 : W);
     if (isDetailLane(String(index))) budget.account(previousLength, buffers[field].length);
     return toEmit;
   };
@@ -210,7 +205,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       for (const key of Object.keys(buffers)) {
         const field = key as BufferedField;
         if (buffers[field]) {
-          buffers[field] = sanitizePII(buffers[field], false, RECORD_STATS).text;
+          buffers[field] = release(index, field, 0);
         }
       }
     }

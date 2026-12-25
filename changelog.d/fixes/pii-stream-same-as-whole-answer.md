@@ -1,0 +1,1 @@
+- **fix(pii):** with `PII_RESPONSE_SANITIZATION` on, streamed replies now get the same PII masking, or the same refusal in `block` mode, as normal replies. In `block` mode, a stream can now end with an error where it used to go on.

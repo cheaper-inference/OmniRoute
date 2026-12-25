@@ -194,6 +194,8 @@ interface PatternScanContext {
   cleanText: string;
   cleanToOrig: number[];
   isStreaming: boolean;
+  /** Where in `cleanText` the search for matches starts. */
+  from?: number;
 }
 
 function yieldPiiEventLoop(): Promise<void> {
@@ -295,13 +297,14 @@ function scanEmailMatches(
 
 function collectPatternMatches(
   pattern: PIIPattern,
-  cleanText: string
+  cleanText: string,
+  from = 0
 ): Array<{ index: number; text: string }> {
   if (pattern.name === "email") {
     return scanEmailMatches(cleanText, pattern.regex);
   }
   const matches: Array<{ index: number; text: string }> = [];
-  pattern.regex.lastIndex = 0;
+  pattern.regex.lastIndex = from;
   let match: RegExpExecArray | null;
   while ((match = pattern.regex.exec(cleanText)) !== null) {
     if (match[0].length === 0) {
@@ -327,7 +330,7 @@ function scanPatternMatches(
     return endMatchIndex;
   }
   let nextEndMatchIndex = endMatchIndex;
-  for (const match of collectPatternMatches(pattern, ctx.cleanText)) {
+  for (const match of collectPatternMatches(pattern, ctx.cleanText, ctx.from)) {
     const cleanStart = match.index;
     const cleanEnd = cleanStart + match.text.length;
     const start = ctx.cleanToOrig[cleanStart];
@@ -503,6 +506,66 @@ export async function sanitizePIIAsync(
   }
 
   return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
+}
+
+/** Longest value a stream holds back. Past it, the value is masked up to there. */
+const MAX_HELD_PII_VALUE = 8192;
+
+/** Every range to mask that starts at `from` or later. */
+function findPiiRanges(text: string, from: number, patterns: PIIPattern[]): RedactRange[] {
+  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
+  const ctx: PatternScanContext = {
+    text,
+    cleanText,
+    cleanToOrig,
+    isStreaming: false,
+    // A match that starts earlier would hide the ones that start here.
+    from: cleanToOrig.findIndex((index) => index >= from),
+  };
+  const ranges: RedactRange[] = [];
+  for (const pattern of patterns) scanPatternMatches(pattern, ctx, ranges, undefined);
+  // Emails are read from the start of the text: where one ends decides where the next begins.
+  return ranges.filter(({ start }) => start >= from);
+}
+
+/** Where the text that can go out ends: `keep` characters before the end, never inside a value. */
+function findStreamCut(text: string, from: number, keep: number, ranges: RedactRange[]): number {
+  let cut = Math.max(from, text.length - keep);
+  if (cut > from && cut < text.length && /[\uD800-\uDBFF]/.test(text[cut - 1])) cut--;
+  for (const { start, end } of [...ranges].sort((a, b) => b.start - a.start)) {
+    if (start < cut && end > cut) cut = text.length - start < MAX_HELD_PII_VALUE ? start : end;
+  }
+  return cut;
+}
+
+/**
+ * Mask the part of a stream's text that is ready to go out. The last `keep` characters stay in
+ * `rest` as received, and so does a value that reaches into them: it can still grow, or stop
+ * matching. `sent` is the end of what already went out. It is only read, so that a value is judged
+ * by the same text before it as in a whole answer.
+ */
+export function sanitizePiiStreamText(
+  sent: string,
+  pending: string,
+  keep: number,
+  options: SanitizePiiOptions = {}
+): { text: string; rest: string; sent: string } {
+  const text = sent + pending;
+  const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
+  const ranges = findPiiRanges(text, sent.length, patterns);
+  const cut = findStreamCut(text, sent.length, keep, ranges);
+  const ready = ranges.filter(({ end }) => end <= cut);
+  const mode = getModeFor(options);
+  // `block` refuses a finished value even while it is held back: nothing after it should go out.
+  const found =
+    mode === "block" ? ranges.filter(({ end }) => end <= cut || end < text.length) : ready;
+  handlePiiModeSideEffects(buildPiiDetections(found, patterns), mode, options);
+  const head = text.slice(0, cut);
+  return {
+    text: (mode === "redact" ? applyRedactionRanges(head, ready) : head).slice(sent.length),
+    rest: text.slice(cut),
+    sent: precedingContext(text, cut),
+  };
 }
 
 /**
