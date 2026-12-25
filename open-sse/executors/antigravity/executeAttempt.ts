@@ -803,8 +803,14 @@ export async function peekFirstAntigravitySseEvent(
     provider: "antigravity",
   });
 
-  if (!readiness.ok) {
-    throw new AntigravityFirstEventTimeoutError(timeoutMs, url);
+  if (readiness.ok === false) {
+    // Only a deadline is a silent upstream (it reports `anyByteAt`). Anything else keeps its
+    // own status and cause; it is still thrown, so executeOnce tries the next base URL.
+    if ("anyByteAt" in readiness) throw new AntigravityFirstEventTimeoutError(timeoutMs, url);
+    throw Object.assign(new Error(`Antigravity upstream: ${readiness.reason}`), {
+      status: readiness.response.status,
+      code: readiness.code,
+    });
   }
 
   retainHttpResponse(response, readiness.response);
