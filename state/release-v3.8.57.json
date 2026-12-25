@@ -3,13 +3,34 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b19",
+    "batchId": "b20",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b19-e24846c25264",
-    "candidateSha": "e24846c2526439d8403e8655215561f50d6232c6",
-    "baseSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-    "treeSha": "8d97cef971d411254f624142a4a32f97bc786985",
+    "candidateRef": "omni-queue/release-v3.8.57/b20-b517f8318fc7",
+    "candidateSha": "b517f8318fc78404356ced092592c570c908c1fb",
+    "baseSha": "e24846c2526439d8403e8655215561f50d6232c6",
+    "treeSha": "8d77b56af11cba23e0c055966e781f7ffe2b5543",
     "prs": [
+      {
+        "n": 24026,
+        "head": "e794ac7ac40f4c2a4882c75e46a0855291709cfb",
+        "title": "fix(dashboard): make the summary, reorder switch and pager of the combo list translatable",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:18:35Z"
+      },
+      {
+        "n": 24027,
+        "head": "557ff75aa9925d1d9c93920d25f1510f014ccea4",
+        "title": "fix(dashboard): add the missing messages of the Cache Health tab so it can be translated",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:18:52Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-25T00:29:27.890Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+    "chainPrs": [
       {
         "n": 24041,
         "head": "42a54b59e3ea08f6d86183a4ce8df9a78e6e04d5",
@@ -66,14 +87,16 @@
         "author": "pacocartones",
         "labeledAt": "2026-12-25T00:18:16Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-25T00:19:52.945Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e24846c2526439d8403e8655215561f50d6232c6",
+      "ref": "omni-queue/release-v3.8.57/b19-e24846c25264",
+      "status": "green",
+      "startedAt": "2026-12-25T00:19:52.945Z",
+      "signatures": []
+    },
     {
       "baseSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
       "ref": "omni-queue/release-v3.8.57/b18-ef178ebfd8d2",
@@ -136,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-24T18:44:12.340Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
-      "ref": "omni-queue/release-v3.8.57/b9-f21a9d09578b",
-      "status": "green",
-      "startedAt": "2026-12-24T18:25:48.484Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -151,8 +167,8 @@
   "counters": {
     "batchSeq": 20,
     "ciRuns": 20,
-    "landedPrs": 39,
-    "landedBatches": 18,
+    "landedPrs": 47,
+    "landedBatches": 19,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1216,99 +1232,44 @@
       ],
       "sha": "e24846c2526439d8403e8655215561f50d6232c6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51696625620"
-    }
-  ],
-  "updatedAt": "2026-12-25T00:48:46.092Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-25T00:28:47.359Z",
-  "stack": [
+    },
     {
-      "batchId": "b20",
-      "candidateRef": "omni-queue/release-v3.8.57/b20-b517f8318fc7",
-      "candidateSha": "b517f8318fc78404356ced092592c570c908c1fb",
-      "baseSha": "e24846c2526439d8403e8655215561f50d6232c6",
-      "compareSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-      "treeSha": "8d77b56af11cba23e0c055966e781f7ffe2b5543",
+      "at": "2026-12-25T00:48:48.078Z",
+      "type": "land-blessed",
+      "batchId": "b19",
       "prs": [
-        {
-          "n": 24026,
-          "head": "e794ac7ac40f4c2a4882c75e46a0855291709cfb",
-          "title": "fix(dashboard): make the summary, reorder switch and pager of the combo list translatable",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:18:35Z"
-        },
-        {
-          "n": 24027,
-          "head": "557ff75aa9925d1d9c93920d25f1510f014ccea4",
-          "title": "fix(dashboard): add the missing messages of the Cache Health tab so it can be translated",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:18:52Z"
-        }
+        24041,
+        24051,
+        24020,
+        24021,
+        24022,
+        24023,
+        24024,
+        24025
       ],
-      "chainPrs": [
-        {
-          "n": 24041,
-          "head": "42a54b59e3ea08f6d86183a4ce8df9a78e6e04d5",
-          "title": "fix(translator): join the text parts of a non-stream Gemini answer",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T00:15:59Z"
-        },
-        {
-          "n": 24051,
-          "head": "19bdcae8106d2721311f5a59c59fdb5e58c755e7",
-          "title": "fix(sse): keep safeguard_results when buffering Claude streams to JSON",
-          "author": "b3nw",
-          "labeledAt": "2026-12-25T00:16:17Z"
-        },
-        {
-          "n": 24020,
-          "head": "4123c4091b4de8ec440f5bb58b37df7bb74abc5a",
-          "title": "fix(dashboard): show real labels and hints in the connection form instead of key names",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:16:37Z"
-        },
-        {
-          "n": 24021,
-          "head": "e201ab3dc92326eb9878d4878020d12a5d30410f",
-          "title": "fix(settings): replace the key names shown in the CLIProxyAPI section with real messages",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:16:58Z"
-        },
-        {
-          "n": 24022,
-          "head": "f25cf79262cfa21284abfb33e0332a9f25c7bcce",
-          "title": "fix(dashboard): show real text on the token, weekly quota and model badges of provider pages",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:17:18Z"
-        },
-        {
-          "n": 24023,
-          "head": "1aa645101d0717a9c830660d4ef0b12be5a1d926",
-          "title": "fix(usage): show the Antigravity quota card in the dashboard language",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:17:36Z"
-        },
-        {
-          "n": 24024,
-          "head": "e216d05b52165fa15124c68c2facbe5847fc1681",
-          "title": "fix(settings): translate the models.dev sync messages",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:17:58Z"
-        },
-        {
-          "n": 24025,
-          "head": "411987fd745d4fc41e1b3c421b0d480921c09027",
-          "title": "fix(dashboard): show the token check and settings sync times in the dashboard language",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T00:18:16Z"
-        }
+      "sha": "e24846c2526439d8403e8655215561f50d6232c6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51696625620"
+    },
+    {
+      "at": "2026-12-25T00:48:51.107Z",
+      "type": "landed",
+      "batchId": "b19",
+      "prs": [
+        24041,
+        24051,
+        24020,
+        24021,
+        24022,
+        24023,
+        24024,
+        24025
       ],
-      "startedAt": "2026-12-25T00:29:27.890Z",
-      "status": "testing"
+      "sha": "e24846c2526439d8403e8655215561f50d6232c6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51696625620"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-25T00:48:46.092Z"
-  }
+  "updatedAt": "2026-12-25T00:49:16.858Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-25T00:49:12.891Z"
 }
