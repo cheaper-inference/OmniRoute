@@ -133,6 +133,8 @@ async function validateQoder2apiGateway() {
       method: "GET",
       headers: buildQoder2apiGatewayHeaders(),
     });
+    // Only the status matters here; release the connection instead of leaving the body open.
+    await res.body?.cancel().catch(() => undefined);
     if (res.ok) return { valid: true, error: null, unsupported: false };
     if (res.status === 401 || res.status === 403) {
       return {

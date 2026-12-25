@@ -427,62 +427,35 @@ test("a legacy `functions` request with only opted-in connections still reaches 
   }
 });
 
-test("handleChat sends a legacy `functions` request to the DashScope key, not the opted-in PAT", async () => {
-  const { handleChat } = await import("../../src/sse/handlers/chat.ts");
-  const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
-  await deleteProviderConnectionsByProvider("qoder");
-  await createProviderConnection({
-    provider: "qoder",
-    authType: "apikey",
-    name: "PAT via qoder2api",
-    apiKey: PAT,
-    priority: 1,
-    isActive: true,
-    providerSpecificData: { authMode: "pat", transport: "qodercli", ...ON },
-  });
-  await createProviderConnection({
-    provider: "qoder",
-    authType: "apikey",
-    name: "DashScope key",
-    apiKey: "dashscope-fixture",
-    priority: 2,
-    isActive: true,
-    providerSpecificData: {},
-  });
+test("the gateway health check releases a response body it does not read", async () => {
   process.env.QODER2API_URL = origin;
-  const previousFetch = globalThis.fetch;
-  const hosts: string[] = [];
-  globalThis.fetch = (async (input: unknown) => {
-    const url = input instanceof Request ? input.url : String(input);
-    hosts.push(new URL(url).host);
-    return Response.json({
-      id: "chatcmpl-fixture",
-      choices: [
-        { message: { role: "assistant", content: "from DashScope" }, finish_reason: "stop" },
-      ],
-    });
-  }) as typeof fetch;
+  const previousHandler = handler;
   try {
-    const response = await handleChat(
-      new Request("http://localhost/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "qoder/kimi-k3",
-          stream: false,
-          messages: [{ role: "user", content: "Call lookup" }],
-          functions: [{ name: "lookup", parameters: { type: "object" } }],
-        }),
-      })
-    );
-    const text = await response.text();
-    assert.equal(response.status, 200, text);
-    assert.match(text, /from DashScope/);
-    assert.equal(seen.length, 0, "nothing was sent to the gateway");
-    assert.ok(hosts.length > 0 && hosts.every((host) => host.includes("dashscope")), hosts.join());
+    for (const status of [200, 401, 404]) {
+      let closed: Promise<boolean> | undefined;
+      handler = (_req, res) => {
+        closed = new Promise((resolve) => {
+          const timer = setTimeout(() => resolve(false), 2000);
+          res.on("close", () => {
+            clearTimeout(timer);
+            resolve(true);
+          });
+        });
+        // The body never ends, so only a cancel from the client closes this response.
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.write("{");
+      };
+      const result = await validateProviderApiKey({
+        provider: "qoder",
+        apiKey: PAT,
+        providerSpecificData: ON,
+      });
+      assert.equal(result.valid, status === 200);
+      assert.equal(await closed, true, `the ${status} response was left open`);
+    }
   } finally {
-    globalThis.fetch = previousFetch;
-    flushProxyLogsSync();
+    handler = previousHandler;
+    for (const socket of sockets) socket.destroy();
   }
 });
 
@@ -506,5 +479,76 @@ test("the gateway health check refuses a name that resolves to a cloud-metadata 
     stub.restore();
     if (previousKey === undefined) delete process.env.QODER2API_KEY;
     else process.env.QODER2API_KEY = previousKey;
+  }
+});
+
+// Keep this test last: it replaces globalThis.fetch, and modules loaded meanwhile keep the stub.
+test("handleChat sends a legacy `functions` request to the DashScope key, directly and through a combo", async () => {
+  const { handleChat } = await import("../../src/sse/handlers/chat.ts");
+  const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
+  const { createCombo } = await import("../../src/lib/db/combos.ts");
+  await deleteProviderConnectionsByProvider("qoder");
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "PAT via qoder2api",
+    apiKey: PAT,
+    priority: 1,
+    isActive: true,
+    providerSpecificData: { authMode: "pat", transport: "qodercli", ...ON },
+  });
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "DashScope key",
+    apiKey: "dashscope-fixture",
+    priority: 2,
+    isActive: true,
+    providerSpecificData: {},
+  });
+  await createCombo({
+    name: "qoder-legacy-functions-fixture",
+    strategy: "priority",
+    models: ["qoder/kimi-k3"],
+  });
+  process.env.QODER2API_URL = origin;
+  const previousFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = (async (input: unknown) => {
+    const url = input instanceof Request ? input.url : String(input);
+    hosts.push(new URL(url).host);
+    return Response.json({
+      id: "chatcmpl-fixture",
+      choices: [
+        { message: { role: "assistant", content: "from DashScope" }, finish_reason: "stop" },
+      ],
+    });
+  }) as typeof fetch;
+  try {
+    for (const model of ["qoder/kimi-k3", "qoder-legacy-functions-fixture"]) {
+      const response = await handleChat(
+        new Request("http://localhost/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            stream: false,
+            messages: [{ role: "user", content: "Call lookup" }],
+            functions: [{ name: "lookup", parameters: { type: "object" } }],
+          }),
+        })
+      );
+      const text = await response.text();
+      assert.equal(response.status, 200, `${model}: ${text}`);
+      assert.match(text, /from DashScope/);
+      assert.equal(seen.length, 0, "nothing was sent to the gateway");
+      assert.ok(
+        hosts.length > 0 && hosts.every((host) => host.includes("dashscope")),
+        hosts.join()
+      );
+    }
+  } finally {
+    globalThis.fetch = previousFetch;
+    flushProxyLogsSync();
   }
 });
