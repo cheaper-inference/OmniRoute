@@ -1275,7 +1275,7 @@ Sainmhíníonn MCP faoi láthair 32 scóip ainmnithe. Is féidir gach eochair Be
 
 ---
 
-## � Áiseanna Scileanna
+## 🧠 Áiseanna Scileanna
 
 Taispeánann OmniRoute **chreat scileanna in-infhiarmaithe** (`src/lib/skills/`) ionas go bhféadfaidh gníomhairí agus an críochfoirm A2A rithinne ábharshuímh (m.sh. `code-review`, `summarize`, `extract-facts`, `web-research`).
 

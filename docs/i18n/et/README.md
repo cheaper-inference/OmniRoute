@@ -868,8 +868,8 @@ Andmed kogutud 2026-12-23.
 | npm-i allalaadimised viimase 30 päeva jooksul      |   249,000+ | `omniroute`, 30 päeva enne kogumiskuupäeva                                                                     |
 | Dockeri tõmbamised, mõlemad pildid                 | 2,688,000+ | `diegosouzapw/omniroute` ja `cheaperinference/omniroute`, alates veebruarist 2026                              |
 | Kõik GitHubi väljalaskevarade allalaadimised       |   775,000+ | Paigaldajad ning uuendusmanifestid, lähtekoodiarhiivid, SBOM-id ja valikulised paketid                         |
-| Discordi liikmed                                   |      2,572 | Projekti Discordi serveri liikmed                                                                              |
-| Telegrami liikmed                                  |      2,410 | Projekti Telegrami grupi liikmed                                                                               |
+| Discordi liikmed                                   |      2,578 | Projekti Discordi serveri liikmed                                                                              |
+| Telegrami liikmed                                  |      2,414 | Projekti Telegrami grupi liikmed                                                                               |
 | WhatsAppi jälgijad                                 |        379 | Projekti WhatsAppi kanali jälgijad                                                                             |
 | npm-i allalaadimised alates esimesest avaldamisest | 1,450,000+ | `omniroute`, 14. veebruar – 15. november 2026                                                                  |
 | Dockeri tõmbamised, ajalooline pilt                |  2,167,893 | `diegosouzapw/omniroute`, veebruar – 29. november 2026                                                         |
@@ -1428,12 +1428,12 @@ Loojate pealkirjad ja kirjeldused on nende endi omad. Mõned neist lubavad rohke
 
 | <img width="2000" height="0" alt=""> Platvorm |    Videod | Teadaolevad vaatamised |
 | --------------------------------------------- | --------: | ---------------------: |
-| YouTube                                       |     2,528 |             17,527,377 |
-| Instagram                                     |       675 |             18,210,203 |
-| TikTok                                        |       825 |             13,668,846 |
-| **Kokku**                                     | **4,028** |         **49,406,426** |
+| YouTube                                       |     2,547 |             17,527,377 |
+| Instagram                                     |       680 |             18,210,203 |
+| TikTok                                        |       838 |             13,668,846 |
+| **Kokku**                                     | **4,065** |         **49,406,426** |
 
-Seisuga 2026-12-23: **4,028 unikaalset videot** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 teadaolevat vaatamist**, **2,481 kanalit ja profiili**. Duplikaadid ühendatakse kanoonilise URL-i alusel, säilitades suurima loenduri väärtuse; videoid, mille vaatamiste arv pole veel teada, ei arvestata. Kogumisajad erinevad platvormiti.
+Seisuga 2026-12-23: **4,065 unikaalset videot** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 teadaolevat vaatamist**, **2,505 kanalit ja profiili**. Duplikaadid ühendatakse kanoonilise URL-i alusel, säilitades suurima loenduri väärtuse; videoid, mille vaatamiste arv pole veel teada, ei arvestata. Kogumisajad erinevad platvormiti.
 
 ### Kui tegid video
 

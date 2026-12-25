@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Evals tab shows the latency, update date, model output and test case number next to their labels again, and the delete confirmation names the suite. The values were passed to messages that have no place for them, so only the label appeared. ([#23920](https://github.com/cheaper-inference/OmniRoute/pull/23920))
