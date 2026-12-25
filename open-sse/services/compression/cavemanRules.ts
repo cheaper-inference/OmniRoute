@@ -28,7 +28,7 @@ const CAVEMAN_RULES: CavemanRule[] = [
   {
     name: "pleasantries",
     pattern:
-      /(?<!make\s)(?<!be\s)\b(?:i'?d be happy to|i would be happy to|i'?d be glad to|i would be glad to|glad to help|happy to|thank you|thanks|no problem|you'?re welcome|absolutely|certainly|of course|sure)\b[,.!?\s]*/gi,
+      /(?<!make\s)(?<!be\s)\b(?:i'?d be happy to|i would be happy to|i'?d be glad to|i would be glad to|glad to help|happy to|thank you|thanks|you'?re welcome|absolutely|certainly|of course|(?<=^|[.!?,;:\n]\s*)(?:no problem|sure)(?=[,.!]))\b[,.!?\s]*/gi,
     replacement: "",
     context: "all",
     category: "filler",
