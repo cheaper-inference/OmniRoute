@@ -7844,6 +7844,7 @@
     "onboardingValidatingCredentials": "Validating credentials…",
     "onboardingSavingConnection": "Saving provider connection…",
     "onboardingProviderFailed": "Provider onboarding failed",
+    "onboardingProviderNotSaved": "Provider not saved",
     "onboardingCreatingCompatibleProvider": "Creating compatible provider…",
     "onboardingSavingCompatibleConnection": "Saving compatible provider connection…",
     "onboardingCustomProviderFallbackName": "Custom provider",

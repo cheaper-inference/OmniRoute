@@ -401,6 +401,7 @@ export default function ProviderOnboardingWizard() {
     setSubmitting(true);
     setError(null);
     setTestResult(null);
+    let saved = false;
     try {
       const providerSpecificData = buildProviderSpecificData(apiKeyForm);
       if (apiKeyForm.apiKey.trim()) {
@@ -423,6 +424,7 @@ export default function ProviderOnboardingWizard() {
         testStatus: "unknown",
       });
       setCreatedConnection(connection);
+      saved = true;
       await runConnectionTest(connection);
       setStep("result");
     } catch (submitError) {
@@ -431,7 +433,8 @@ export default function ProviderOnboardingWizard() {
           ? submitError.message
           : text("onboardingProviderFailed", "Provider onboarding failed")
       );
-      setStep("result");
+      // Nothing saved: stay on the form, which keeps what was typed.
+      if (saved) setStep("result");
     } finally {
       setSubmitting(false);
       setStatus("");
@@ -442,9 +445,12 @@ export default function ProviderOnboardingWizard() {
     setSubmitting(true);
     setError(null);
     setTestResult(null);
+    let saved = false;
     try {
       setStatus(text("onboardingCreatingCompatibleProvider", "Creating compatible provider…"));
       const node = await createCompatibleProviderNode(customForm);
+      // The custom provider exists from here on: a second click on the form would add another.
+      saved = true;
       setStatus(
         text("onboardingSavingCompatibleConnection", "Saving compatible provider connection…")
       );
@@ -465,7 +471,7 @@ export default function ProviderOnboardingWizard() {
           ? submitError.message
           : text("onboardingCustomProviderFailed", "Custom provider onboarding failed")
       );
-      setStep("result");
+      if (saved) setStep("result");
     } finally {
       setSubmitting(false);
       setStatus("");
@@ -496,12 +502,13 @@ export default function ProviderOnboardingWizard() {
         matchingConnections[0] ||
         null;
       if (!connection) {
-        throw new Error(
+        setError(
           text(
             "onboardingOAuthNoConnectionFound",
             "OAuth finished, but no provider connection was found."
           )
         );
+        return;
       }
       setCreatedConnection(connection);
       await runConnectionTest(connection);
@@ -565,6 +572,12 @@ export default function ProviderOnboardingWizard() {
       </div>
 
       {status && <Notice variant="info">{status}</Notice>}
+
+      {error && (step === "credentials" || step === "oauth") && (
+        <Notice variant="critical">
+          {text("onboardingProviderNotSaved", "Provider not saved")}: {error}
+        </Notice>
+      )}
 
       {selectedProvider && (step === "credentials" || step === "oauth") && (
         <ProviderTosNotice providerId={selectedProvider.id} />
