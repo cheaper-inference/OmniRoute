@@ -33,13 +33,14 @@ describe("ModalityBridgeVisionTab — model filtering (#10703)", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      // The picker reads the unified catalog since #10809.
       if (url.includes("/api/models")) {
         return new Response(
           JSON.stringify({
-            models: [
-              { provider: "openai", model: "gpt-4o-mini", supportsVision: true },
-              { provider: "cmd", model: "gpt-5.3-codex", supportsVision: false },
-            ],
+            catalog: {
+              openai: { models: [{ id: "gpt-4o-mini", capabilities: { vision: true } }] },
+              cmd: { models: [{ id: "gpt-5.3-codex", capabilities: { vision: false } }] },
+            },
           }),
           { status: 200 }
         );
