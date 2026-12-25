@@ -264,6 +264,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["openai/gpt-5.4"],
   },
 
+  // https://developers.openai.com/api/docs/models/gpt-5.4-mini and .../gpt-5.4-nano
+  "gpt-5.4-mini": {
+    maxOutputTokens: 128000,
+    contextWindow: 400000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    aliases: ["openai/gpt-5.4-mini"],
+  },
+  "gpt-5.4-nano": {
+    maxOutputTokens: 128000,
+    contextWindow: 400000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    aliases: ["openai/gpt-5.4-nano"],
+  },
+
   // ── GPT-4o family ──────────────────────────────────────────────
   "gpt-4o-mini": {
     maxOutputTokens: 16384,
@@ -527,7 +545,8 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
 
   // ── Claude Opus 4.5 ─────────────────────────────────────────────
   "claude-opus-4-5": {
-    maxOutputTokens: 32768,
+    // https://platform.claude.com/docs/en/models/opus-4-5/overview
+    maxOutputTokens: 64000,
     contextWindow: 200000,
     defaultThinkingBudget: 10000,
     thinkingBudgetCap: 32000,
@@ -1059,7 +1078,25 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   },
 
   // ── Z.AI GLM-5.x (200K context, 128K max output) ─────────────────
+  // https://docs.z.ai/guides/llm/glm-5.4.md. No source gives a thinking budget cap.
+  "glm-5.4": {
+    maxOutputTokens: 131072,
+    contextWindow: 1000000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  // https://docs.z.ai/guides/vlm/glm-5v-turbo.md
+  "glm-5v-turbo": {
+    maxOutputTokens: 128000,
+    contextWindow: 200000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
   "glm-5.1": {
+    // Fireworks spells GLM 5.1 as `glm-5p1`.
+    aliases: ["glm-5p1"],
     maxOutputTokens: 128000,
     contextWindow: 200000,
     thinkingBudgetCap: 38912,
