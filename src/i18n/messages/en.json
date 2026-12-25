@@ -16328,6 +16328,10 @@
       "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
         "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
         "description": "Route Antigravity CLI outbound requests through the optional Go HTTP/1.1 sidecar. The sidecar must be available at startup. Standard fetch is used when the sidecar is unavailable or a retry is safe. Off by default."
+      },
+      "ANTIGRAVITY_PROMPT_CLOAK_ENABLED": {
+        "label": "Antigravity: Prompt Cloak",
+        "description": "Enable opt-in Antigravity prompt cloaking (antigravityPromptCloak) to rewrite competitive-agent signatures and strip invisible characters from system and user prompts before upstream dispatch. Off by default."
       }
     },
     "envOnlyHint": "Read from the deployment environment. The dashboard cannot change it."
