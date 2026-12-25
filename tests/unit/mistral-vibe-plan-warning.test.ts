@@ -206,6 +206,27 @@ test("a model-list override written with one slash is still foreign", async (t) 
   assert.equal(whoamiCalls(fetchMock), 0);
 });
 
+test("an uppercase scheme on a gateway override is still foreign", async (t) => {
+  clearVibeWhoamiCache();
+  const fetchMock = t.mock.method(globalThis, "fetch", async (input: unknown) => {
+    const url = String(input);
+    if (url.includes(WHOAMI)) return Response.json({ plan_type: "chat" });
+    return Response.json({ object: "list", data: [{ id: "mistral-large" }] });
+  });
+
+  // `new URL` folds the scheme's case, so this resolves to https://gw.example
+  // and the key must not reach Mistral's console.
+  const result = await validateProviderApiKey({
+    provider: "mistral",
+    apiKey: "mstrl-uppercase-scheme-key",
+    providerSpecificData: { modelsUrl: "HTTPS://gw.example/v1/models" },
+  });
+
+  assert.equal(result.valid, true);
+  assert.equal(warningText(result), "");
+  assert.equal(whoamiCalls(fetchMock), 0);
+});
+
 test("the guard accepts the endpoint the Mistral provider actually uses", async (t) => {
   clearVibeWhoamiCache();
   fetchStub(t, () => Response.json({ plan_type: "chat" }));
