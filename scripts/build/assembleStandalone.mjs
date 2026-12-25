@@ -626,6 +626,10 @@ async function writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log) {
  * esbuild follows the project imports, so a new one is included without a list to maintain
  * and a missing one fails the build. npm packages stay external and load from node_modules.
  *
+ * The SQLite drivers test for the CommonJS `module` variable, which does not exist in this ES
+ * module. Defining it away is required: Bun, the runtime of the `-bun` images, reads a file that
+ * mentions it as CommonJS and rejects the file's imports.
+ *
  * @param {string} projectRoot
  * @param {string} outDir
  * @param {Console|{log:Function}} log
@@ -646,6 +650,7 @@ function writeResetPasswordCommand(projectRoot, outDir, log) {
     format: "esm",
     bundle: true,
     packages: "external",
+    define: { module: "undefined" },
     write: false,
   });
   clearStaleDest(dest);

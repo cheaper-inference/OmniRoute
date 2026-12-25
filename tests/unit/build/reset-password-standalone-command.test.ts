@@ -13,6 +13,7 @@ import {
   EXTRA_MODULE_ENTRIES,
   syncStandaloneExtraModules,
 } from "../../../scripts/build/assembleStandalone.mjs";
+import { verifyResetPasswordCommand } from "../../../scripts/build/build-next-isolated.mjs";
 
 // The Docker image has no source tree: /app is the assembled standalone output. The self-host
 // guide recovers a lost dashboard password with `docker exec -it omniroute node
@@ -21,10 +22,12 @@ import {
 const REPOSITORY = fileURLToPath(new URL("../../../", import.meta.url));
 const COMMAND = path.join("bin", "reset-password.mjs");
 const PASSWORD = "a-new-password-1";
+const BUN = path.join(REPOSITORY, "node_modules", ".bin", "bun");
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-reset-standalone-"));
 const project = path.join(tmp, "project");
 const image = path.join(tmp, "image");
+const withoutDriver = path.join(tmp, "image-without-driver");
 const links = ["bin", "src"].map((name) => path.join(project, name));
 const silent = { log() {} };
 
@@ -55,17 +58,18 @@ before(() => {
     { recursive: true }
   );
   assembleStandalone({ projectRoot: project, distDir, outDir: image });
+  fs.cpSync(image, withoutDriver, { recursive: true });
   copyBetterSqlite3(image);
 });
 
 after(() => {
   // Drop the links to the checkout before the recursive removal.
-  for (const link of links) fs.unlinkSync(link);
+  for (const link of links) fs.rmSync(link, { force: true });
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 /** Run the assembled command against a new data directory, with nothing else in reach. */
-function resetPassword(root: string) {
+function resetPassword(root: string, runtime = process.execPath) {
   const run = fs.mkdtempSync(path.join(tmp, "run-"));
   const dataDir = path.join(run, "data");
   const home = path.join(run, "home");
@@ -83,7 +87,7 @@ function resetPassword(root: string) {
     .run(JSON.stringify(bcrypt.hashSync("the-lost-password", 4)));
   seeded.close();
 
-  const child = spawnSync(process.execPath, [COMMAND, "--password-stdin"], {
+  const child = spawnSync(runtime, [COMMAND, "--password-stdin"], {
     cwd: root,
     env: { PATH: process.env.PATH, DATA_DIR: dataDir, HOME: home, USERPROFILE: home },
     input: PASSWORD,
@@ -157,15 +161,14 @@ test("the assembled reset command changes the password without the source tree",
 });
 
 test("the assembled reset command falls back to node:sqlite when better-sqlite3 is absent", async () => {
-  const withoutDriver = path.join(tmp, "image-without-driver");
-  fs.mkdirSync(path.join(withoutDriver, "bin"), { recursive: true });
-  fs.copyFileSync(path.join(image, COMMAND), path.join(withoutDriver, COMMAND));
-  fs.cpSync(
-    path.join(image, "node_modules", "bcryptjs"),
-    path.join(withoutDriver, "node_modules", "bcryptjs"),
-    { recursive: true }
-  );
   const { child, settings, output } = resetPassword(withoutDriver);
+  assert.equal(child.status, 0, output);
+  assert.ok(await bcrypt.compare(PASSWORD, settings.password), output);
+});
+
+test("the assembled reset command runs under Bun, the runtime of the -bun images", async () => {
+  // Those images remove better-sqlite3 and link `node` to Bun.
+  const { child, settings, output } = resetPassword(withoutDriver, BUN);
   assert.equal(child.status, 0, output);
   assert.ok(await bcrypt.compare(PASSWORD, settings.password), output);
 });
@@ -190,5 +193,27 @@ test("the assembly fails when the reset command imports a file that does not exi
   await assert.rejects(
     () => syncStandaloneExtraModules(broken, fs.promises, silent, outDir),
     /absent\.mjs/
+  );
+});
+
+test("the image build stops when the assembly did not write the reset command", () => {
+  const partial = path.join(tmp, "partial-output");
+  fs.mkdirSync(partial);
+  assert.throws(
+    () => verifyResetPasswordCommand(project, partial),
+    /the standalone output has no bin.reset-password\.mjs/
+  );
+  verifyResetPasswordCommand(project, image);
+  // A project without the command has nothing to ship.
+  verifyResetPasswordCommand(partial, partial);
+
+  // main() logs an assembly error and goes on, so the check has to come after that catch.
+  const builder = fs.readFileSync(
+    path.join(REPOSITORY, "scripts", "build", "build-next-isolated.mjs"),
+    "utf8"
+  );
+  assert.match(
+    builder,
+    /Non-fatal error assembling standalone:[^}]*\}\s*verifyResetPasswordCommand\(\s*projectRoot,\s*standaloneDir\s*\)/
   );
 });
