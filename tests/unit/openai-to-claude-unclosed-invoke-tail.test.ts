@@ -63,3 +63,13 @@ test("an unclosed <tool_call> in prose is released as text when the stream ends"
   const events = run([prose]);
   assert.equal(textOf(events), prose);
 });
+
+test("a code span with a split tag head arrives in the order it was sent", () => {
+  const events = run(["Use `Vec", "<", "i", "32", ">` here."]);
+  assert.equal(textOf(events), "Use `Vec<i32>` here.");
+});
+
+test("a held markdown token is flushed before a held tag head when the stream ends", () => {
+  const events = run(["Use `Vec", "<i"]);
+  assert.equal(textOf(events), "Use `Vec<i");
+});

@@ -672,8 +672,10 @@ export function openaiToClaudeResponse(chunk, state) {
 
       // Rehydrate any Markdown boundary suffix buffered from the previous chunk
       // before searching for XML tool calls, so the prefix is not lost.
-      const bufferedPrefix = state._markdownBuffer || "";
+      // Stream order: the markdown hold, then the tag head held by the XML scanner, then new text.
+      const bufferedPrefix = (state._markdownBuffer || "") + (state._xmlInvokeBuffer || "");
       state._markdownBuffer = "";
+      state._xmlInvokeBuffer = "";
 
       // DSML tool calls (DeepSeek-V4-Flash's full-width-pipe format) can appear
       // in content instead of the standard JSON tool_calls. Run the DSML
@@ -882,6 +884,8 @@ export function openaiToClaudeResponse(chunk, state) {
     // Release whatever is still held before the terminal blocks are emitted.
     // The same goes for an unclosed <invoke>/<tool_call> tag and the DSML/Dots holdback:
     // no further chunk can complete them, so they were prose and must reach the client.
+    // The markdown hold is older than all of them, so it goes first.
+    flushMarkdownBuffer(state, results);
     const flushedPreamble =
       (state._directiveStripper?.flush?.() ?? "") +
       (state._systemPreambleStripper?.flush?.() ?? "") +

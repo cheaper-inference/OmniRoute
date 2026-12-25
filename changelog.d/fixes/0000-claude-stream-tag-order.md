@@ -1,0 +1,1 @@
+- **fix(translator):** A streamed reply on the Claude Messages API keeps its text order when a code span or `**` is followed by a split `<` token. Before, `Vec<i32>` could arrive as `<i`Vec32>`.
