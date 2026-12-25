@@ -1,1 +1,0 @@
-- **fix(release):** the changelog no longer counts npm package names, such as `@opencode/cli`, as contributors. The totals and four notes of v3.8.56 are corrected.
