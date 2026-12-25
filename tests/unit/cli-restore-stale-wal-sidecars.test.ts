@@ -15,6 +15,7 @@ import {
 const ORIGINAL_ENV = {
   DATA_DIR: process.env.DATA_DIR,
   OMNIROUTE_BASE_URL: process.env.OMNIROUTE_BASE_URL,
+  PORT: process.env.PORT,
 };
 const skip = betterSqlite3Available() ? false : BETTER_SQLITE3_SKIP_REASON;
 
@@ -64,6 +65,7 @@ function withDataDir(fn: (dataDir: string, backupDir: string) => Promise<void>) 
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-restore-wal-"));
     process.env.DATA_DIR = dataDir;
     process.env.OMNIROUTE_BASE_URL = "http://127.0.0.1:9"; // nothing listens: the server is down
+    process.env.PORT = "9";
     const backupDir = path.join(dataDir, "backups", "omniroute-backup-b1");
     fs.mkdirSync(backupDir, { recursive: true });
     fs.writeFileSync(

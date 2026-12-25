@@ -21,6 +21,9 @@
 import { createInterface } from "node:readline";
 import { resolveDataDir, resolveStoragePath } from "./cli/data-dir.mjs";
 import { readManagementPasswordState, resetManagementPassword } from "./cli/sqlite.mjs";
+import { refusesServerInArgv } from "./cli/local-only.mjs";
+
+if (refusesServerInArgv("reset-password", process.argv.slice(2))) process.exit(2);
 
 // Resolve data directory — same logic as the server
 const DATA_DIR = resolveDataDir();

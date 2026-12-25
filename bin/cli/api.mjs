@@ -77,6 +77,26 @@ export function localServerPorts() {
   return [PORT || "20128", DASHBOARD_PORT, API_PORT].filter(Boolean);
 }
 
+/** This machine's server, even when the environment or the current context names another one. */
+export function localServerUrl() {
+  try {
+    if (isLocalServer()) return getBaseUrl();
+  } catch {
+    // An unknown context does not change where this machine's server is.
+  }
+  return `http://localhost:${localServerPorts()[0]}`;
+}
+
+/** Takes out the credentials that a URL in the text can carry. */
+function withoutCredentials(text) {
+  return text.replace(/(^|\/\/)[^/\s]*@/g, "$1");
+}
+
+/** The target's address, for messages. */
+export function serverAddress(opts = {}) {
+  return withoutCredentials(getBaseUrl(opts));
+}
+
 /**
  * True when the command targets the server of this machine. Only then may it continue on this
  * machine's database. A loopback address on any other port can be a tunnel to another server, so
@@ -320,9 +340,10 @@ function extractErrorMessage(payload, status) {
 
 function normalizeNetworkError(err) {
   if (err instanceof ApiError) return err;
-  const code = err?.code || (err?.name === "AbortError" ? "ETIMEDOUT" : undefined);
+  // Checked first: an AbortError has a `code` of its own, the number 20.
+  const code = err?.name === "AbortError" ? "ETIMEDOUT" : err?.code;
   const exitCode = code === "ETIMEDOUT" ? 124 : 1;
-  return new ApiError(err?.message || "network error", { code, exitCode });
+  return new ApiError(withoutCredentials(err?.message || "network error"), { code, exitCode });
 }
 
 export async function isServerUp(opts = {}) {

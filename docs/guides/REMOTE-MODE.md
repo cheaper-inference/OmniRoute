@@ -8,8 +8,9 @@ lastUpdated: 2026-08-18
 
 Run the `omniroute` CLI on your laptop while OmniRoute itself runs somewhere else
 (a VPS, a home server, another machine on your Tailnet). You log in once with
-`omniroute connect`, and from then on **every** CLI command targets that remote
-server — same commands, same output, just executed against the remote.
+`omniroute connect`, and from then on CLI commands target that remote server — same
+commands, same output, just executed against the remote. A few can only act on the
+machine they run on: see [Commands that stay on your machine](#commands-that-stay-on-your-machine).
 
 There is no second tool to install: remote mode is the regular `omniroute` CLI
 plus scoped **access tokens**.
@@ -94,11 +95,11 @@ The CLI validates it via `GET /api/cli/whoami` and saves it as the active contex
 
 Three levels, hierarchical (`admin ⊃ write ⊃ read`):
 
-| Scope   | Can do                                                                       |
-| ------- | ---------------------------------------------------------------------------- |
-| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`    |
-| `write` | read **+** configure/apply — `setup-codex`, `keys add`, `config set`, combos |
-| `admin` | write **+** manage — `tokens` CRUD, add providers, services, policy, oauth   |
+| Scope   | Can do                                                                     |
+| ------- | -------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`  |
+| `write` | read **+** configure/apply — `setup-codex`, `config set`, combos           |
+| `admin` | write **+** manage — `tokens` CRUD, add providers, services, policy, oauth |
 
 The server infers the scope each route requires from the HTTP method
 (`GET`→read, mutations→write) plus an admin allowlist for sensitive surfaces
@@ -107,6 +108,31 @@ A token with insufficient scope gets `403` with a clear message.
 
 > Routes that spawn processes (`/api/services/*`, `/api/mcp/*`, …) stay
 > **loopback-only** — a remote token can never reach them, regardless of scope.
+
+---
+
+## Commands that stay on your machine
+
+These commands work on the database, the files or the processes of the machine they run on:
+
+| Command                                                                                                                                                  | For the remote server, use                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` does reach it for a compatible node) |
+| `keys list`, `providers list`                                                                                                                            | `providers status`                                                          |
+| `keys remove`                                                                                                                                            | `providers remove <connection>`                                             |
+| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                            |
+| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                 |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | the same command, on that machine                                           |
+
+When you name a remote server with `--context` or `--base-url`, they stop, change nothing and
+print the command to use instead. When it only comes from the active context or from the
+environment, `keys add`, `keys list`, `keys remove` and `providers rotate` stop too; the others act
+on your machine and say so.
+
+The CLI turns to your machine's database only when the target is your machine's own server, and that
+server is off or does not have the route the command needs. Your machine's own server means a
+loopback address on `PORT` (default `20128`), `DASHBOARD_PORT` or `API_PORT`: any other loopback
+port may be a tunnel to a remote server.
 
 ---
 

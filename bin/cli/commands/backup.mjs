@@ -12,20 +12,18 @@ import {
   readSync,
   renameSync,
   rmSync,
-  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, extname, basename, resolve } from "node:path";
-import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { resolveDataDir } from "../data-dir.mjs";
-import { getBaseUrl, isServerUp } from "../api.mjs";
+import { getBaseUrl, isLoopbackUrl, isServerUp, localServerUrl } from "../api.mjs";
 import { t } from "../i18n.mjs";
 import { backupSqliteFile, withReadonlySqlite } from "../sqlite.mjs";
-import { CLI_TOKEN_HEADER, getCliToken } from "../utils/cliToken.mjs";
+import { isPidRunning, readPidFile } from "../utils/pid.mjs";
 
 function getBackupDir() {
   return join(resolveDataDir(), "backups");
@@ -45,7 +43,7 @@ export function registerBackup(program) {
     .command("create")
     .description(t("backup.createDescription"))
     .option("--name <name>", t("backup.nameOpt"))
-    .option("--cloud", t("backup.cloudOpt"))
+    .addOption(backup.createOption("--cloud").hideHelp())
     .option("--encrypt", t("backup.encryptOpt"))
     .option("--key-file <path>", t("backup.keyFileOpt"))
     .option("--exclude <pattern>", t("backup.excludeOpt"), (v, prev = []) => [...prev, v], [])
@@ -61,7 +59,7 @@ export function registerBackup(program) {
     .command("enable")
     .description(t("backup.auto.enableDescription"))
     .option("--cron <expr>", t("backup.auto.cronOpt"), "0 3 * * *")
-    .option("--cloud", t("backup.cloudOpt"))
+    .addOption(auto.createOption("--cloud").hideHelp())
     .option("--encrypt", t("backup.encryptOpt"))
     .option("--key-file <path>", t("backup.keyFileOpt"))
     .option("--retention <n>", t("backup.retentionOpt"), parseInt)
@@ -228,7 +226,14 @@ async function pruneBackups(backupDir, retention) {
   } catch {}
 }
 
+/** `--cloud` never worked. */
+function refusesCloud(opts) {
+  if (opts.cloud) console.error(t("backup.cloudRefused"));
+  return Boolean(opts.cloud);
+}
+
 export async function runBackupCommand(opts = {}) {
+  if (refusesCloud(opts)) return 2;
   const dataDir = resolveDataDir();
   const backupDir = getBackupDir();
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -306,13 +311,6 @@ export async function runBackupCommand(opts = {}) {
       };
       writeFileSync(join(backupPath, "backup-info.json"), JSON.stringify(info, null, 2), "utf8");
 
-      if (opts.cloud) {
-        const cloudCode = await _uploadBackupToCloud(backupPath, info);
-        if (cloudCode !== 0) {
-          console.warn(t("backup.cloudFailed"));
-        }
-      }
-
       if (opts.retention) {
         await pruneBackups(backupDir, opts.retention);
       }
@@ -332,68 +330,12 @@ export async function runBackupCommand(opts = {}) {
   }
 }
 
-async function _uploadBackupToCloud(backupPath, info) {
-  const serverUp = await isServerUp();
-  if (!serverUp) {
-    console.warn(t("common.serverOffline"));
-    return 1;
-  }
-  try {
-    const boundary = `omniroute-backup-${Date.now().toString(36)}-${randomBytes(8).toString("hex")}`;
-    const headers = new Headers({
-      accept: "application/json",
-      "content-type": `multipart/form-data; boundary=${boundary}`,
-    });
-    const apiKey = process.env.OMNIROUTE_API_KEY;
-    if (apiKey) headers.set("authorization", `Bearer ${apiKey}`);
-    const cliToken = process.env.OMNIROUTE_CLI_TOKEN ?? (await getCliToken());
-    if (cliToken) headers.set(CLI_TOKEN_HEADER, cliToken);
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    const res = await fetch(`${getBaseUrl()}/api/db-backups/cloud`, {
-      method: "POST",
-      headers,
-      body: Readable.from(createBackupMultipartStream(backupPath, info, boundary)),
-      duplex: "half",
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
-    if (res.ok) {
-      const data = await res.json();
-      console.log(t("backup.cloudUploaded", { url: data.url || "(stored)" }));
-      return 0;
-    }
-    return 1;
-  } catch {
-    return 1;
-  }
-}
-
-async function* createBackupMultipartStream(backupPath, info, boundary) {
-  const encoder = new TextEncoder();
-  const encode = (value) => encoder.encode(value);
-  yield encode(
-    `--${boundary}\r\nContent-Disposition: form-data; name="info"\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(info)}\r\n`
-  );
-  for (const fname of readdirSync(backupPath)) {
-    const fullPath = join(backupPath, fname);
-    const stat = statSync(fullPath);
-    if (!stat.isFile()) continue;
-    const safeName = fname.replace(/["\r\n]/g, "_");
-    yield encode(
-      `--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${safeName}"\r\nContent-Type: application/octet-stream\r\n\r\n`
-    );
-    yield* createReadStream(fullPath);
-    yield encode("\r\n");
-  }
-  yield encode(`--${boundary}--\r\n`);
-}
-
 function getSchedulePath() {
   return join(resolveDataDir(), "backup-schedule.json");
 }
 
 export async function runBackupAutoEnableCommand(opts = {}) {
+  if (refusesCloud(opts)) return 2;
   const schedulePath = getSchedulePath();
   let keyFile;
   if (opts.encrypt) {
@@ -415,7 +357,6 @@ export async function runBackupAutoEnableCommand(opts = {}) {
   const schedule = {
     enabled: true,
     cron: opts.cron || "0 3 * * *",
-    cloud: !!opts.cloud,
     encrypt: !!opts.encrypt,
     ...(keyFile ? { keyFile } : {}),
     retention: opts.retention || null,
@@ -450,13 +391,23 @@ export async function runBackupAutoStatusCommand() {
   const statusLabel = schedule.enabled ? "\x1b[32m● enabled\x1b[0m" : "\x1b[31m○ disabled\x1b[0m";
   console.log(`${t("backup.auto.title")}: ${statusLabel}`);
   console.log(`  cron:      ${schedule.cron}`);
-  console.log(`  cloud:     ${schedule.cloud ? "yes" : "no"}`);
   console.log(`  encrypt:   ${schedule.encrypt ? "yes" : "no"}`);
   if (schedule.keyFile) console.log(`  key-file:  ${schedule.keyFile}`);
   console.log(`  retention: ${schedule.retention ?? "unlimited"}`);
   if (schedule.lastRunAt) console.log(`  last run:  ${schedule.lastRunAt}`);
   if (schedule.lastError) console.log(`  last error: ${schedule.lastError}`);
   return 0;
+}
+
+/** How this machine's server shows that it is running, or null while it is stopped. */
+async function findRunningServer() {
+  const pid = readPidFile("server");
+  if (isPidRunning(pid)) return `PID ${pid}`;
+  // It can be on a port that only the target tells, so a loopback target counts too.
+  for (const baseUrl of new Set([localServerUrl(), getBaseUrl()].filter(isLoopbackUrl))) {
+    if (await isServerUp({ baseUrl })) return baseUrl;
+  }
+  return null;
 }
 
 export async function runRestoreCommand(backupId, opts = {}) {
@@ -518,9 +469,10 @@ export async function runRestoreCommand(backupId, opts = {}) {
 
   // A running server holds storage.sqlite open and keeps its WAL. Restore only while it is stopped.
   async function restoreBlockedByServer() {
-    if (!(await isServerUp())) return false;
+    const running = await findRunningServer();
+    if (!running) return false;
     console.error(
-      `A server answers at ${getBaseUrl()}. Stop it (omniroute stop) before restore; nothing was changed.`
+      `This machine's server is running (${running}). Stop it (omniroute stop) before restore; nothing was changed.`
     );
     return true;
   }
