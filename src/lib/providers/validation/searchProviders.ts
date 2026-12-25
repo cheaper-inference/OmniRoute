@@ -41,6 +41,8 @@ const STRICT_BAD_REQUEST_ERRORS: Record<string, string> = {
 // redirect already fails: the probe never follows one.) Fixed messages only.
 const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
   "google-pse-search": "Google PSE validation failed. Check the base URL.",
+  // The upAPI address is fixed, so a 404 means the endpoint moved, not that the key works.
+  [UPAPI_SEARCH_PROVIDER_ID]: "upAPI validation failed. The search endpoint was not found.",
 };
 
 // Fixed message for a status the provider's strict policy rejects (400 bad request, 404 wrong

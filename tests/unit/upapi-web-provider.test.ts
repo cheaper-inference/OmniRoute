@@ -12,7 +12,7 @@ const { SEARCH_PROVIDERS, resolveSearchProviderId } =
 const { handleSearch } = await import("../../open-sse/handlers/search.ts");
 const { buildUpapiSearchRequest, normalizeUpapiSearchResponse } =
   await import("../../open-sse/handlers/search/upapiSearch.ts");
-const { SEARCH_VALIDATOR_CONFIGS } =
+const { SEARCH_VALIDATOR_CONFIGS, validateSearchProvider } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
 const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
@@ -61,6 +61,20 @@ test("registers upAPI for web search and checks keys with a one-result search", 
   assert.equal(probe.init.redirect, "error");
   assert.equal(new Headers(probe.init.headers).get("X-Api-Key"), key);
   assert.deepEqual(JSON.parse(String(probe.init.body)), { query: "test", maxResults: 1 });
+});
+
+test("key validation rejects a 404 from the fixed endpoint and keeps an exhausted quota valid", async (t) => {
+  let status = 404;
+  t.mock.method(globalThis, "fetch", async () => new Response("{}", { status }));
+  const probe = SEARCH_VALIDATOR_CONFIGS[provider](key);
+  const run = () => validateSearchProvider(probe.url, probe.init, {}, false, provider);
+
+  const missing = await run();
+  assert.equal(missing.valid, false);
+  assert.equal(missing.error, "upAPI validation failed. The search endpoint was not found.");
+
+  status = 429;
+  assert.equal((await run()).valid, true);
 });
 
 test("the search route sends POST /web-search.post and normalizes ranked results", async (t) => {
