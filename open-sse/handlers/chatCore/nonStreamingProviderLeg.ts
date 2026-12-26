@@ -1,3 +1,4 @@
+import { preparedContextFailure } from "./nativeCodexContext.ts";
 import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
 import type {
   HttpAttemptSelection,
@@ -214,6 +215,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
 
 // Errors chatCore maps itself (the four lease fence codes of managedLeaseFence.ts, semaphore 429, queued account unavailable 409). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
+  if (preparedContextFailure(error)) throw error;
   const code = (error as { code?: unknown } | null)?.code;
   if (
     code === "SEMAPHORE_TIMEOUT" ||

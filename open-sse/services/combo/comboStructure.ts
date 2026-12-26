@@ -13,6 +13,7 @@
  * No barrel import — depends only on sibling leaves.
  */
 
+import { deferCodexCatalogFit } from "./nativeCodexContext.ts";
 import { getModelContextLimit } from "../../../src/lib/modelCapabilities";
 import { getHiddenModelsByProvider } from "../../../src/lib/db/models";
 import {
@@ -327,7 +328,7 @@ function expandRuntimeStep(
   const nestedCombo = combos.find((combo) => combo.name === step.comboName);
   if (!nestedCombo || visited.has(step.comboName)) return [];
 
-  return resolveNestedComboTargets(
+  const targets = resolveNestedComboTargets(
     nestedCombo,
     combos,
     new Set(visited),
@@ -335,6 +336,11 @@ function expandRuntimeStep(
     [...path, step.stepId],
     maxDepth
   );
+  if (nestedCombo.context_length == null) return targets;
+  return targets.map((target) => ({
+    ...target,
+    contextComboNames: [nestedCombo.name, ...(target.contextComboNames ?? [])],
+  }));
 }
 
 export function resolveNestedComboTargets(
@@ -687,7 +693,9 @@ function getTargetCompatibilityFailures(
     failures.push("output_tokens");
   }
 
-  const contextVerdict = evaluateContextLimit(capabilities, requirements, target.modelStr);
+  const contextVerdict =
+    deferCodexCatalogFit(target) ||
+    evaluateContextLimit(capabilities, requirements, target.modelStr);
   if (requirements.requiredContextTokens > 0 && contextVerdict === false) {
     failures.push("context_window");
   }

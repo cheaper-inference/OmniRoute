@@ -27,6 +27,7 @@ import {
   type FailoverPolicy,
 } from "@/lib/routing/adaptiveRouting";
 import { classifyProviderFailure } from "@/lib/resilience/failureClassification";
+import { isNoReplayResponse } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import { getModelInfo } from "../../services/model";
 import * as log from "../../utils/logger";
@@ -162,7 +163,11 @@ export async function dispatchWithProviderFailover(opts: {
       attemptOptions(attempts, index, opts.modelStr)
     );
     if (response.ok || index === attempts.length - 1 || opts.signal?.aborted) return response;
-    if (isProviderBoundResponse(response) || isMarkedLocalProcessPressureResponse(response)) {
+    if (
+      isNoReplayResponse(response) ||
+      isProviderBoundResponse(response) ||
+      isMarkedLocalProcessPressureResponse(response)
+    ) {
       return response;
     }
     const failure = await failureOf(response, attempts[index]);

@@ -5,10 +5,12 @@
  * @internal — not part of the public combo.ts barrel.
  */
 import { isContextOverflowFailure, isInputBoundRequestFailure } from "./comboPredicates.ts";
+import { deferCodexCatalogFit } from "./nativeCodexContext.ts";
 import { getModelContextOverrideValue } from "./contextOverrideGate.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { getSourcedTokenLimit } from "../contextManager.ts";
 import { parseModel } from "../model.ts";
+import { resolveProviderAlias } from "../providerAlias.ts";
 import { comboTargetDecision } from "./statusDecisionTable.ts";
 import {
   errorResponse,
@@ -113,11 +115,21 @@ export function stopProtectedPriorityTarget(opts: {
 }
 
 export function remainderIsHomogeneous(
-  orderedTargets: { modelStr: string }[],
+  orderedTargets: (ContextLimitCandidate & { contextComboNames?: string[] })[],
   index: number,
-  modelStr: string
+  modelStr: string,
+  hedgeActive = false,
+  localContextOverflow = false
 ): boolean {
-  return orderedTargets.slice(index + 1).every((nextInPool) => nextInPool.modelStr === modelStr);
+  const current = orderedTargets[index];
+  return orderedTargets.slice(hedgeActive ? 0 : index + 1).every((next) => {
+    if (next.modelStr !== modelStr) return false;
+    // The same wire model can be reached through different child windows.
+    if (!localContextOverflow || !current) return true;
+    const path = current.contextComboNames ?? [];
+    const other = next.contextComboNames ?? [];
+    return path.length === other.length && path.every((name, i) => name === other[i]);
+  });
 }
 
 type ContextLimitCandidate = {
@@ -148,7 +160,15 @@ function tighterKnownLimit(a: number | null, b: number | null): number | null {
  *    effective input cap when both are positive)
  * 3. `getSourcedTokenLimit()` (env override / models.dev / registry / known provider)
  */
-export function resolveTargetKnownContextLimit(target: ContextLimitCandidate): number | null {
+export function resolveTargetKnownContextLimit(
+  target: ContextLimitCandidate,
+  localContextOverflow = false
+): number | null {
+  if (
+    deferCodexCatalogFit(target) ||
+    (localContextOverflow && resolveProviderAlias(target.providerId || target.provider) === "codex")
+  )
+    return null;
   const override = positiveFiniteOrNull(getModelContextOverrideValue(target.modelStr));
   if (override !== null) return override;
 
@@ -224,12 +244,15 @@ export function hasRemainingTargetWithLargerContext(opts: {
   index: number;
   failedTarget?: ContextLimitCandidate | null;
   estimatedInputTokens?: number | null;
+  localContextOverflow?: boolean;
   resolveLimit?: (target: ContextLimitCandidate) => number | null;
 }): boolean {
   const remaining = opts.orderedTargets.slice(opts.index + 1);
   if (remaining.length === 0) return false;
 
-  const resolveLimit = opts.resolveLimit ?? resolveTargetKnownContextLimit;
+  const resolveLimit =
+    opts.resolveLimit ??
+    ((target) => resolveTargetKnownContextLimit(target, opts.localContextOverflow));
   const failedTarget = opts.failedTarget ?? opts.orderedTargets[opts.index] ?? null;
   const failedLimit = failedTarget ? resolveLimit(failedTarget) : null;
   const estimatedInput = positiveFiniteOrNull(opts.estimatedInputTokens);

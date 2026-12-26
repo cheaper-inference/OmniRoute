@@ -1,3 +1,4 @@
+import { isLocalContextRejection } from "../utils/noReplayResponse.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -12,7 +13,13 @@ import {
 } from "./chatCore/memorySkillsInjection.ts";
 import type { ContextTokenProvenance } from "./chatCore/contextTokenMeasurement.ts";
 import { resolveChatCoreRequestSetup, resolveClientEchoModel } from "./chatCore/requestSetup.ts";
-import { shouldSkipNativeCodexReactiveCompaction } from "./chatCore/nativeCodexCompaction.ts";
+import {
+  contextOverflowResult,
+  contextPolicyUnavailable,
+  nativeCodexBodyForEstimate,
+  readNativeCodexContextLimits,
+  resolveNativeCodexContextPolicy,
+} from "./chatCore/nativeCodexContext.ts";
 import {
   normalizeOpenAICompatibleTools,
   shouldNormalizeFunctionToolsOnly,
@@ -190,7 +197,6 @@ import {
   supportsMaxTokens,
   getResolvedModelCapabilities,
   getExplicitModelOutputCap,
-  getOperatorContextLimits,
   getModelContextLimit,
   resolveInputTokenCapForGate,
 } from "@/lib/modelCapabilities.ts";
@@ -517,7 +523,8 @@ export async function handleChatCore(args: Parameters<typeof handleChatCoreInner
     const result = await withResilienceActionsContext([args], (forwarded) =>
       handleChatCoreInner(forwarded)
     );
-    if (result?.response) bindCodexResponseFence(result.response, fence);
+    if (result?.response && !isLocalContextRejection(result.response))
+      bindCodexResponseFence(result.response, fence);
     return result;
   });
 }
@@ -1711,12 +1718,6 @@ async function handleChatCoreInner({
   // prompt-compression mode: even mode=off still runs reactive compaction, and a cacheable
   // upstream should let the client compact before the hard ceiling.
   let protectLiveZonePrefix = false;
-  // Native Codex history stays out of reactive/last-resort compaction unless the default-off
-  // NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED flag opts in (#16632; fails closed).
-  const skipNativeCodexReactiveCompaction = shouldSkipNativeCodexReactiveCompaction(
-    nativeCodexPassthrough,
-    isFeatureFlagEnabled
-  );
   // Hoisted to function scope (not just the compression-block scope below) so the
   // combo-resolved override survives to the final enforceOutputTokenBudget() call
   // further down — see #8378 (context limit resolved by the combo was silently
@@ -1728,46 +1729,38 @@ async function handleChatCoreInner({
     dotHooshContextWindow !== null
       ? { limit: dotHooshContextWindow, specific: true }
       : resolveTokenLimit(provider, effectiveModel);
-  // The operator opts in for the whole native route. Gateway compaction wins
-  // if both flags are on, since it needs the ordinary model budget.
-  const transparentContext =
-    nativeCodexTurn &&
-    skipNativeCodexReactiveCompaction &&
-    targetFormat === FORMATS.OPENAI_RESPONSES &&
-    isFeatureFlagEnabled("NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED");
   let contextLimit = ownTokenLimit.limit;
   let contextLimitEnforced = ownTokenLimit.specific;
+  const contextWindowChecksDisabled = areContextWindowChecksDisabled();
+  const eligibleNativeTurn = nativeCodexTurn && targetFormat === FORMATS.OPENAI_RESPONSES;
+  let skipNativeCodexReactiveCompaction: boolean;
+  let transparentContext = false;
   let operatorInputCap: number | null = null;
-  if (transparentContext) {
-    try {
-      const limits = getOperatorContextLimits({ provider, model: effectiveModel });
-      operatorInputCap = limits.maxInputTokens;
-      // Combo limits also apply to turns without compressible messages.
-      let comboWindow: number | null = null;
-      if (isCombo && !isVirtualAutoCombo) {
-        const combo = comboName ? await getContextCombo(comboName) : null;
-        if (!combo) throw new Error("Missing combo context policy");
-        comboWindow = toPositiveInteger(combo.context_length);
-        if (combo.context_length != null && comboWindow === null) {
-          throw new Error("Invalid combo context limit");
+  try {
+    const policy = resolveNativeCodexContextPolicy(nativeCodexPassthrough, eligibleNativeTurn, isFeatureFlagEnabled);
+    skipNativeCodexReactiveCompaction = policy.skipReactiveCompaction;
+    transparentContext = policy.transparent;
+    if (transparentContext) {
+      contextLimitEnforced = false;
+      if (!contextWindowChecksDisabled) {
+        const limits = await readNativeCodexContextLimits(
+          effectiveModel,
+          modelInfo,
+          hasContextLengthEnvOverride(provider) ? ownTokenLimit.limit : null,
+          isCombo && !isVirtualAutoCombo ? comboName ?? "" : null
+        );
+        operatorInputCap = limits.maxInputTokens;
+        if (limits.contextWindow !== null) {
+          contextLimit = limits.contextWindow;
+          contextLimitEnforced = true;
         }
       }
-      const operatorWindow = Math.min(
-        hasContextLengthEnvOverride(provider) ? ownTokenLimit.limit : Infinity,
-        limits.contextWindow ?? Infinity,
-        comboWindow ?? Infinity
-      );
-      contextLimitEnforced = Number.isFinite(operatorWindow);
-      if (contextLimitEnforced) contextLimit = operatorWindow;
-    } catch {
-      finalizePendingRow();
-      return createErrorResult(
-        HTTP_STATUS.SERVICE_UNAVAILABLE,
-        "Unable to load context limits. Retry later."
-      );
     }
+  } catch {
+    finalizePendingRow();
+    // A different connection or provider cannot restore local policy.
+    return contextPolicyUnavailable();
   }
-  const contextWindowChecksDisabled = areContextWindowChecksDisabled();
   const effectiveInputCap = contextWindowChecksDisabled
     ? null
     : toPositiveInteger(
@@ -2592,8 +2585,9 @@ async function handleChatCoreInner({
   // One breakdown per measured body snapshot: the raw tools reserve, the
   // calibrated guard total, and the last-resort compaction log below all read
   // the same numbers, so the full-body scan runs once instead of three times.
+  const measuredBody = transparentContext ? nativeCodexBodyForEstimate(body) : body;
   let finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
-    bodyForContextEstimate(body as Record<string, unknown> | null | undefined, omitKiroThinking),
+    bodyForContextEstimate(measuredBody as Record<string, unknown> | null | undefined, omitKiroThinking),
     targetFormat
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
@@ -2799,13 +2793,7 @@ async function handleChatCoreInner({
   });
   if (outputBudget.ok === false) {
     finalizePendingRow();
-    return createErrorResult(
-      HTTP_STATUS.BAD_REQUEST,
-      outputBudget.message,
-      null,
-      "context_length_exceeded",
-      "invalid_request_error"
-    );
+    return contextOverflowResult(outputBudget.message, transparentContext);
   }
   body = outputBudget.body;
   const trustedEffortContext = Object.freeze({
@@ -3282,11 +3270,14 @@ async function handleChatCoreInner({
   if (quotaShareBlockResult) return quotaShareBlockResult;
   // === /Quota Share enforcement PRE-hook ===
   if (isFeatureFlagEnabled("CAPABILITY_FILTER_ENABLED")) {
+    const requirements = deriveRequestCapabilityRequirements(body as Record<string, unknown>);
+    // The budget gate already enforced the explicit ceilings. Keep all non-context checks.
+    if (transparentContext) requirements.requiredContextTokens = 0;
     const fit = checkRequestCapabilityFit(
       { ...getResolvedModelCapabilities({ provider, model: effectiveModel }),
         ...(typeof dotHooshModel?.supportsVision === "boolean" ? { supportsVision: dotHooshModel.supportsVision } : {}),
       },
-      deriveRequestCapabilityRequirements(body as Record<string, unknown>),
+      requirements,
       provider
     );
     if (!fit.compatible) {
@@ -3314,6 +3305,7 @@ async function handleChatCoreInner({
           provider,
           ccSessionId,
           modelInfo,
+          transparentContext,
           requestBody: body,
         }),
         reasoningRuleDirective
@@ -3367,6 +3359,7 @@ async function handleChatCoreInner({
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
+    !transparentContext &&
     modelRequestDefaultsById.size === 0 &&
     requestUpstreamStartTimeoutMs === undefined &&
     shouldDeduplicate(dedupRequestBody);
@@ -3386,6 +3379,11 @@ async function handleChatCoreInner({
   const toolDisclosure = resolveToolDisclosureConfig(settings);
   const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
   const executeProviderRequestDeps = {
+    nativeCodexAdmission: transparentContext && !contextWindowChecksDisabled ? {
+      model: effectiveModel, modelInfo, targetFormat,
+      contextWindow: contextLimitEnforced ? finalContextLimit : null,
+      maxInputTokens: effectiveInputCap,
+    } : undefined,
     isOpenAIResponsesStoreEnabled,
     automaticOpenAIResponses,
     trustedComboLiveTest,
@@ -4221,6 +4219,7 @@ async function handleChatCoreInner({
       syncExecuteTranslatedBody,
       targetFormat,
       triedModels,
+      transparentContext,
       trustedEffortContext,
       toolDisclosure,
       upstreamStream,
@@ -4377,6 +4376,7 @@ async function handleChatCoreInner({
       translateRequest,
       translatedBody,
       triedModels,
+      transparentContext,
       updateFromHeaders,
       updateFromResponseBody,
       updatePendingScope,

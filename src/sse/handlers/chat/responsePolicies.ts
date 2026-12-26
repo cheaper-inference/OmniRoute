@@ -16,6 +16,7 @@
 import { inheritClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
 import { inheritEmptyTurnPolicy } from "@omniroute/open-sse/utils/emptyTurnPolicy.ts";
 import {
+  inheritLocalContextOverflow,
   inheritNoReplayResponse,
   inheritNoSameConnectionReplayResponse,
   isNoReplayResponse,
@@ -37,7 +38,10 @@ export function inheritResponsePolicies(source: Response, target: Response): Res
       source,
       inheritNoReplayResponse(
         source,
-        inheritEmptyTurnPolicy(source, inheritProviderProbeResponse(source, target))
+        inheritLocalContextOverflow(
+          source,
+          inheritEmptyTurnPolicy(source, inheritProviderProbeResponse(source, target))
+        )
       )
     )
   );

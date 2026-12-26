@@ -12,6 +12,7 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
+import { needsCodexPolicyCheck } from "./nativeCodexContext.ts";
 import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
@@ -552,6 +553,9 @@ async function dispatchHonoredPin(args: {
       return errorResponse(499, "Client disconnected");
     pinnedResult = await handleSingleModelWithTimeout(pinnedBody, pinnedModel, {
       ...connectionBinding,
+      ...(pinnedTarget?.contextComboNames
+        ? { contextComboNames: pinnedTarget.contextComboNames }
+        : {}),
       modelPinned: true,
     } as SingleModelTarget);
   } catch (pinErr) {
@@ -659,6 +663,16 @@ export async function tryPinnedModelDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     hiddenModelsByProvider
   );
+  // A model-only pin cannot identify which child policy won. Dispatch the
+  // strategy normally so each candidate is admitted against its own path.
+  const matches = comboTargets.filter((target) => target.modelStr === pinnedModel);
+  if (
+    needsCodexPolicyCheck() &&
+    parseModel(pinnedModel).provider === "codex" &&
+    (!matches.length ||
+      (matches.length > 1 && matches.some((target) => target.contextComboNames?.length)))
+  )
+    return null;
   const pinInCombo = isPinnedModelInCombo({
     haveFullCombos,
     enforceComboMembership: args.enforceComboMembership,

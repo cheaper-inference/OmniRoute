@@ -1,3 +1,4 @@
+import { deferCodexCatalogFit } from "./nativeCodexContext.ts";
 import {
   errorResponse,
   unavailableResponse,
@@ -344,6 +345,7 @@ export async function resolveAutoStrategyOrder(
   const estimatedInputTokens = estimateCandidateInputTokens(body.messages);
   if (estimatedInputTokens > 0) {
     const filteredByContext = eligibleTargets.filter((target) => {
+      if (deferCodexCatalogFit(target)) return true;
       const limit = getModelContextLimitForModelString(target.modelStr);
       if (limit === null || limit === undefined) return true; // unknown — include to be safe
       return limit >= estimatedInputTokens;

@@ -1,3 +1,4 @@
+import { admitPreparedNativeCodexBody, type NativeCodexAdmission } from "./nativeCodexContext.ts";
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
 import { markErrorAfterUpstreamResponse } from "../../utils/noReplayResponse.ts";
@@ -153,6 +154,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  nativeCodexAdmission?: NativeCodexAdmission;
   isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
   trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
@@ -477,6 +479,9 @@ export async function executeProviderRequest(
       endpoint: clientRawRequest?.endpoint,
     });
 
+    if (deps.nativeCodexAdmission) {
+      bodyToSend = await admitPreparedNativeCodexBody(bodyToSend, deps.nativeCodexAdmission);
+    }
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
       stage: "payload_prepared",
@@ -876,6 +881,12 @@ export async function executeProviderRequest(
                 upstreamSignal: AbortSignal = streamController.signal
               ): Promise<ReadableStream<Uint8Array> | null> => {
                 try {
+                  if (continuation && deps.nativeCodexAdmission) {
+                    body = await admitPreparedNativeCodexBody(
+                      body as Record<string, unknown>,
+                      deps.nativeCodexAdmission
+                    );
+                  }
                   assertManagedLeaseFence(attemptConnectionId);
                   if (ownerFence && !isCodexConnectionFenceCurrent(ownerFence)) return null;
                   const retryRaw = await executeWithUpstreamStartTimeout({

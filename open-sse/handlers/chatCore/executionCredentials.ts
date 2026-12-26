@@ -156,6 +156,7 @@ function shouldSurfaceRequestTargetFormat(
 export function resolveExecutionCredentials(opts: {
   credentials: CredentialsLike;
   nativeCodexPassthrough: boolean;
+  transparentContext?: boolean;
   endpointPath: string;
   targetFormat: string;
   provider: string | null | undefined;
@@ -230,6 +231,12 @@ export function resolveExecutionCredentials(opts: {
   // Request-local resolved catalog metadata; never persist this on the connection.
   const codexThinking = buildCodexThinkingMetadata(provider, modelInfo, requestBody);
   if (codexThinking) providerSpecificData._omnirouteCodexThinking = codexThinking;
+  // Rebuilt on each account rotation. All transports must use the model admitted for this turn.
+  if (provider === "codex" && opts.transparentContext) {
+    providerSpecificData._omnirouteCodexContextModel = codexThinking;
+  } else {
+    delete providerSpecificData._omnirouteCodexContextModel;
+  }
   const withApiType = {
     ...nextCredentials,
     providerSpecificData,

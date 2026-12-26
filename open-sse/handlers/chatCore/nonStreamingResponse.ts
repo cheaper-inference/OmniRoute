@@ -1,3 +1,4 @@
+import { preparedContextFailure } from "./nativeCodexContext.ts";
 import { runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
@@ -411,7 +412,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       // account rotation must too, or a pinned 429 is silently answered by another account.
       allowAccountRotation:
         !managedLease && comboStrategy !== "context-relay" && !forcedConnectionId,
-      allowModelFallback: true,
+      allowModelFallback: !deps.transparentContext,
       hasApiKeyMetadata: Boolean(apiKeyInfo),
       executeProviderRequest: (modelToCall, allowDedup, policy, rejection) =>
         executeProviderRequest(modelToCall, allowDedup, policy, rejection),
@@ -1409,9 +1410,12 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
-    if (managedLeaseFenceCode)
+    const localFailure =
+      preparedContextFailure(error) ??
+      (managedLeaseFenceCode ? managedLeaseFenceErrorResult(managedLeaseFenceCode) : null);
+    if (localFailure)
       return {
-        response: managedLeaseFenceErrorResult(managedLeaseFenceCode),
+        response: localFailure,
         carry: {
           translatedBody,
           currentModel,

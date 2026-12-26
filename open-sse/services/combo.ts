@@ -6,6 +6,11 @@
  */
 
 import {
+  bindChaosContextPaths,
+  needsCodexPolicyCheck,
+  withNativeCodexComboContext,
+} from "./combo/nativeCodexContext.ts";
+import {
   errorResponse,
   errorResponseWithComboDiagnostics,
   sanitizeErrorMessage,
@@ -818,8 +823,10 @@ export async function handleComboChat(
   // stops as terminal for this invocation. Off, the combo runs exactly as before.
   // Custom JSON API nodes: a marked business response is final, never replayed elsewhere.
   const inner = (opts: HandleComboChatOptions) =>
-    runComboWithNoReplayLatch(opts, (latchedOptions) =>
-      handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+    withNativeCodexComboContext(opts, (scopedOptions) =>
+      runComboWithNoReplayLatch(scopedOptions, (latchedOptions) =>
+        handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+      )
     );
   let response: Response;
   try {
@@ -1002,29 +1009,36 @@ async function handleComboChatInner({
   // Chaos mode (parallel multi-model dispatch): detection + dispatch live in
   // chaosEngine.ts (dispatchChaosFromCombo), returning null when not chaos-enabled.
   // Chaos otherwise commits a synthetic SSE 200 before its panel returns headers.
-  // Only with PROVIDER_SAFETY_STOPS_TERMINAL (#17049); off, chaos dispatch is unchanged.
+  // Terminal refusals and local policy failures must reach their latches before commit.
   const chaosHeaders =
-    body.stream === true && isProviderSafetyStopsEnabled()
+    body.stream === true && (isProviderSafetyStopsEnabled() || needsCodexPolicyCheck())
       ? createChaosHeaderBarrier(handleSingleModelWithTimeout, perTargetAdmission, signal)
       : null;
   const chaosBudget = autoConfig && resolveCandidateBudget(autoConfig, relayOptions);
-  const chaosDispatch = hasAccountPreferences
-    ? null
-    : dispatchChaosFromCombo({
-        cfg,
-        comboModels: resolveComboTargets(
+  const chaosTargets =
+    hasAccountPreferences || !cfg.chaos
+      ? []
+      : resolveComboTargets(
           combo,
           allCombos,
           clampComboDepth(config.maxComboDepth),
           hiddenModelsByProvider
-        ).map((target) => target.modelStr),
+        );
+  const chaosDispatch = hasAccountPreferences
+    ? null
+    : dispatchChaosFromCombo({
+        cfg,
+        comboModels: chaosTargets.map((target) => target.modelStr),
         comboName: combo.name,
         body,
         strictBudgetCap:
           chaosBudget?.budgetFallback === "strict" ? chaosBudget.budgetCap : undefined,
-        handleSingleModel: chaosHeaders?.handleSingleModel ?? handleSingleModelWithTimeout,
+        ...bindChaosContextPaths(
+          chaosTargets,
+          chaosHeaders?.handleSingleModel ?? handleSingleModelWithTimeout,
+          chaosHeaders?.perTargetAdmission ?? perTargetAdmission
+        ),
         log,
-        perTargetAdmission: chaosHeaders?.perTargetAdmission ?? perTargetAdmission,
       });
   if (chaosDispatch) {
     const response = await chaosDispatch;

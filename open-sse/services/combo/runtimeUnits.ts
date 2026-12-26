@@ -5,6 +5,7 @@
  * @changes
  * - [2026-07-24] [Composer] - Skip execute-mode units at concurrency cap before dispatch
  */
+import { isLocalPolicyStop } from "./noReplayLatch.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import { errorResponse } from "../../utils/error.ts";
@@ -410,6 +411,7 @@ export async function executeRuntimeUnitCombo(args: {
         releaseRejectedQualityResponse(response, response);
         return { response: errorResponse(499, "Client disconnected"), unit };
       }
+      if (isLocalPolicyStop(response)) return { response, unit };
       // #17049: a nested child combo already ended on a provider safety stop (HTTP-level or
       // classified in-stream); the parent must not replace it with a sibling unit.
       if (unit.kind === "combo-ref" && (await isSafetyRejection(response))) {

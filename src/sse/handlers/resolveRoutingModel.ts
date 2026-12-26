@@ -1,3 +1,5 @@
+import { clearCodexSelector } from "../services/codexContextSelector";
+
 // Resolve the model used for routing. The `X-Route-Model` header, when present,
 // overrides `body.model` — letting a caller/proxy force a specific combo/alias/model
 // regardless of what the client CLI sent. This is useful when a CLI hardcodes
@@ -24,10 +26,9 @@ export function resolveRoutingModel(
   body: { model?: string | null },
   keyForcedModel?: string | null
 ): string | null | undefined {
-  const forcedModel = keyForcedModel?.trim();
-  if (forcedModel) return forcedModel;
-  const headerModel = request.headers.get("x-route-model")?.trim();
-  return headerModel || body.model;
+  const override = keyForcedModel?.trim() || request.headers.get("x-route-model")?.trim();
+  if (override) clearCodexSelector(request);
+  return override || body.model;
 }
 
 /**

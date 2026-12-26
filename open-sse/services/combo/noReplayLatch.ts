@@ -1,12 +1,19 @@
 import { errorResponse } from "../../utils/error.ts";
-import { isNoReplayResponse } from "../../utils/noReplayResponse.ts";
+import { isLocalPolicyFailure, isNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { COMBO_HEDGE_CANCELLED_REASON } from "./comboAbortReasons.ts";
 import type { HandleComboChatOptions } from "./types.ts";
 
 type ComboInner = (options: HandleComboChatOptions) => Promise<Response>;
 
 /** What the strategy sees instead of a latched failure: 499 already means "stop the loop". */
-const stopStrategy = () => errorResponse(499, "No-replay response latched");
+const localStops = new WeakSet<Response>();
+export const isLocalPolicyStop = (response: Response) => localStops.has(response);
+
+function stopStrategy(latched: Response) {
+  const stop = errorResponse(499, "No-replay response latched");
+  if (isLocalPolicyFailure(latched)) localStops.add(stop);
+  return stop;
+}
 
 /**
  * Custom JSON API nodes: a business request is never replayed on another combo target.
@@ -30,7 +37,7 @@ export async function runComboWithNoReplayLatch(
     model,
     target
   ) => {
-    if (latched) return stopStrategy();
+    if (latched) return stopStrategy(latched);
     const result = await options.handleSingleModel(
       body,
       model,
@@ -42,11 +49,19 @@ export async function runComboWithNoReplayLatch(
         : target
     );
     if (!isNoReplayResponse(result)) return result;
+    // A shadow's local admission failure must not terminate the foreground attempt.
+    if (
+      isLocalPolicyFailure(result) &&
+      target &&
+      "trafficType" in target &&
+      target.trafficType === "shadow"
+    )
+      return result;
     if (!latched) {
       latched = result.ok ? result.clone() : result;
       terminalController.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));
     }
-    return result.ok ? result : stopStrategy();
+    return result.ok ? result : stopStrategy(latched);
   };
   let response: Response;
   try {

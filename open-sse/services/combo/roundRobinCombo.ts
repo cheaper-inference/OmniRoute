@@ -1,4 +1,5 @@
 /** Round-robin combo dispatcher. Lift-as-is from combo.ts. @internal */
+import { isLocalPolicyStop } from "./noReplayLatch.ts";
 import { createRoundRobinTrace } from "./roundRobinTrace.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
@@ -929,6 +930,7 @@ export async function handleRoundRobinCombo({
             releaseRejectedQualityResponse(result, result);
             return errorResponse(499, "Client disconnected");
           }
+          if (isLocalPolicyStop(result)) return result;
           if (rrExpired) return result; // G4: safety timer won — stop everything
 
           // Quota-aware scheduling: reserve the estimated budget for this

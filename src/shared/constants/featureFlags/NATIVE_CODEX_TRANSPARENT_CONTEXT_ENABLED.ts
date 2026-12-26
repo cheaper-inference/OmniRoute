@@ -4,7 +4,7 @@ export default {
   key: "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED",
   label: "Native Codex Transparent Context",
   description:
-    "Let the upstream enforce its model window for native Codex Responses turns. Enable only for trusted clients. Turn metadata identifies the request format and does not prove ownership. Explicit operator limits still apply. Native Codex Reactive Compaction takes precedence.",
+    "Let the upstream enforce its model window for native Codex Responses turns. Enable only for trusted clients. Turn metadata identifies the request format and does not prove ownership. Explicit context limits apply when local checks are enabled. Native Codex Reactive Compaction takes precedence.",
   descriptionI18nKey:
     "featureFlags.definitions.NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED.description",
   category: "runtime",

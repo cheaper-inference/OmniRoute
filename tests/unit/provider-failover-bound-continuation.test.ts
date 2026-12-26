@@ -150,6 +150,14 @@ test("a plain 503 on a bare id still fails over to the other provider", async ()
   assert.equal(dispatched.length, 2, `expected one failover, got ${dispatched.join(", ")}`);
 });
 
+test("a no-replay 503 stops bare-model failover", async () => {
+  const { markNoReplayResponse } = await import("../../open-sse/utils/noReplayResponse.ts");
+  const local = markNoReplayResponse(new Response(null, { status: 503 }));
+  const { response, dispatched } = await dispatchBareModel(() => local);
+  assert.equal(response, local);
+  assert.equal(dispatched.length, 1);
+});
+
 test("a local process-pressure 503 stops bare-model failover", async () => {
   const local = localPressureFixture();
   const { response, dispatched } = await dispatchBareModel(() => local);

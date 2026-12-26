@@ -17,11 +17,18 @@ const { shouldSkipNativeCodexReactiveCompaction, NATIVE_CODEX_REACTIVE_COMPACTIO
 
 const ENV_CONTEXT_LIMIT = "CONTEXT_LENGTH_CODEX";
 const transparentFlag = "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED";
-const originalTransparent = process.env[transparentFlag];
 const originalFetch = globalThis.fetch;
-const originalEnvContext = process.env[ENV_CONTEXT_LIMIT];
-const originalFlag = process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
+const envKeys = [
+  ENV_CONTEXT_LIMIT,
+  "CONTEXT_LENGTH_DEFAULT",
+  "DISABLE_CONTEXT_WINDOW_CHECKS",
+  "CAPABILITY_FILTER_ENABLED",
+  NATIVE_CODEX_REACTIVE_COMPACTION_FLAG,
+  transparentFlag,
+];
+const originalEnv = new Map(envKeys.map((key) => [key, process.env[key]]));
 
+let upstreamAttempts = 0;
 let rejectUpstream = false;
 let streamReply = false;
 let upstreamPayload: Record<string, unknown> | null = null;
@@ -51,13 +58,14 @@ test.before(async () => {
         upstreamPayload = null;
       }
     }
+    upstreamAttempts++;
     if (rejectUpstream) {
       return Response.json(
         {
           error: {
             type: "invalid_request_error",
             code: "context_length_exceeded",
-            message: "upstream context limit reached",
+            message: "upstream context limit reached. Maximum context length is 4000 tokens",
           },
         },
         { status: 400 }
@@ -95,27 +103,19 @@ test.before(async () => {
 });
 
 test.beforeEach(() => {
+  for (const key of envKeys) delete process.env[key];
   process.env[ENV_CONTEXT_LIMIT] = "4000";
-  delete process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
-  delete process.env[transparentFlag];
+  upstreamAttempts = 0;
   rejectUpstream = false;
   streamReply = false;
   upstreamPayload = null;
 });
 
 test.after(async () => {
-  if (originalTransparent === undefined) delete process.env[transparentFlag];
-  else process.env[transparentFlag] = originalTransparent;
   globalThis.fetch = originalFetch;
-  if (originalEnvContext === undefined) {
-    delete process.env[ENV_CONTEXT_LIMIT];
-  } else {
-    process.env[ENV_CONTEXT_LIMIT] = originalEnvContext;
-  }
-  if (originalFlag === undefined) {
-    delete process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
-  } else {
-    process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG] = originalFlag;
+  for (const [key, value] of originalEnv) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
   }
   await new Promise((r) => setTimeout(r, 200));
   core.resetDbInstance();
@@ -146,7 +146,9 @@ function buildOversizedNativeCodexRequest() {
 function runNativeCodex(
   responsesBody: Record<string, unknown>,
   comboName?: string,
-  originator = "codex_cli_rs"
+  originator = "codex_cli_rs",
+  supportedThinkingEfforts?: string[],
+  transport: Record<string, unknown> = {}
 ) {
   return handleChatCore({
     body: responsesBody,
@@ -155,8 +157,16 @@ function runNativeCodex(
     onRequestSuccess: undefined,
     onStreamFailure: undefined,
     onDisconnect: undefined,
-    modelInfo: { provider: "codex", model: String(responsesBody.model), extendedContext: false },
-    credentials: { apiKey: "sk-test", providerSpecificData: { baseUrl: "https://api.openai.com" } },
+    modelInfo: {
+      provider: "codex",
+      model: String(responsesBody.model),
+      extendedContext: false,
+      supportedThinkingEfforts,
+    },
+    credentials: {
+      apiKey: "sk-test",
+      providerSpecificData: { ...transport, baseUrl: "https://api.openai.com" },
+    },
     clientRawRequest: {
       endpoint: "/v1/responses",
       body: responsesBody,
@@ -421,4 +431,176 @@ test("transparent turns do not train the shared estimator while ordinary request
   upstreamPayload = null;
   assert.equal((await runNativeCodex(turn())).status, 400);
   assert.equal(upstreamPayload, null);
+});
+
+test("disabling local checks allows native dispatch even if the context store is unavailable", async (t) => {
+  process.env[transparentFlag] = "true";
+  process.env.DISABLE_CONTEXT_WINDOW_CHECKS = "true";
+  const db = core.getDbInstance();
+  db.exec("ALTER TABLE model_context_overrides RENAME TO policy_offline");
+  t.after(() => {
+    db.exec("ALTER TABLE policy_offline RENAME TO model_context_overrides");
+  });
+  const result = await runNativeCodex(boundTurn());
+  assert.equal(result.success, true, String(result.error));
+  assert.ok(upstreamPayload);
+});
+
+test("local policy failures are ignored by account rotation and half-open probes", async () => {
+  const { shouldSkipConnDisable } =
+    await import("../../open-sse/services/combo/comboPredicates.ts");
+  const { classifyProviderProbeResult } =
+    await import("../../src/sse/handlers/providerProbeClassification.ts");
+  process.env[transparentFlag] = "true";
+  const result = await runNativeCodex(boundTurn(), "missing-policy");
+  assert.equal(result.status, 503);
+  assert.equal(result.errorCode, "context_policy_unavailable");
+  assert.equal(shouldSkipConnDisable(result, false, false, "codex"), true);
+  assert.equal(classifyProviderProbeResult({ result }, "codex"), "ignore");
+  const upstream = {
+    success: false,
+    status: 503,
+    error: result.error,
+    errorCode: result.errorCode,
+    response: new Response(null, { status: 503 }),
+  };
+  assert.equal(shouldSkipConnDisable(upstream, false, false, "codex"), false);
+  assert.equal(classifyProviderProbeResult({ result: upstream }, "codex"), "failure");
+});
+
+test("the capability filter does not reapply the catalog window to transparent turns", async () => {
+  process.env[transparentFlag] = "true";
+  process.env.CAPABILITY_FILTER_ENABLED = "true";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  const result = await runNativeCodex(boundTurn());
+  assert.equal(result.success, true, String(result.error));
+  assert.ok(upstreamPayload);
+});
+
+test("an explicit cap measures the Responses input even when messages are also present", async () => {
+  process.env[transparentFlag] = "true";
+  const result = await runNativeCodex({
+    ...boundTurn(),
+    messages: [{ role: "user", content: "hi" }],
+  });
+  assert.equal(result.status, 400);
+  assert.equal(upstreamPayload, null);
+});
+
+test("a Codex effort alias honors the wire model limit unless the catalog identifies a distinct model", async (t) => {
+  process.env[transparentFlag] = "true";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  const contexts = await import("../../src/lib/db/modelContextOverrides.ts");
+  const base = "gpt-5.6-terra";
+  const turn = {
+    ...boundTurn(),
+    input: buildOversizedNativeCodexRequest().input,
+    model: base + "-max",
+  };
+  assert.ok(contexts.setModelContextOverride("codex", base, 4000));
+  t.after(() => {
+    contexts.removeModelContextOverride("codex", base);
+  });
+  assert.equal((await runNativeCodex({ ...turn })).status, 400);
+  assert.equal(upstreamPayload, null);
+  const appServer = await runNativeCodex({ ...turn }, undefined, undefined, undefined, {
+    codexTransport: "app-server",
+    codexAppServerUrl: "ws://127.0.0.1:1",
+    codexAppServerToken: "test",
+  });
+  assert.equal(appServer.status, 400);
+  assert.equal(upstreamPayload, null);
+  const distinct = await runNativeCodex({ ...turn }, undefined, undefined, ["low", "high"]);
+  assert.equal(distinct.success, true, String(distinct.error));
+  assert.equal((upstreamPayload as Record<string, unknown> | null)?.model, turn.model);
+});
+
+test("unreadable compaction or transparency flags cannot relax the catalog gate", async (t) => {
+  const { registerFeatureFlagOverrideFn } =
+    await import("../../src/shared/utils/featureFlagOverrideBridge.ts");
+  const { getFeatureFlagOverride } = await import("../../src/lib/db/featureFlags.ts");
+  t.after(() => registerFeatureFlagOverrideFn(getFeatureFlagOverride));
+  process.env[transparentFlag] = "true";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  for (const unavailable of [NATIVE_CODEX_REACTIVE_COMPACTION_FLAG, transparentFlag]) {
+    registerFeatureFlagOverrideFn((key) => {
+      if (key === unavailable) throw new Error("flag offline");
+      return getFeatureFlagOverride(key);
+    });
+    const result = await runNativeCodex(boundTurn());
+    assert.equal(result.status, 503);
+    assert.equal(result.errorCode, "context_policy_unavailable");
+    assert.equal(upstreamPayload, null);
+  }
+});
+
+test("explicit limits count prompt fallbacks sent to Codex", async () => {
+  process.env[transparentFlag] = "true";
+  const text = "x".repeat(32_000);
+  for (const prompt of [text, [text]]) {
+    const result = await runNativeCodex({ ...boundTurn(), input: "", prompt });
+    assert.equal(result.status, 400);
+    assert.equal(upstreamPayload, null);
+  }
+});
+
+test("a string input is measured even alongside an unrelated envelope", async () => {
+  process.env[transparentFlag] = "true";
+  const result = await runNativeCodex({
+    ...boundTurn(),
+    input: "x".repeat(120_000),
+    conversationState: {},
+    contents: [],
+  });
+  assert.equal(result.status, 400);
+  assert.equal(upstreamPayload, null);
+});
+
+test("a transparent upstream refusal cannot switch to an unchecked family member", async () => {
+  process.env[transparentFlag] = "true";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  rejectUpstream = true;
+  for (const stream of [true, false]) {
+    upstreamAttempts = 0;
+    const result = await runNativeCodex({ ...boundTurn(), model: "gpt-6-astra", stream });
+    assert.equal(result.status, 400);
+    assert.match(String(result.error), /upstream context limit reached/);
+    assert.equal(upstreamAttempts, 1);
+  }
+});
+
+test("explicit limits apply to the prepared model and input after payload rules", async (t) => {
+  process.env[transparentFlag] = "true";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  const rules = await import("../../open-sse/services/payloadRules.ts");
+  const contexts = await import("../../src/lib/db/modelContextOverrides.ts");
+  const capped = "gpt-6.2-sol";
+  t.after(() => {
+    rules.resetPayloadRulesConfigForTests();
+    contexts.removeModelContextOverride("codex", capped);
+  });
+  assert.ok(contexts.setModelContextOverride("codex", capped, 4000));
+  for (const stream of [false, true]) {
+    for (const rewriteModel of [true, false]) {
+      const longInput = "x".repeat(32_000);
+      const model = rewriteModel ? "gpt-6.2-astra" : capped;
+      rules.setPayloadRulesConfig({
+        override: [
+          {
+            models: [{ name: model }],
+            params: rewriteModel ? { model: capped } : { input: longInput },
+          },
+        ],
+      });
+      const result = await runNativeCodex({
+        ...boundTurn(),
+        model,
+        stream,
+        input: rewriteModel ? longInput : "short",
+      });
+      assert.equal(result.status, 400, JSON.stringify(upstreamPayload)?.slice(0, 120));
+      assert.equal(result.errorCode, "context_length_exceeded");
+      assert.equal(upstreamPayload, null);
+    }
+  }
 });

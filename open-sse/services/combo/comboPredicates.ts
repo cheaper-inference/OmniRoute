@@ -41,6 +41,7 @@ import { isResourceNotFoundResponse } from "../errorClassifier.ts";
 import { isOpencodeFreeTierRefusal } from "../../executors/opencodeGeoBlock.ts";
 import { isChatGptWebBridgeFailure } from "../../utils/chatgptWebBridgeFailure.ts";
 import { getTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
+import { isLocalContextPolicyFailure } from "../../handlers/chatCore/nativeCodexCompaction.ts";
 import { TRANSLATION_FAILURE_CODE } from "../../handlers/chatCore/translationFailure.ts";
 import { isLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
@@ -732,6 +733,7 @@ export function shouldSkipConnDisable(
     result.errorType === "plugin_block" ||
     // #14815: translation fails locally on the client's body — no account is at fault.
     result.errorCode === TRANSLATION_FAILURE_CODE ||
+    isLocalContextPolicyFailure(result) ||
     (is401 && hasExtraKeys) ||
     // Cursor's typed model-unavailable 404 and retired-model 410 / permanent-404
     // responses (#21882) are model-scoped lockouts, not malformed requests: let them

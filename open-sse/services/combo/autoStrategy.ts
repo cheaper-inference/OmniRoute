@@ -402,12 +402,20 @@ export function scoreAutoTargets(
 
   return activeCandidates
     .map((candidate) => {
+      // Expanded accounts append @connectionId. Recover the exact step before
+      // considering a same-model sibling with a different inherited policy.
+      const suffix = candidate.connectionId ? "@" + candidate.connectionId : "";
+      const originalKey =
+        suffix && candidate.executionKey.endsWith(suffix)
+          ? candidate.executionKey.slice(0, -suffix.length)
+          : candidate.executionKey;
       const baseTarget =
-        targetByExecutionKey.get(candidate.executionKey) ||
+        targetByExecutionKey.get(candidate.executionKey) ??
+        targetByExecutionKey.get(originalKey) ??
+        targets.find((target) => target.stepId === candidate.stepId) ??
         targets.find(
           (target) =>
-            target.stepId === candidate.stepId ||
-            (target.provider === candidate.provider && target.modelStr === candidate.modelStr)
+            target.provider === candidate.provider && target.modelStr === candidate.modelStr
         );
       if (!baseTarget) return null;
 

@@ -17,7 +17,7 @@ import {
   dynamicToolWireName,
   type DynamicToolCallLike,
 } from "./codex/appServerEvents.ts";
-import { splitCodexReasoningSuffix } from "./codex/reasoningSuffix.ts";
+import { resolveCodexModelSelection } from "./codex/reasoningPolicy.ts";
 import {
   PERSISTENT_DEADLINE_SUPPORTED,
   PERSISTENT_REASONING_EFFORT,
@@ -427,7 +427,10 @@ export class CodexAppServerExecutor extends BaseExecutor {
     const promptText = extractPromptText(input.body);
     const promptImages = extractPromptImages(input.body);
     const replayItems = extractReplayItems(input.body);
-    const { baseModel, effort: suffixEffort } = splitCodexReasoningSuffix(input.model);
+    const { baseModel, effort: suffixEffort } = resolveCodexModelSelection(
+      input.model,
+      psd?._omnirouteCodexContextModel
+    );
     const preflight = await preflightAppServerPersistentTurn({
       body: input.body,
       baseModel,
@@ -442,7 +445,12 @@ export class CodexAppServerExecutor extends BaseExecutor {
     const bodyEffort = extractEffort(input.body);
     // Explicit model suffix selection (e.g. gpt-5.5-high) represents an explicit
     // user/combo choice and overrides client-injected defaults in the request body (#2331, #14277).
-    const effort = isPersistent ? PERSISTENT_REASONING_EFFORT : suffixEffort || bodyEffort;
+    // app-server accepts named effort levels only.
+    const effort = isPersistent
+      ? PERSISTENT_REASONING_EFFORT
+      : typeof suffixEffort === "string"
+        ? suffixEffort
+        : bodyEffort;
     const isBackgroundPersistent =
       isPersistent && preflight.intent?.background === true && !input.stream;
     const persistentDeadline = preflight.intent?.deadline || PERSISTENT_DEADLINE_SUPPORTED;
