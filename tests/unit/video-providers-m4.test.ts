@@ -139,7 +139,7 @@ test("M4 registers its video endpoints, models and terms", () => {
   assert.equal(parseVideoModel("veo-3.1").provider, "renderhour");
   assert.match(
     getProviderById("varosity")?.freeNote ?? "",
-    /one per company email domain.*we found no public agreement/
+    /one per company email domain.*gives access to other companies' video models, and we found no public agreement/
   );
   assertRiskNoticeWave([
     { id: "vidu", tos: "caution" },

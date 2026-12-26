@@ -12916,6 +12916,12 @@
           "checkedAt": "2026-12-25"
         },
         {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/",
+          "checkedAt": "2026-12-26"
+        },
+        {
           "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "maxOutput" },
           "source": "official-doc",
           "sourceUrl": "https://docs.moondream.ai/openai/",
