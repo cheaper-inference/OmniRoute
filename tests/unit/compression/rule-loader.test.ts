@@ -110,3 +110,31 @@ describe("Caveman file-based rule loader", () => {
     );
   });
 });
+
+it("reports pattern and replacement errors in rule and field order", () => {
+  const result = validateRulePack({
+    language: "en",
+    category: "filler",
+    rules: [
+      {
+        name: "first",
+        pattern: " ",
+        flags: 3,
+        replacementMap: { " ": "ok", word: false },
+        context: "unknown-context",
+      },
+      { name: "second", pattern: "ok", replacementMap: [] },
+    ],
+  });
+  assert.deepEqual(result, {
+    valid: false,
+    errors: [
+      "rules[0].pattern must be a non-empty string",
+      "rules[0].flags must be a string",
+      "rules[0].replacementMap contains an empty key",
+      "rules[0].replacementMap.word must be a string",
+      "rules[0].context is invalid",
+      "rules[1].replacementMap must be an object",
+    ],
+  });
+});
