@@ -3,13 +3,34 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b61",
+    "batchId": "b62",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b61-e4c07c2a7bb9",
-    "candidateSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
-    "baseSha": "e9bcb56683a17aba7c80b63597e85633e5918760",
-    "treeSha": "a3b9e1ab7b82ef859c112fc7a7fdde30149dce3a",
+    "candidateRef": "omni-queue/release-v3.8.57/b62-2a71ad61aeb8",
+    "candidateSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
+    "baseSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
+    "treeSha": "c3c9f7217763c7998ee9cc84c1005801e556f3e0",
     "prs": [
+      {
+        "n": 24181,
+        "head": "64d60860479f36e5232cd5d954ad43b7ebbcddeb",
+        "title": "docs: drop stale MCP tool and scope counts",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T16:59:15Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T17:20:49.037Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "f0c105c333fd63d816244042bc8586bc52de52c3",
+    "chainPrs": [
+      {
+        "n": 24211,
+        "head": "973cd9ab9545f9195086b329746d95639a96bb0c",
+        "title": "fix(cli): --timeout reaches the commands that have their own",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T16:28:23Z"
+      },
       {
         "n": 24124,
         "head": "1ff4b73f7c181aac922c278501ba6c9467a38827",
@@ -52,24 +73,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T16:54:54Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T16:59:57.873Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "f0c105c333fd63d816244042bc8586bc52de52c3",
-    "chainPrs": [
-      {
-        "n": 24211,
-        "head": "973cd9ab9545f9195086b329746d95639a96bb0c",
-        "title": "fix(cli): --timeout reaches the commands that have their own",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T16:28:23Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
+      "ref": "omni-queue/release-v3.8.57/b61-e4c07c2a7bb9",
+      "status": "green",
+      "startedAt": "2026-12-26T16:59:57.873Z",
+      "signatures": []
+    },
     {
       "baseSha": "e9bcb56683a17aba7c80b63597e85633e5918760",
       "ref": "omni-queue/release-v3.8.57/b60-e9bcb56683a1",
@@ -132,13 +145,6 @@
       "status": "green",
       "startedAt": "2026-12-26T11:59:35.732Z",
       "signatures": []
-    },
-    {
-      "baseSha": "52a78ef01866ef10d1f48746e20d7e61c3f26dbe",
-      "ref": "omni-queue/release-v3.8.57/b51-52a78ef01866",
-      "status": "green",
-      "startedAt": "2026-12-26T11:36:34.424Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -147,34 +153,13 @@
   "counters": {
     "batchSeq": 62,
     "ciRuns": 62,
-    "landedPrs": 189,
-    "landedBatches": 54,
+    "landedPrs": 195,
+    "landedBatches": 55,
     "redBatches": 7,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T19:45:20.111Z",
-      "type": "land-blessed",
-      "batchId": "b12",
-      "prs": [
-        23959
-      ],
-      "sha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51655318778"
-    },
-    {
-      "at": "2026-12-24T19:45:22.991Z",
-      "type": "landed",
-      "batchId": "b12",
-      "prs": [
-        23959
-      ],
-      "sha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51655318778"
-    },
     {
       "at": "2026-12-24T20:14:30.798Z",
       "type": "batch-started",
@@ -3419,85 +3404,40 @@
       ],
       "sha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51982522927"
-    }
-  ],
-  "updatedAt": "2026-12-26T17:28:17.419Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T17:20:04.650Z",
-  "stack": [
+    },
     {
-      "batchId": "b62",
-      "candidateRef": "omni-queue/release-v3.8.57/b62-2a71ad61aeb8",
-      "candidateSha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
-      "baseSha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
-      "compareSha": "f0c105c333fd63d816244042bc8586bc52de52c3",
-      "treeSha": "c3c9f7217763c7998ee9cc84c1005801e556f3e0",
+      "at": "2026-12-26T17:28:19.468Z",
+      "type": "land-blessed",
+      "batchId": "b61",
       "prs": [
-        {
-          "n": 24181,
-          "head": "64d60860479f36e5232cd5d954ad43b7ebbcddeb",
-          "title": "docs: drop stale MCP tool and scope counts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T16:59:15Z"
-        }
+        24124,
+        24221,
+        24209,
+        24217,
+        22665,
+        24218
       ],
-      "chainPrs": [
-        {
-          "n": 24211,
-          "head": "973cd9ab9545f9195086b329746d95639a96bb0c",
-          "title": "fix(cli): --timeout reaches the commands that have their own",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T16:28:23Z"
-        },
-        {
-          "n": 24124,
-          "head": "1ff4b73f7c181aac922c278501ba6c9467a38827",
-          "title": "fix(providers): treat a one-slash model-list override as absolute in the Vibe plan guard",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-26T16:54:13Z"
-        },
-        {
-          "n": 24221,
-          "head": "3b4d198b6e9d5408fbb6afd177870af15ea3641a",
-          "title": "test(combo): keep a busy session pinned until its quota runs out",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-26T16:54:22Z"
-        },
-        {
-          "n": 24209,
-          "head": "d5cca4cbbdcab8e1cffaf061cef5fbb1174f5d04",
-          "title": "fix(tests): avoid eagerly loading db core during tempDataDir cleanup",
-          "author": "krishna-bairagi",
-          "labeledAt": "2026-12-26T16:54:31Z"
-        },
-        {
-          "n": 24217,
-          "head": "63aface5e7875160091e119b9a06aaabda80ad41",
-          "title": "fix(providers): replace FreeTheAI fallback models that new accounts cannot use",
-          "author": "vibheksoni",
-          "labeledAt": "2026-12-26T16:54:38Z"
-        },
-        {
-          "n": 22665,
-          "head": "f7436eb79c507f2ab76b205631052f1a43ad77b2",
-          "title": "fix(sse): drain inactive channel tails before channel transitions (#21545)",
-          "author": "ZanDev32",
-          "labeledAt": "2026-12-26T16:54:46Z"
-        },
-        {
-          "n": 24218,
-          "head": "ba295399ac96392c7d7622b06ea38834e6787724",
-          "title": "fix(onboarding): save the custom address typed in the first-run setup",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T16:54:54Z"
-        }
+      "sha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51982522927"
+    },
+    {
+      "at": "2026-12-26T17:28:23.027Z",
+      "type": "landed",
+      "batchId": "b61",
+      "prs": [
+        24124,
+        24221,
+        24209,
+        24217,
+        22665,
+        24218
       ],
-      "startedAt": "2026-12-26T17:20:49.037Z",
-      "status": "testing"
+      "sha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51982522927"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T17:28:17.419Z"
-  }
+  "updatedAt": "2026-12-26T17:28:44.333Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-26T17:28:39.772Z"
 }
