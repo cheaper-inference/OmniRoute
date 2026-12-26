@@ -125,6 +125,24 @@ test("POST test previews a safe pattern", async () => {
   assert.equal(body.preview, "write to [CUSTOM_REDACTED] or bob@example.com");
 });
 
+test("POST test says whether a stream masks the sample too", async () => {
+  const run = (length: number) => "a".repeat(length);
+  for (const [pattern, sampleText, expected] of [
+    ["CORP-[a-z]{300}", `id CORP-${run(300)} ok`, true],
+    ["CORP-[a-z]{1500}", `id CORP-${run(1500)} ok`, false],
+    ["CORP-[a-z]+", `id CORP-${run(1500)} ok`, true],
+    ["CORP-[a-z]+-END", `id CORP-${run(300)}-END ok`, false],
+    ["CORP-[a-z]+-END", "id CORP-abc-END ok", true],
+    ["CORP-[a-z]+-END", "nothing to mask", true],
+  ] as Array<[string, string, boolean]>) {
+    const res = await testRoute.POST(
+      json("/api/settings/pii/test", "POST", { type: "regex", pattern, sampleText })
+    );
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).masksInStream, expected, pattern);
+  }
+});
+
 test("POST test refuses unsafe patterns and oversized samples", async () => {
   const unsafe = await testRoute.POST(
     json("/api/settings/pii/test", "POST", {

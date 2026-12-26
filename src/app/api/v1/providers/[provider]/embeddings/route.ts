@@ -12,6 +12,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { ensureCopilotEmbeddingToken } from "@/lib/embeddings/copilotToken";
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
@@ -125,7 +126,7 @@ export async function POST(request, { params }) {
     });
   }
 
-  return new Response(JSON.stringify({ error: result.error }), {
+  return Response.json(toJsonErrorPayload(result.error, "Embedding provider error"), {
     status: result.status || 500,
     headers: { "Content-Type": "application/json" },
   });

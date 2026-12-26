@@ -80,6 +80,21 @@ test("every current README mirror states the snapshot SQL migration count", () =
   }
 });
 
+test("every current README mirror states the module count of the English README", () => {
+  const source = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  const dbModules = Number(/(\d+) modules in <code>src\/lib\/db\/<\/code>/.exec(source)?.[1]);
+  assert.ok(dbModules > 100, `implausible README module count ${dbModules}`);
+  const check = (buildChecks({ facts: { ...snapshot, dbModules } }) as Check[]).find(
+    ({ label }) => label === "DB modules count (README mirrors)"
+  );
+  assert.ok(check?.validate);
+  assert.deepEqual(new Set(check.files), new Set(mirrors));
+  for (const file of mirrors) {
+    const result = check.validate(fs.readFileSync(path.join(root, file), "utf8"));
+    assert.equal(result.ok, true, `${file} drifts from README.md: ${result.detail}`);
+  }
+});
+
 for (const [language, tail] of [
   ["French", `137 modules métier, ${actual} migrations`],
   ["Hausa", `manhajojin yanki 137, ƙaura ${actual}`],

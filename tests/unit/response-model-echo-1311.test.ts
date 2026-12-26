@@ -75,3 +75,17 @@ test("createModelEchoTransform with no echoModel passes bytes through unchanged"
   }
   assert.ok(text.includes('"model":"gpt-5.5"'));
 });
+
+test("echoModelInSseLine rewrites the model of an Anthropic message_start event", () => {
+  const line =
+    'data: {"type":"message_start","message":{"id":"msg_1","role":"assistant","model":"gpt-5.5","content":[]}}';
+  assert.equal(
+    echoModelInSseLine(line, "claude-sonnet-cx"),
+    line.replace("gpt-5.5", "claude-sonnet-cx")
+  );
+});
+
+test("echoModelInSseLine leaves a message object of other events alone", () => {
+  const line = 'data: {"type":"error","message":{"model":"gpt-5.5"}}';
+  assert.equal(echoModelInSseLine(line, "claude-sonnet-cx"), line);
+});

@@ -72,7 +72,7 @@ OmniRoute นำ tier ฟรีของผู้ให้บริการ AI 
 <div align="center">
   <b>🌐 ใน 67 ภาษา</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="อังกฤษ (en)" title="อังกฤษ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="อังกฤษ (en)" title="อังกฤษ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="โปรตุเกส — บราซิล (pt-BR)" title="โปรตุเกส — บราซิล (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="โปรตุเกส (pt)" title="โปรตุเกส (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="สเปน (es)" title="สเปน (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai และ Zoo Code ไม่อยู่ในแค็ตตาล็�
 | การดาวน์โหลด npm ในช่วง 30 วันที่ผ่านมา       |   249,000+ | `omniroute`, 30 วันก่อนวันที่เก็บข้อมูล                                                               |
 | การดึงอิมเมจ Docker ทั้งสองอิมเมจ            | 2,688,000+ | `diegosouzapw/omniroute` และ `cheaperinference/omniroute` ตั้งแต่เดือนกุมภาพันธ์ 2026                |
 | การดาวน์โหลดไฟล์ทรัพยากรรีลีสทั้งหมดจาก GitHub |   775,000+ | โปรแกรมติดตั้ง รวมถึง manifest สำหรับการอัปเดต แฟ้มเก็บซอร์ส ไฟล์ SBOM และแพ็กเสริม                       |
-| สมาชิก Discord                           |      2,572 | สมาชิกเซิร์ฟเวอร์ Discord ของโครงการ                                                              |
-| สมาชิก Telegram                          |      2,410 | สมาชิกกลุ่ม Telegram ของโครงการ                                                                  |
+| สมาชิก Discord                           |      2,578 | สมาชิกเซิร์ฟเวอร์ Discord ของโครงการ                                                              |
+| สมาชิก Telegram                          |      2,414 | สมาชิกกลุ่ม Telegram ของโครงการ                                                                  |
 | ผู้ติดตาม WhatsApp                         |        379 | ผู้ติดตามช่อง WhatsApp ของโครงการ                                                                 |
 | การดาวน์โหลด npm ตั้งแต่เผยแพร่ครั้งแรก        | 1,450,000+ | `omniroute`, 14 กุมภาพันธ์ – 15 พฤศจิกายน 2026                                                    |
 | การดึงอิมเมจ Docker ในอดีต                 |  2,167,893 | `diegosouzapw/omniroute`, กุมภาพันธ์ – 29 พฤศจิกายน 2026                                          |
@@ -1426,12 +1426,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> แพลตฟอร์ม |      วิดีโอ |      ยอดดูที่ทราบ |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,528 |     17,527,377 |
-| Instagram                                     |       675 |     18,210,203 |
-| TikTok                                        |       825 |     13,668,846 |
-| **ทั้งหมด**                                     | **4,028** | **49,406,426** |
+| YouTube                                       |     2,547 |     17,527,377 |
+| Instagram                                     |       680 |     18,210,203 |
+| TikTok                                        |       838 |     13,668,846 |
+| **ทั้งหมด**                                     | **4,065** | **49,406,426** |
 
-ข้อมูล ณ วันที่ 2026-12-23: **วิดีโอที่ไม่ซ้ำกัน 4,028 รายการ** (YouTube 2,528 · TikTok 825 · Instagram 675), **ยอดดูที่ทราบ 49,406,426 ครั้ง**, **ช่องและโปรไฟล์ 2,481 รายการ** ระบบรวมรายการซ้ำตาม URL หลัก โดยเก็บจำนวนที่สูงที่สุด วิดีโอที่ยังไม่มียอดดูจะไม่ถูกนับ เวลารวบรวมข้อมูลจะแตกต่างกันไปตามแพลตฟอร์ม
+ข้อมูล ณ วันที่ 2026-12-23: **วิดีโอที่ไม่ซ้ำกัน 4,065 รายการ** (YouTube 2,547 · TikTok 838 · Instagram 680), **ยอดดูที่ทราบ 49,406,426 ครั้ง**, **ช่องและโปรไฟล์ 2,505 รายการ** ระบบรวมรายการซ้ำตาม URL หลัก โดยเก็บจำนวนที่สูงที่สุด วิดีโอที่ยังไม่มียอดดูจะไม่ถูกนับ เวลารวบรวมข้อมูลจะแตกต่างกันไปตามแพลตฟอร์ม
 
 ### หากคุณสร้างวิดีโอ
 
@@ -1482,7 +1482,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>รันไทม์</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ตั้งแต่ 22.22.2 และ 24.x ถึง 26.x) โดยตรึง Bun 1.4.5 ไว้เพื่อเรียกใช้สคริปต์บิลด์บางรายการและเส้นทางความเข้ากันได้แบบพยายามอย่างดีที่สุดเท่านั้น ไม่ใช่รันไทม์ที่รองรับ</td></tr>
   <tr><td nowrap><b>ภาษา</b></td><td>TypeScript 6 สำหรับแอปและเอนจินสตรีมมิง (<code>src/</code> และ <code>open-sse/</code>); CLI <code>omniroute</code> ใน <code>bin/</code> เป็น JavaScript แบบ ES-module</td></tr>
   <tr><td nowrap><b>เฟรมเวิร์ก</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 พร้อม Keak CI UI Kit ที่ vendored ไว้ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>ฐานข้อมูล</b></td><td>SQLite พร้อมการทำ journaling แบบ WAL ผ่าน better-sqlite3 โดยมีลำดับ fallback ของไดรเวอร์ — 178 โมดูลใน <code>src/lib/db/</code>, 281 migrations</td></tr>
+  <tr><td nowrap><b>ฐานข้อมูล</b></td><td>SQLite พร้อมการทำ journaling แบบ WAL ผ่าน better-sqlite3 โดยมีลำดับ fallback ของไดรเวอร์ — 213 โมดูลใน <code>src/lib/db/</code>, 281 migrations</td></tr>
   <tr><td nowrap><b>หน่วยความจำ</b></td><td>การค้นหาข้อความแบบเต็ม SQLite FTS5 + vector embeddings ที่ควอนไทซ์เป็น int8 พร้อมการเสื่อมแบบมีชนิดข้อมูล; Qdrant เป็นตัวเลือกเสริม</td></tr>
   <tr><td nowrap><b>สคีมา</b></td><td>Zod 4 — สัญญา API และการตรวจสอบอินพุต/เอาต์พุตของเครื่องมือ MCP</td></tr>
   <tr><td nowrap><b>โปรโตคอล</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 เครื่องมือ) + A2A v0.3 (JSON-RPC 2.0 + SSE) พร้อมความเข้ากันได้ของไคลเอ็นต์ A2A v1.0</td></tr>

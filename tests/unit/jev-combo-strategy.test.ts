@@ -263,6 +263,31 @@ test("orderJevComboTargets skips ask when a session pin owns the request", async
   );
 });
 
+test("orderJevComboTargets skips ask when the request has no user text", async () => {
+  const targets = [modelTarget("a", "cc/opus"), modelTarget("b", "glm/glm")];
+  for (const state of ["", " \n"]) {
+    let asked = false;
+    const outcome = await orderJevComboTargets(targets, state, {
+      sessionPinned: false,
+      // A blind answer like this one would hold "a", the operator's first choice.
+      ask: async () => {
+        asked = true;
+        const probabilities = { "jev-option-1": 0.05, "jev-option-2": 0.95 };
+        return { ok: true, answer: { choice: "jev-option-2", probabilities, confidence: 0.95 } };
+      },
+    });
+    assert.equal(asked, false);
+    assert.deepEqual(
+      outcome.targets.map((target) => target.executionKey),
+      ["a", "b"]
+    );
+    assert.deepEqual(outcome.holds, []);
+    assert.equal(outcome.protectHead, true, "later stages must keep the operator's order");
+    assert.equal(outcome.fallbackReason, "no_user_text");
+    assert.match(outcome.admitted[0].detail, /fallback=no_user_text/);
+  }
+});
+
 test("orderJevComboTargets keeps accounts distinct when step ids collide", async () => {
   const targets = [modelTarget("acct-1", "glm/glm"), modelTarget("acct-2", "glm/glm")];
   const outcome = await orderJevComboTargets(targets, "write a parser", {

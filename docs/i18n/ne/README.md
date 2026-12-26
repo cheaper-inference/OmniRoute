@@ -72,7 +72,7 @@ OmniRoute ले दर्जनौँ AI प्रदायकका निः�
 <div align="center">
   <b>🌐 ६७ भाषाहरूमा</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="अङ्ग्रेजी (en)" title="अङ्ग्रेजी (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="अङ्ग्रेजी (en)" title="अङ्ग्रेजी (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="पोर्तुगाली — ब्राजिल (pt-BR)" title="पोर्तुगाली — ब्राजिल (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="पोर्तुगाली (pt)" title="पोर्तुगाली (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="स्पेनी (es)" title="स्पेनी (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai र Zoo Code क्याटलग वा CLI manifest मा छैन
 | npm downloads, पछिल्ला 30 दिन     |   249,000+ | `omniroute`, collection date अघिका 30 दिन                                                                 |
 | Docker पुल, दुवै इमेज                | 2,688,000+ | `diegosouzapw/omniroute` र `cheaperinference/omniroute`, February 2026 देखि                                |
 | सबै GitHub release asset डाउनलोड  |   775,000+ | इन्स्टलरहरू तथा अपडेट म्यानिफेस्टहरू, स्रोत अभिलेखहरू, SBOM हरू र वैकल्पिक प्याकहरू                                       |
-| Discord members                  |      2,572 | Project को Discord server का members                                                                      |
-| Telegram members                 |      2,410 | Project को Telegram group का members                                                                      |
+| Discord members                  |      2,578 | Project को Discord server का members                                                                      |
+| Telegram members                 |      2,414 | Project को Telegram group का members                                                                      |
 | WhatsApp followers               |        379 | Project को WhatsApp channel का followers                                                                  |
 | पहिलो प्रकाशनदेखि npm डाउनलोड      | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                               |
 | Docker पुल, ऐतिहासिक इमेज          |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                     |
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet सेटअप।
 
 | <img width="2000" height="0" alt=""> प्लेटफर्म |  भिडियोहरू |    ज्ञात हेराइहरू |
 | ------------------------------------------- | --------: | -------------: |
-| YouTube                                     |     2,528 |     17,527,377 |
-| Instagram                                   |       675 |     18,210,203 |
-| TikTok                                      |       825 |     13,668,846 |
-| **जम्मा**                                    | **4,028** | **49,406,426** |
+| YouTube                                     |     2,547 |     17,527,377 |
+| Instagram                                   |       680 |     18,210,203 |
+| TikTok                                      |       838 |     13,668,846 |
+| **जम्मा**                                    | **4,065** | **49,406,426** |
 
-2026-12-23 को स्न्यापसट: **4,028 अद्वितीय भिडियोहरू** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ज्ञात हेराइहरू**, **2,481 च्यानल र प्रोफाइलहरू**। डुप्लिकेटहरू क्यानोनिकल URL का आधारमा एउटै बनाइएका छन् र सबैभन्दा ठूलो गणना राखिएको छ; अहिलेसम्म हेराइ सङ्ख्या नभएका भिडियोहरू गणनामा समावेश गरिएका छैनन्। सङ्कलन समय प्लेटफर्मअनुसार फरक हुन्छ।
+2026-12-23 को स्न्यापसट: **4,065 अद्वितीय भिडियोहरू** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ज्ञात हेराइहरू**, **2,505 च्यानल र प्रोफाइलहरू**। डुप्लिकेटहरू क्यानोनिकल URL का आधारमा एउटै बनाइएका छन् र सबैभन्दा ठूलो गणना राखिएको छ; अहिलेसम्म हेराइ सङ्ख्या नभएका भिडियोहरू गणनामा समावेश गरिएका छैनन्। सङ्कलन समय प्लेटफर्मअनुसार फरक हुन्छ।
 
 ### तपाईंले भिडियो बनाउनुभएको भए
 
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet सेटअप।
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x मा 22.22.2 बाट, र 24.x देखि 26.x सम्म)। Bun 1.4.5 केही बिल्ड स्क्रिप्टहरू चलाउन र उत्तम-प्रयास अनुकूलता मार्गका लागि मात्र पिन गरिएको हो; यो समर्थित रनटाइम होइन</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>एप र स्ट्रिमिङ इन्जिनका लागि TypeScript 6 (<code>src/</code> र <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> मा ES-मोड्युल JavaScript हो</td></tr>
   <tr><td nowrap><b>फ्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) सहित</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 मार्फत WAL journaling सहित SQLite, driver fallback chain सहित — <code>src/lib/db/</code> मा 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 मार्फत WAL journaling सहित SQLite, driver fallback chain सहित — <code>src/lib/db/</code> मा 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>मेमोरी</b></td><td>SQLite FTS5 पूर्ण-पाठ खोज + typed decay सहित int8-quantized भेक्टर एम्बेडिङहरू; वैकल्पिक Qdrant</td></tr>
   <tr><td nowrap><b>स्किमा</b></td><td>Zod 4 — API सम्झौता तथा MCP उपकरण इनपुट/आउटपुट प्रमाणीकरण</td></tr>
   <tr><td nowrap><b>प्रोटोकलहरू</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 उपकरणहरू) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 क्लाइन्ट अनुकूलतासहित</td></tr>

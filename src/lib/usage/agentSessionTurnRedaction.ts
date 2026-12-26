@@ -32,10 +32,7 @@ export async function redactSessionTurn(
   const userSteps: Redact[] = isRequestPiiMaskingEnabled()
     ? [(text) => processPII(text, true).text, ...credentials]
     : credentials;
-  const assistantSteps: Redact[] = [
-    (text) => sanitizePII(text, false, PII_STORED).text,
-    ...credentials,
-  ];
+  const assistantSteps: Redact[] = [(text) => sanitizePII(text, PII_STORED).text, ...credentials];
   return {
     ...turn,
     userText: redactText(turn.userText, userSteps),

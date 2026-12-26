@@ -72,7 +72,7 @@ OmniRoute zpřístupňuje bezplatné tarify desítek AI poskytovatelů prostřed
 <div align="center">
   <b>🌐 V 67 jazycích</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angličtina (en)" title="Angličtina (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angličtina (en)" title="Angličtina (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalština — Brazílie (pt-BR)" title="Portugalština — Brazílie (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalština (pt)" title="Portugalština (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Španělština (es)" title="Španělština (es)"></a>
@@ -868,8 +868,8 @@ Shromážděno 2026-12-23.
 | stažení npm za posledních 30 dní             |   249,000+ | `omniroute`, 30 dní před datem sběru                                                                   |
 | stažení Dockeru, oba obrazy                  | 2,688,000+ | `diegosouzapw/omniroute` a `cheaperinference/omniroute`, od února 2026                                 |
 | všechna stažení prostředků vydání na GitHubu |   775,000+ | Instalační programy a manifesty aktualizací, zdrojové archivy, SBOM a volitelné balíčky                |
-| Členové Discordu                             |      2,572 | Členové serveru Discord tohoto projektu                                                                |
-| Členové Telegramu                            |      2,410 | Členové skupiny Telegramu tohoto projektu                                                              |
+| Členové Discordu                             |      2,578 | Členové serveru Discord tohoto projektu                                                                |
+| Členové Telegramu                            |      2,414 | Členové skupiny Telegramu tohoto projektu                                                              |
 | Sledující na WhatsAppu                       |        379 | Sledující kanálu WhatsApp tohoto projektu                                                              |
 | stažení npm od prvního zveřejnění            | 1,450,000+ | `omniroute`, 14. února – 15. listopadu 2026                                                            |
 | historická stažení obrazu Dockeru            |  2,167,893 | `diegosouzapw/omniroute`, únor – 29. listopadu 2026                                                    |
@@ -1428,12 +1428,12 @@ Názvy a popisky videí jsou dílem jejich autorů. Některé slibují více, ne
 
 | <img width="2000" height="0" alt=""> Platforma |     Videa | Známá zhlédnutí |
 | ---------------------------------------------- | --------: | --------------: |
-| YouTube                                        |     2,528 |      17,527,377 |
-| Instagram                                      |       675 |      18,210,203 |
-| TikTok                                         |       825 |      13,668,846 |
-| **Celkem**                                     | **4,028** |  **49,406,426** |
+| YouTube                                        |     2,547 |      17,527,377 |
+| Instagram                                      |       680 |      18,210,203 |
+| TikTok                                         |       838 |      13,668,846 |
+| **Celkem**                                     | **4,065** |  **49,406,426** |
 
-Stav k 2026-12-23: **4,028 jedinečných videí** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 známých zhlédnutí**, **2,481 kanálů a profilů**. Duplicitní záznamy se slučují podle kanonické URL a zachovává se nejvyšší počet; videa, u kterých zatím není počet zhlédnutí k dispozici, se nezapočítávají. Časy sběru dat se liší podle platformy.
+Stav k 2026-12-23: **4,065 jedinečných videí** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 známých zhlédnutí**, **2,505 kanálů a profilů**. Duplicitní záznamy se slučují podle kanonické URL a zachovává se nejvyšší počet; videa, u kterých zatím není počet zhlédnutí k dispozici, se nezapočítávají. Časy sběru dat se liší podle platformy.
 
 ### Pokud jste vytvořili video
 
@@ -1484,7 +1484,7 @@ S čím je OmniRoute vytvořen, jak je deklarováno v [`package.json`](../../../
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 a 24.x až 26.x). Bun 1.4.5 je připnutý pouze ke spuštění několika sestavovacích skriptů a pro cestu kompatibility typu best-effort; nejde o podporovaný runtime</td></tr>
   <tr><td nowrap><b>Jazyk</b></td><td>TypeScript 6 pro aplikaci a streamovací engine (<code>src/</code> a <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript v ES modulech</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 s dodávanou sadou UI komponent Keak CI (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Databáze</b></td><td>SQLite s žurnálováním WAL prostřednictvím better-sqlite3, s řetězcem záložních ovladačů — 178 modulů v <code>src/lib/db/</code>, 281 migrací</td></tr>
+  <tr><td nowrap><b>Databáze</b></td><td>SQLite s žurnálováním WAL prostřednictvím better-sqlite3, s řetězcem záložních ovladačů — 213 modulů v <code>src/lib/db/</code>, 281 migrací</td></tr>
   <tr><td nowrap><b>Paměť</b></td><td>Fulltextové vyhledávání SQLite FTS5 + vektory embeddingů kvantizované na int8 s typovaným úbytkem; volitelně Qdrant</td></tr>
   <tr><td nowrap><b>Schémata</b></td><td>Zod 4 — kontrakty API a validace vstupů/výstupů nástrojů MCP</td></tr>
   <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 nástrojů) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilitou klienta A2A v1.0</td></tr>

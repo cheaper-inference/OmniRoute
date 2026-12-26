@@ -1,0 +1,1 @@
+- **fix(logging):** call-log artifacts redact the `acl-token` request header (and `acl_token`/`aclToken` body fields) as `[REDACTED]` like `authorization`. The header pass's partial mask used to leave the credential's first 10 + last 5 characters on disk. ([#24189](https://github.com/cheaper-inference/OmniRoute/pull/24189))

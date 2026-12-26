@@ -72,7 +72,7 @@ OmniRoute na-etinye ọkwa efu nke ọtụtụ ndị na-enye ọrụ AI n’az�
 <div align="center">
   <b>🌐 N’asụsụ 67</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ Achịkọtara ya na 2026-12-23.
 | nbudata npm, ụbọchị 30 gara aga          |   249,000+ | `omniroute`, ụbọchị 30 tupu ụbọchị nchịkọta                                                                |
 | pulls Docker, onyonyo abụọ               | 2,688,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, kemgbe Febụwarị 2026                             |
 | Nbudata akụ niile nke mwepụta GitHub     |   775,000+ | Ndị nrụnye tinyere ihe ngosi mmelite, ebe nchekwa koodu, SBOM na ngwugwu nhọrọ                             |
-| Ndị otu Discord                          |      2,572 | Ndị otu sava Discord nke ọrụ ahụ                                                                           |
-| Ndị otu Telegram                         |      2,410 | Ndị otu group Telegram nke ọrụ ahụ                                                                         |
+| Ndị otu Discord                          |      2,578 | Ndị otu sava Discord nke ọrụ ahụ                                                                           |
+| Ndị otu Telegram                         |      2,414 | Ndị otu group Telegram nke ọrụ ahụ                                                                         |
 | Ndị na-eso WhatsApp                      |        379 | Ndị na-eso channel WhatsApp nke ọrụ ahụ                                                                    |
 | nbudata npm kemgbe mbipụta mbụ           | 1,450,000+ | `omniroute`, 14 Febụwarị – 15 Nọvemba 2026                                                                 |
 | pulls Docker, onyonyo akụkọ ihe mere eme |  2,167,893 | `diegosouzapw/omniroute`, Febụwarị – 29 Nọvemba 2026                                                       |
@@ -982,6 +982,8 @@ omniroute doctor          # lelee nhazi, nchekwa data, ọdụ ụgbọ mmiri, N
 ```
 
 Flag zuru ụwa ọnụ `--output table|json|jsonl|csv` na-eme ka otu iwu ndị ahụ jiri mee ihe site na scripts na CI.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Ọnọdụ dịpụrụ adịpụ: CLI dị na laptop gị, OmniRoute dị na server
 
@@ -1423,12 +1425,12 @@ Aha na nkọwa ndị kere ya bụ nke ha. Ụfọdụ na-ekwe nkwa karịa ihe O
 
 | <img width="2000" height="0" alt=""> Platform |     Vidio | Nlele ndị amaara |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,528 |       17,527,377 |
-| Instagram                                     |       675 |       18,210,203 |
-| TikTok                                        |       825 |       13,668,846 |
-| **Mkpokọta**                                  | **4,028** |   **49,406,426** |
+| YouTube                                       |     2,547 |       17,527,377 |
+| Instagram                                     |       680 |       18,210,203 |
+| TikTok                                        |       838 |       13,668,846 |
+| **Mkpokọta**                                  | **4,065** |   **49,406,426** |
 
-Ọnọdụ e sere na 2026-12-23: **vidio pụrụ iche 4,028** (YouTube 2,528 · TikTok 825 · Instagram 675), **nlele ndị amaara 49,406,426**, **ọwa na profaịlụ 2,481**. A na-ejikọta ndị megharịrị site na URL bụ isi, na-edobe ọnụọgụ kachasị elu; a naghị agụ vidio ndị na-enweghị ọnụọgụ nlele ka ọ dị ugbu a. Oge nchịkọta na-adị iche site n’otu platform gaa na nke ọzọ.
+Ọnọdụ e sere na 2026-12-23: **vidio pụrụ iche 4,065** (YouTube 2,547 · TikTok 838 · Instagram 680), **nlele ndị amaara 49,406,426**, **ọwa na profaịlụ 2,505**. A na-ejikọta ndị megharịrị site na URL bụ isi, na-edobe ọnụọgụ kachasị elu; a naghị agụ vidio ndị na-enweghị ọnụọgụ nlele ka ọ dị ugbu a. Oge nchịkọta na-adị iche site n’otu platform gaa na nke ọzọ.
 
 ### Ọ bụrụ na ị mere vidio
 
@@ -1479,7 +1481,7 @@ Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](../../../pac
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x site na 22.22.2, na 24.x ruo 26.x). A kpọchiri Bun 1.4.5 naanị iji mee ụfọdụ build scripts na ụzọ ndakọrịta nke a na-agbalị n'ụzọ kacha mma; ọ bụghị runtime a na-akwado</td></tr>
   <tr><td nowrap><b>Asụsụ</b></td><td>TypeScript 6 maka ngwa ahụ na streaming engine (<code>src/</code> na <code>open-sse/</code>); CLI <code>omniroute</code> dị na <code>bin/</code> bụ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tinyere Keak CI UI Kit e tinyere n'ime ọrụ ahụ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 178 dị na <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 213 dị na <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + vector embeddings nke e jiri int8 mee quantization ma nwee typed decay; Qdrant bụ nhọrọ</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts na nyocha MCP tool input/output</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>

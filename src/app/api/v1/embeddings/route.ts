@@ -15,6 +15,12 @@ import { createEmbeddingResponse, type EmbeddingHandlerOptions } from "@/lib/emb
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 
 export const dynamic = "force-dynamic";
 
@@ -98,4 +104,14 @@ async function postHandler(request, _context) {
   });
 }
 
-export const POST = withInjectionGuard(postHandler);
+const guardedPostHandler = withInjectionGuard(postHandler);
+
+export function POST(request, context?) {
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      guardedPostHandler(request, context)
+    );
+  }
+  return guardedPostHandler(request, context);
+}

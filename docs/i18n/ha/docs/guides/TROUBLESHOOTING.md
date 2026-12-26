@@ -75,6 +75,8 @@ Don ɗaga iyaka, ajiye ƙima mafi girma a `/dashboard/settings/advanced`, ko aik
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Gargadin npm install (ERESOLVE / peer / deprecated)
 
 Lokacin da ka gudanar da `npm install -g omniroute`, za ka iya ganin tarin gargadi kamar `npm warn ERESOLVE`, sanarwar peer-dependency, da saƙonnin `deprecated`. **Ana sa ran waɗannan kuma ba su da illa.** Shigarwar ta yi nasara idan ka ga `added <N> packages` a cikin sakamakon.
@@ -141,6 +143,8 @@ npm run setup:dev
 Binciken yana toshe ƙugiya ta hanyar tsohuwa. `setup:dev` tana shirya kayan aikin dev da aka duba, yana tabbatar da abin dogaro na asali, yana daidaita `.env` daga `.env.example`, kuma yana shigar da ƙugiya na Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web da Playwright Chromium
 

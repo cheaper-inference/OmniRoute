@@ -72,7 +72,7 @@ OmniRoute מציב את המסלולים החינמיים של עשרות ספק
 <div align="center">
   <b>🌐 ב־67 שפות</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="אנגלית (en)" title="אנגלית (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="אנגלית (en)" title="אנגלית (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="פורטוגזית — ברזיל (pt-BR)" title="פורטוגזית — ברזיל (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="פורטוגזית (pt)" title="פורטוגזית (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ספרדית (es)" title="ספרדית (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
 | הורדות npm, ב-30 הימים האחרונים   |   249,000+ | `omniroute`, 30 הימים שקדמו לתאריך האיסוף                                                            |
 | משיכות Docker, שתי התמונות        | 2,688,000+ | `diegosouzapw/omniroute` ו-`cheaperinference/omniroute`, מאז February 2026                           |
 | כל הורדות נכסי ההפצות ב-GitHub    |   775,000+ | תוכנות התקנה וכן מניפסטים לעדכונים, ארכיוני מקור, SBOMs וחבילות אופציונליות                          |
-| חברי Discord                      |      2,572 | חברי שרת ה־Discord של הפרויקט                                                                        |
-| חברי Telegram                     |      2,410 | חברי קבוצת ה־Telegram של הפרויקט                                                                     |
+| חברי Discord                      |      2,578 | חברי שרת ה־Discord של הפרויקט                                                                        |
+| חברי Telegram                     |      2,414 | חברי קבוצת ה־Telegram של הפרויקט                                                                     |
 | עוקבי WhatsApp                    |        379 | עוקבי ערוץ ה־WhatsApp של הפרויקט                                                                     |
 | הורדות npm מאז הפרסום הראשון      | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | משיכות Docker, תמונה היסטורית     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet.
 
 | <img width="2000" height="0" alt=""> פלטפורמה |   סרטונים |   צפיות ידועות |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,528 |     17,527,377 |
-| Instagram                                     |       675 |     18,210,203 |
-| TikTok                                        |       825 |     13,668,846 |
-| **סה״כ**                                      | **4,028** | **49,406,426** |
+| YouTube                                       |     2,547 |     17,527,377 |
+| Instagram                                     |       680 |     18,210,203 |
+| TikTok                                        |       838 |     13,668,846 |
+| **סה״כ**                                      | **4,065** | **49,406,426** |
 
-תמונת מצב ל-2026-12-23: **4,028 סרטונים ייחודיים** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 צפיות ידועות**, **2,481 ערוצים ופרופילים**. כפילויות מוזגו לפי כתובת URL קנונית, תוך שמירה על הספירה הגבוהה ביותר; סרטונים שעדיין אין להם נתון צפיות אינם נספרים. זמני האיסוף משתנים בין הפלטפורמות.
+תמונת מצב ל-2026-12-23: **4,065 סרטונים ייחודיים** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 צפיות ידועות**, **2,505 ערוצים ופרופילים**. כפילויות מוזגו לפי כתובת URL קנונית, תוך שמירה על הספירה הגבוהה ביותר; סרטונים שעדיין אין להם נתון צפיות אינם נספרים. זמני האיסוף משתנים בין הפלטפורמות.
 
 ### אם יצרתם סרטון
 
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet.
   <tr><td nowrap><b>סביבת ריצה</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x מ־22.22.2, ו־24.x עד 26.x). Bun 1.4.5 מוצמד רק להפעלת כמה סקריפטים של בנייה ולנתיב תאימות במאמץ מיטבי; הוא אינו סביבת ריצה נתמכת</td></tr>
   <tr><td nowrap><b>שפה</b></td><td>TypeScript 6 עבור האפליקציה ומנוע הזרמת הנתונים (<code>src/</code> ו־<code>open-sse/</code>); ממשק שורת הפקודה <code>omniroute</code> ב־<code>bin/</code> הוא JavaScript במודולי ES</td></tr>
   <tr><td nowrap><b>מסגרת</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, עם ערכת ממשק המשתמש Keak CI שסופקה כחלק מהמאגר (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>מסד נתונים</b></td><td>SQLite עם רישום WAL באמצעות better-sqlite3, עם שרשרת חלופות למנהלי התקנים — 178 מודולים ב־<code>src/lib/db/</code>, 281 מיגרציות</td></tr>
+  <tr><td nowrap><b>מסד נתונים</b></td><td>SQLite עם רישום WAL באמצעות better-sqlite3, עם שרשרת חלופות למנהלי התקנים — 213 מודולים ב־<code>src/lib/db/</code>, 281 מיגרציות</td></tr>
   <tr><td nowrap><b>זיכרון</b></td><td>חיפוש טקסט מלא של SQLite FTS5 + הטמעות וקטוריות מכומתות ל־int8 עם דעיכה מטופסת; Qdrant אופציונלי</td></tr>
   <tr><td nowrap><b>סכמות</b></td><td>Zod 4 — חוזי API ואימות קלט/פלט של כלי MCP</td></tr>
   <tr><td nowrap><b>פרוטוקולים</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 כלים) + A2A v0.3 (JSON-RPC 2.0 + SSE), עם תאימות לקוח ל־A2A v1.0</td></tr>

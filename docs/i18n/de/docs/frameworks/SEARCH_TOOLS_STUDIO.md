@@ -100,6 +100,8 @@ Läuft das gleiche query/URL über bis zu** 4 Anbieter parallel** (D22):
 
 ## Anbieterkatalog
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Suchen und Abrufen
 
 Der**DeepSeek** Karte gehört darunter** Suchanbieter** bei `/dashboard/providers`, mit Such- und Abruffunktionen. Es verwendet die eigenständigen DeepSeek Tools APIs, unabhängig vom DeepSeek Chat-Modell. Fügen Sie `deepseek-search` einen DeepSeek API Schlüssel hinzu oder lassen Sie die Such- und Abrufrouten eine aktive `deepseek` -Chat-Verbindung wiederverwenden. Für diesen Fallback gelten weiterhin API-Schlüsselverbindungseinschränkungen.

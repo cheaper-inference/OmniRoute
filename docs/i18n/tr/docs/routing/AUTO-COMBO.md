@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Bu belgedeki orijinal karışıklık için [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ve [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) bakınız.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Nasıl Çalışır (Sürekli Otomatik Kombinasyonlar)
 
 Auto-Combo Engine, provider/model adaylarını aşağıdakileri kullanarak dinamik olarak puanlar:** 16 beyan edilen faktör** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` tanımlıdır). Varsayılan ağırlıkların toplamı `1.0`; özel ağırlıklar `normalizeScoringWeights()` tarafından yeniden normalleştirilir. Üç faktörün varsayılan olarak sıfır ağırlığı vardır: `cacheAffinity`, `resetWindowAffinity` ve `reliability`. Mod paketleri `reliability` `0.03` ağırlığını veya `reliability-first` cinsinden `0.04` verir; `quality` varsayılan olarak ve `quality-first` içinde `0.03`, diğer paketlerde ise `0.02` taşır. `cacheAffinity` ayrıca ağırlıklı puanın dışında istem önbellek tekilleştirmesini de engeller.
@@ -543,6 +545,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Otomatik yönlendirici stratejileri
 

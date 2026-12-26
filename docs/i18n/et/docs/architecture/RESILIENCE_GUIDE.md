@@ -727,6 +727,8 @@ Kliendi ja OmniRoute ühenduse katkestamiseks järgige [käsku Taasta kliendi ko
 
 Marsruutimine jätab kinnitatud sihtmärgid vahele ja saab siiski valida mõne muu ühenduse või kombineeritud sihtmärgi. Kui ükski sihtmärk ei ole kinnitatud puudumise tõttu sobilik, tagastab otsevestlus `404 model_not_found`. Aegumine ei anna kunagi kliendile suunatud `Retry-After`. Kataloogi nähtavust ja tavalisi jahtumisi hallatakse eraldi.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Tööaja oleku — agendi kiirviide
 
 > Teisaldati sõna-sõnalt olekust `AGENTS.md` → "Resilience Runtime State" (PR #12743), nii et agendijuhend jääb 40 000 kontekstieelarve alla. See on ülaltoodud jaotiste koondatud, agendi poole suunatud vaade; nummerdatud jaotised jäävad täielikuks viiteks.

@@ -47,6 +47,8 @@ import {
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import {
   _registerExecutionCandidates,
+  _unregisterExecutionCandidates,
+  nextExecutionCandidateToken,
   expandAutoComboCandidatePool,
   extractPromptForIntent,
   getIntentConfig,
@@ -79,6 +81,8 @@ type BuildAutoCandidates = (
 
 export interface ResolveAutoStrategyDeps {
   orderedTargets: ResolvedComboTarget[];
+  /** Token owned by the outer dispatch, before target resolution starts. */
+  candidateToken?: number;
   body: Record<string, unknown>;
   combo: ComboLike;
   settings: Record<string, unknown> | null | undefined;
@@ -114,6 +118,8 @@ export type ResolveAutoStrategyResult =
       autoUsedExplicitRouter: boolean;
       primaryTierKeys?: ReadonlySet<string>;
       familyRecoveryBudget?: ComboFamilyBudget;
+      /** Token owning this execution's candidate bucket; the caller releases it when done. */
+      candidateToken?: number;
     };
 
 export interface EvaluateAutoCandidatesOptions {
@@ -586,7 +592,9 @@ export async function resolveAutoStrategyOrder(
     accountPreferences
   );
   // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
-  _registerExecutionCandidates(routableCandidates);
+  // The token names this execution's bucket: only this request can release it.
+  const candidateToken = deps.candidateToken ?? nextExecutionCandidateToken();
+  _registerExecutionCandidates(routableCandidates, candidateToken);
   if (routableCandidates.length > 0) {
     let selectedProvider: string | null = null;
     let selectedModel: string | null = null;
@@ -663,8 +671,10 @@ export async function resolveAutoStrategyOrder(
         // exceeds `budgetCap` — surface a clear cost-exceeds-budget response
         // instead of letting it propagate as an unhandled 500.
         if (err instanceof BudgetExceededError) {
+          _unregisterExecutionCandidates([candidateToken]);
           return { earlyResponse: errorResponse(402, err.message) };
         }
+        _unregisterExecutionCandidates([candidateToken]);
         throw err;
       }
       selectedProvider = selection.provider;
@@ -693,6 +703,7 @@ export async function resolveAutoStrategyOrder(
       rankedTargets[0] ||
       (!(softBudget || strictBudgetCap) ? eligibleTargets[0] : undefined);
     if (!selectedTarget) {
+      _unregisterExecutionCandidates([candidateToken]);
       return {
         earlyResponse: unavailableResponse(
           429,
@@ -760,5 +771,6 @@ export async function resolveAutoStrategyOrder(
       estimatedInputTokens,
       routableCandidates
     ),
+    candidateToken,
   };
 }

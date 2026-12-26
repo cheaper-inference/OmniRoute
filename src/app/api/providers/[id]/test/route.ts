@@ -77,6 +77,7 @@ import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisab
 import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
 import { decrypt, decryptConnectionFields } from "@/lib/db/encryption";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
+import { INTERNAL_REQUEST_TYPE_CONNECTION_TEST } from "@/lib/usage/callLogRequestTypeContext";
 
 /** POST body is optional; when present, only known fields are validated. */
 const providerConnectionTestBodySchema = z.object({
@@ -1478,6 +1479,7 @@ async function runConnectionTest(
         error: result.valid ? null : result.error || null,
         sourceFormat: "test",
         targetFormat: "test",
+        requestType: INTERNAL_REQUEST_TYPE_CONNECTION_TEST,
       }).catch(() => {});
     }
   } catch {}

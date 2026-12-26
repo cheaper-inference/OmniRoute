@@ -75,6 +75,8 @@ Untuk menaikkan batas, simpan nilai yang lebih tinggi di `/dashboard/settings/ad
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Peringatan npm install (ERESOLVE / peer / deprecated)
 
 Saat menjalankan `npm install -g omniroute`, Anda mungkin melihat banyak peringatan seperti `npm warn ERESOLVE`, pemberitahuan dependensi peer, dan pesan `deprecated`. **Hal ini sudah diperkirakan dan tidak berbahaya.** Instalasi Anda berhasil jika melihat `added <N> packages` dalam output.
@@ -141,6 +143,8 @@ npm run setup:dev
 Checkout memblokir kait siklus hidup secara default. `setup:dev` menyiapkan alat pengembang yang telah ditinjau, memvalidasi dependensi asli, menyinkronkan `.env` dari `.env.example`, dan menginstal kait Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web dan Playwright Chromium
 

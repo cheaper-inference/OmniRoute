@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Shigar Hanyoyin
 
 ### npm (an bada shawarar)

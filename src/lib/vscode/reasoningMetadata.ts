@@ -181,15 +181,21 @@ export function getReasoningVariantBaseModelId(modelId: string) {
   return matchReasoningEffortSuffix(modelId)?.baseModelId || modelId;
 }
 
-function getCodexGpt56DefaultReasoningEffort(model: VscodeCatalogModel) {
+function getGptDefaultReasoningEffort(model: VscodeCatalogModel) {
   const modelId = getCatalogModelName(model);
   const parsed = parseModel(modelId);
   const providerId = (parsed.provider || model.owned_by || "").trim().toLowerCase();
-  if (providerId !== "codex" && providerId !== "cx") return undefined;
-
   const providerModelId = (parsed.model || model.root || modelId.split("/").pop() || modelId)
     .trim()
     .toLowerCase();
+  // These also accept `none`, but turning reasoning off is the user's choice, not the default.
+  if (providerId === "openai") {
+    return /^gpt-(?:5\.6(?:-(?:sol|terra|luna))?|6-(?:sol|luna))$/.test(providerModelId)
+      ? "low"
+      : undefined;
+  }
+  if (providerId !== "codex" && providerId !== "cx") return undefined;
+
   const match = providerModelId.match(
     /^gpt-(?:5\.6-(sol|terra|luna)|6(?:\.1)?-(astra|sol|terra|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/
   );
@@ -207,7 +213,7 @@ export function getDefaultReasoningEffort(model: VscodeCatalogModel, supportedVa
     (nativeDefault && (!supportedValues?.length || supportedValues.includes(nativeDefault))
       ? nativeDefault
       : undefined) ||
-    getCodexGpt56DefaultReasoningEffort(model) ||
+    getGptDefaultReasoningEffort(model) ||
     (supportedValues?.includes(DEFAULT_REASONING_EFFORT)
       ? DEFAULT_REASONING_EFFORT
       : supportedValues?.[0]) ||

@@ -72,7 +72,7 @@ OmniRoute ipoġġi l-livelli b'xejn ta' għexieren ta' fornituri tal-AI wara API
 <div align="center">
   <b>🌐 F'67 lingwa</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingliż (en)" title="Ingliż (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingliż (en)" title="Ingliż (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugiż — Brażil (pt-BR)" title="Portugiż — Brażil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugiż (pt)" title="Portugiż (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spanjol (es)" title="Spanjol (es)"></a>
@@ -868,8 +868,8 @@ Miġburin fl-2026-12-23.
 | Tniżżil minn npm, l-aħħar 30 jum                 |   249,000+ | `omniroute`, it-30 jum ta’ qabel id-data tal-ġbir                                                            |
 | Docker pulls, iż-żewġ immaġnijiet                | 2,688,000+ | `diegosouzapw/omniroute` u `cheaperinference/omniroute`, minn Frar 2026                                      |
 | It-tniżżil kollu tal-assi tar-rilaxxi ta’ GitHub |   775,000+ | Installaturi flimkien ma’ manifesti tal-aġġornamenti, arkivji tas-sors, SBOMs u pakketti fakultattivi        |
-| Membri ta’ Discord                               |      2,572 | Membri tas-server Discord tal-proġett                                                                        |
-| Membri ta’ Telegram                              |      2,410 | Membri tal-grupp Telegram tal-proġett                                                                        |
+| Membri ta’ Discord                               |      2,578 | Membri tas-server Discord tal-proġett                                                                        |
+| Membri ta’ Telegram                              |      2,414 | Membri tal-grupp Telegram tal-proġett                                                                        |
 | Segwaċi ta’ WhatsApp                             |        379 | Segwaċi tal-kanal WhatsApp tal-proġett                                                                       |
 | Tniżżil minn npm mill-ewwel pubblikazzjoni       | 1,450,000+ | `omniroute`, 14 ta’ Frar – 15 ta’ Novembru 2026                                                              |
 | Docker pulls, immaġni storika                    |  2,167,893 | `diegosouzapw/omniroute`, Frar – 29 ta’ Novembru 2026                                                        |
@@ -1428,12 +1428,12 @@ It-titli u l-kliem ta’ deskrizzjoni tal-ħallieqa huma tagħhom. Xi wħud iwie
 
 | <img width="2000" height="0" alt=""> Pjattaforma |   Vidjows | Veduti magħrufa |
 | ------------------------------------------------ | --------: | --------------: |
-| YouTube                                          |     2,528 |      17,527,377 |
-| Instagram                                        |       675 |      18,210,203 |
-| TikTok                                           |       825 |      13,668,846 |
-| **Total**                                        | **4,028** |  **49,406,426** |
+| YouTube                                          |     2,547 |      17,527,377 |
+| Instagram                                        |       680 |      18,210,203 |
+| TikTok                                           |       838 |      13,668,846 |
+| **Total**                                        | **4,065** |  **49,406,426** |
 
-Stampa tal-2026-12-23: **4,028 vidjow uniku** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 veduta magħrufa**, **2,481 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
+Stampa tal-2026-12-23: **4,065 vidjow uniku** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 veduta magħrufa**, **2,505 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
 
 ### Jekk għamilt vidjow
 
@@ -1484,7 +1484,7 @@ Dak li nbena bih OmniRoute, kif iddikjarat f’[`package.json`](../../../package
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x minn 22.22.2, u 24.x sa 26.x). Bun 1.4.5 huwa ffissat biss biex iħaddem ftit skripts tal-bini u mogħdija ta’ kompatibbiltà bl-aħjar sforz; mhuwiex runtime appoġġjat</td></tr>
   <tr><td nowrap><b>Lingwa</b></td><td>TypeScript 6 għall-app u għall-magna tal-istreaming (<code>src/</code> u <code>open-sse/</code>); is-CLI <code>omniroute</code> f’<code>bin/</code> huwa JavaScript ta’ ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, bil-Kit tal-UI Keak CI inkluż fil-bejjiegħ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’WAL journaling permezz ta’ better-sqlite3, b’katina ta’ fallback tas-sewwieqa — 178-il modulu f’<code>src/lib/db/</code>, 281-il migrazzjoni</td></tr>
+  <tr><td nowrap><b>Bażi tad-dejta</b></td><td>SQLite b’WAL journaling permezz ta’ better-sqlite3, b’katina ta’ fallback tas-sewwieqa — 213-il modulu f’<code>src/lib/db/</code>, 281-il migrazzjoni</td></tr>
   <tr><td nowrap><b>Memorja</b></td><td>Tiftix full-text SQLite FTS5 + embeddings vettorjali kkwantizzati għal int8 b’dekadenza ttajpjata; Qdrant mhux obbligatorju</td></tr>
   <tr><td nowrap><b>Skemi</b></td><td>Zod 4 — kuntratti tal-API u validazzjoni tal-input/output tal-għodod MCP</td></tr>
   <tr><td nowrap><b>Protokolli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 għodda) + A2A v0.3 (JSON-RPC 2.0 + SSE) b’kompatibbiltà tal-klijent A2A v1.0</td></tr>

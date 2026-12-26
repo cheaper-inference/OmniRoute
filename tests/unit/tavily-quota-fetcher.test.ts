@@ -260,3 +260,24 @@ test("registerTavilyQuotaFetcher registers tavily and tavily-search for prefligh
   invalidateTavilyQuotaCache(conn1);
   invalidateTavilyQuotaCache(conn2);
 });
+
+test("a zero key cap falls back to the plan and accounts for usage above the paygo cap", () => {
+  const quota = parseTavilyCreditUsage({
+    key: { limit: 0, usage: 99 },
+    account: { plan_limit: 100, paygo_limit: 10, paygo_usage: 15 },
+  });
+  assert.ok(quota);
+  assert.equal(quota.planCredits, 100);
+  assert.equal(quota.total, 115);
+  assert.equal(quota.used, 15);
+  assert.equal(quota.remainingCredits, 100);
+});
+
+test("a missing or negative plan limit requires a positive key cap", () => {
+  assert.equal(parseTavilyCreditUsage({}), null);
+  assert.equal(parseTavilyCreditUsage({ account: { plan_limit: -1 } }), null);
+  const quota = parseTavilyCreditUsage({ key: { limit: 7 }, account: { plan_limit: -1 } });
+  assert.ok(quota);
+  assert.equal(quota.used, 0);
+  assert.equal(quota.remainingCredits, 7);
+});
