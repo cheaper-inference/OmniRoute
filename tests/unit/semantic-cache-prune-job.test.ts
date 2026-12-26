@@ -85,10 +85,12 @@ test("logs and swallows errors and permits the next scheduled run", async (t) =>
   process.env[intervalEnv] = "60000";
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const errors = t.mock.method(console, "error", () => {});
+  const failure = new Error("synthetic failure");
+  const reason = { code: "busy" };
   let runs = 0;
   startSemanticCachePruneJob(async () => {
     runs++;
-    throw new Error("synthetic failure");
+    throw runs === 1 ? failure : reason;
   });
   t.mock.timers.tick(1000);
   await flush();
@@ -97,6 +99,8 @@ test("logs and swallows errors and permits the next scheduled run", async (t) =>
   await flush();
   assert.equal(runs, 2);
   assert.equal(errors.mock.callCount(), 2);
+  assert.equal(errors.mock.calls[0].arguments[1], failure);
+  assert.equal(errors.mock.calls[1].arguments[1], reason);
 });
 
 test("semantic cache consumer starts the same job on import", async (t) => {
