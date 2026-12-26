@@ -433,31 +433,3 @@ test("ultra import prunes manual rows the Hermes catalog no longer lists", async
   assert.ok(ids.includes("gemini-4-hydrogen"), "a catalog row survives");
   assert.ok(!ids.includes("gemini-2.5-pro"), "a row the provider cannot serve is pruned");
 });
-
-test("#24104 only exact foreign catalog matches are removed and an empty result preserves the snapshot", async () => {
-  const owner = "openai-compatible-chat-550e8400-e29b-41d4-a716-446655440000";
-  await providersDb.createProviderNode({
-    id: owner,
-    type: "openai-compatible",
-    name: "Google proxy",
-    prefix: "google",
-    baseUrl: "https://proxy.example.com",
-  });
-  await modelsDb.replaceSyncedAvailableModelsForConnection(owner, "proxy", [
-    { id: "nested/copied", name: "Copied" },
-  ]);
-  const genuine = { id: "google/gemini-2.5-pro", name: "Gemini" };
-  const copied = { id: "google/nested/copied", name: "Copied" };
-  const target = { providerId: "openrouter", connectionId: "router", mode: "sync" } as const;
-  const result = await importManagedModels({ ...target, fetchedModels: [genuine, copied] });
-  assert.deepEqual(
-    result.syncedAvailableModels.map((m) => m.id),
-    [genuine.id]
-  );
-  await assert.rejects(importManagedModels({ ...target, fetchedModels: [copied] }), /foreign/i);
-  const saved = await modelsDb.getSyncedAvailableModelsForConnection("openrouter", "router");
-  assert.deepEqual(
-    saved.map((m) => m.id),
-    [genuine.id]
-  );
-});

@@ -1,12 +1,6 @@
-import { getSyncedAvailableModels } from "@/lib/db/models";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
-import { getProviderPrefixIndex } from "@/lib/providerNodePrefixes";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
-import {
-  collapseProviderPrefix,
-  isForeignProviderNodePrefix,
-  resolveProviderNodePrefix,
-} from "@/shared/utils/modelIdPrefix";
+import { collapseProviderPrefix, resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
 
 /**
@@ -103,43 +97,4 @@ export async function resolveNormalizedIdMatcher(
 export async function normalizeNodeModelId(provider: string, modelId: string): Promise<string> {
   const normalize = await resolveNormalizedIdMatcher(provider);
   return normalize(modelId);
-}
-
-/**
- * Drop rows that carry another compatible provider node's prefix from this
- * provider's discovered catalog. One misconfigured chain-proxy node pointing at
- * this gateway must not republish the whole prefixed catalog under a built-in
- * provider (see #24104).
- */
-export async function filterForeignProviderNodePrefixModels<T extends { id: string }>(
-  providerId: string,
-  models: readonly T[]
-): Promise<T[]> {
-  if (!models.some(({ id }) => id.includes("/"))) return [...models];
-  try {
-    const { prefixToNode, nodeToPrefix } = await getProviderPrefixIndex();
-    const ownerModels = new Map<string, Set<string>>();
-    for (const { id } of models) {
-      const slash = id.indexOf("/");
-      if (slash <= 0) continue;
-      const owner = prefixToNode.get(id.slice(0, slash));
-      if (!owner || owner === providerId || ownerModels.has(owner)) continue;
-      const rows = await getSyncedAvailableModels(owner);
-      ownerModels.set(owner, new Set(rows.map(({ id }) => id)));
-    }
-    const providerNodeIdByPrefix = Object.fromEntries(prefixToNode);
-    return models.filter(
-      ({ id }) =>
-        !isForeignProviderNodePrefix(
-          id,
-          providerId,
-          providerNodeIdByPrefix,
-          ownerModels,
-          nodeToPrefix.get(providerId)
-        )
-    );
-  } catch {
-    // Fail-open on DB/node lookup errors; keep every discovered model.
-    return [...models];
-  }
 }

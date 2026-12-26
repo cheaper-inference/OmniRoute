@@ -1536,22 +1536,24 @@ async function prepareCatalogBuild(
           providerId,
           canonicalProviderId,
         });
+        // A node can sit in front of another router, whose own names may match a node here.
         if (
-          isForeignProviderNodePrefix(
+          !parentProviderType &&
+          (isForeignProviderNodePrefix(
             sm.id,
             providerId,
             providerNodeIdByPrefix,
             ownerModels,
             prefix
           ) ||
-          (bareModelId !== sm.id &&
-            isForeignProviderNodePrefix(
-              bareModelId,
-              providerId,
-              providerNodeIdByPrefix,
-              ownerModels,
-              prefix
-            ))
+            (bareModelId !== sm.id &&
+              isForeignProviderNodePrefix(
+                bareModelId,
+                providerId,
+                providerNodeIdByPrefix,
+                ownerModels,
+                prefix
+              )))
         ) {
           continue;
         }

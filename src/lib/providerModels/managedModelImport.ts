@@ -17,7 +17,6 @@ import {
   usesManagedAvailableModels,
 } from "@/lib/providerModels/managedAvailableModels";
 import { normalizeDiscoveredModels } from "@/lib/providerModels/modelDiscovery";
-import { filterForeignProviderNodePrefixModels } from "@/lib/providerModels/modelIdNormalization";
 import {
   ANTIGRAVITY_MODEL_ALIASES,
   ANTIGRAVITY_REVERSE_MODEL_ALIASES,
@@ -292,16 +291,7 @@ export async function importManagedModels({
   const previousSyncedAvailableModels =
     previousSyncedAvailableModelsInput ??
     (await getSyncedAvailableModelsForConnection(providerId, connectionId));
-  const normalizedFetchedModels = normalizeDiscoveredModels(fetchedModels, providerId);
-  const normalizedDiscoveredModels = await filterForeignProviderNodePrefixModels(
-    providerId,
-    normalizedFetchedModels
-  );
-  if (normalizedFetchedModels.length > 0 && normalizedDiscoveredModels.length === 0) {
-    throw new Error(
-      "Discovery returned only foreign provider models; keeping the previous catalog"
-    );
-  }
+  const normalizedDiscoveredModels = normalizeDiscoveredModels(fetchedModels, providerId);
   // Gemini 3.5 Flash elimination (ddf1bb760, carried from #11259): antigravity/
   // agy discovery is restricted to each family's discoverable ids BEFORE any
   // chat-selection filtering.
