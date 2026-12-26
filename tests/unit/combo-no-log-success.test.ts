@@ -18,6 +18,8 @@ const {
   seedConnection,
 } = harness;
 const callLogs = await import("../../src/lib/usage/callLogs.ts");
+const { SELF_HOP_HEADER, ownListenerSelfHopToken } =
+  await import("../../open-sse/utils/selfHop.ts");
 
 const config = (noLog: boolean) => ({ maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, noLog });
 
@@ -47,9 +49,16 @@ function streamedReply(text: string): Response {
 }
 
 /** Sends one chat request and returns every stored call_logs row once the 200 is recorded. */
-async function logsOfSuccess(model: string, prompt: string, stream = false): Promise<LogDetail[]> {
+async function logsOfSuccess(
+  model: string,
+  prompt: string,
+  { stream = false, headers = {} }: { stream?: boolean; headers?: Record<string, string> } = {}
+): Promise<LogDetail[]> {
   const response = await handleChat(
-    buildRequest({ body: { model, stream, messages: [{ role: "user", content: prompt }] } })
+    buildRequest({
+      headers,
+      body: { model, stream, messages: [{ role: "user", content: prompt }] },
+    })
   );
   const text = await response.text();
   assert.equal(response.status, 200, text);
@@ -84,7 +93,7 @@ for (const stream of [false, true]) {
       });
       globalThis.fetch = async () => (stream ? streamedReply(answer) : buildOpenAIResponse(answer));
 
-      const logs = await logsOfSuccess("served-combo", prompt, stream);
+      const logs = await logsOfSuccess("served-combo", prompt, { stream });
 
       assert.ok(logs.some((log) => log.comboName === "served-combo" && log.status === 200));
       const stored = JSON.stringify(logs);
@@ -92,6 +101,41 @@ for (const stream of [false, true]) {
       assert.equal(stored.includes(answer), !noLog, "response text");
     });
   }
+}
+
+for (const noLog of [true, false]) {
+  const state = noLog ? "off" : "on";
+
+  test(`an auto/ target follows a combo with Logging ${state}`, async () => {
+    const prompt = `auto-target-prompt-${state}`;
+    const answer = `auto-target-answer-${state}`;
+    await seedConnection("openai");
+    // The outer combo hands "auto/fast" to handleSingleModelChat, which runs it as a combo of its
+    // own that has no Logging setting (same setup as chat-safetynet-reqid-6097.test.ts).
+    await combosDb.createCombo({
+      name: "outer-combo",
+      strategy: "priority",
+      config: config(noLog),
+      models: [{ provider: "auto", model: "fast" }],
+    });
+    globalThis.fetch = async () => buildOpenAIResponse(answer);
+
+    const logs = await logsOfSuccess("outer-combo", prompt, {
+      // The live-test mark skips the availability check, so the target is always attempted.
+      headers: {
+        "X-Internal-Test": "combo-health-check",
+        [SELF_HOP_HEADER]: ownListenerSelfHopToken(),
+      },
+    });
+
+    assert.ok(
+      logs.some((log) => log.status === 200 && /^auto\b/i.test(log.comboName ?? "")),
+      "the auto route served the request"
+    );
+    const stored = JSON.stringify(logs);
+    assert.equal(stored.includes(prompt), !noLog, "request text");
+    assert.equal(stored.includes(answer), !noLog, "response text");
+  });
 }
 
 test("a combo named like a provider does not silence direct calls to that provider", async () => {

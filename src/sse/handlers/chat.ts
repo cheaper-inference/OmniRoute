@@ -2027,7 +2027,8 @@ async function handleSingleModelChat(
             ...(isStoredAutoCombo &&
               resolvedPolicy.comboAuthorizationOptions(apiKeyInfo, redirectCombo.name, false)),
             isVirtualAutoCombo: resolved.isVirtualAutoCombo,
-            comboNoLog: readComboNoLogFlag(redirectCombo),
+            // Either combo turning Logging off is enough.
+            comboNoLog: runtimeOptions.comboNoLog === true || readComboNoLogFlag(redirectCombo),
             // The redirected combo's own target pin and allow-list win over the caller's pin.
             // Expanded targets keep the legacy redirect path. Only configured pins opt in.
             ...(resolvedTarget?.pinnedSessionAdmission &&
