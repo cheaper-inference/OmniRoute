@@ -216,6 +216,7 @@ const KNOWN_SVGS = new Set([
   "wafer",
   "x5lab",
   "xai",
+  "xindu",
   "xinference",
   "yi",
   "yuanbao-web",

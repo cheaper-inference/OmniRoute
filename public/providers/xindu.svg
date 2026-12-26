@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">XINDU AI</title>
+  <desc id="desc">A gate-and-star mark: two navy panels with an orange window, crossed by a white arc with a four-point star.</desc>
+  <!-- Left panel -->
+  <path d="M66 62 L276 124 L276 298 L66 388 Z" fill="#172129"/>
+  <!-- Right panel -->
+  <path d="M324 108 L448 30 L448 468 L326 418 L326 300 Z" fill="#172129"/>
+  <!-- Orange window -->
+  <path d="M324 108 L380 138 L380 246 L324 226 Z" fill="#F26322"/>
+  <!-- White arc -->
+  <path d="M58 486 C170 380 300 320 452 168" fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round"/>
+  <!-- Four-point star -->
+  <path d="M296 282 Q303 312 333 319 Q303 326 296 356 Q289 326 259 319 Q289 312 296 282 Z" fill="#FFFFFF"/>
+</svg>

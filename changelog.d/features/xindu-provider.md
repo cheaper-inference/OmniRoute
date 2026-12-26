@@ -1,0 +1,1 @@
+- **feat(providers):** add Xindu (`xindu`) OpenAI-compatible API-key gateway provider (`https://xindu.xyz/v1`) with live `/v1/models` discovery, harden OpenAI-style discovery against HTTP-200 error/non-catalog payloads and custom `modelsUrl` paths, and surface `apiKeyUrl` / `Get API key` links across the provider header and Add API Key modal.
