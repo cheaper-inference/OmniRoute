@@ -1,0 +1,2 @@
+-- Marker for migrationRunner's driver-independent data rewrite. It uses the
+-- same v2 codec as the runtime so that all durable breaker fields survive.

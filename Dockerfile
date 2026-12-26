@@ -367,6 +367,8 @@ COPY --chown=node:node --from=builder /app/node_modules/better-sqlite3 ./node_mo
 RUN test -f /app/node_modules/better-sqlite3/build/Release/better_sqlite3.node
 # migrations land at <standalone>/migrations via assembleStandalone; point the runtime at them.
 ENV OMNIROUTE_MIGRATIONS_DIR=/app/migrations
+# The stopped-volume rollback helper runs with Node, without starting the app.
+COPY --chown=node:node --from=builder /app/bin/cli/connectionBreakerRollback.mjs /app/bin/cli/connectionBreakerDowngrade.mjs /app/bin/cli/
 
 # Docker healthcheck script — not traced by Next.js standalone output, so copy
 # it explicitly. The HEALTHCHECK CMD references it as `node healthcheck.mjs`.

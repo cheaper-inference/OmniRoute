@@ -646,7 +646,34 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Before testing, back up the OmniRoute data volume or bind-mounted data directory. To roll back, restore the previously used stable version or digest and recreate the container:
+Before testing, back up the OmniRoute data volume or bind-mounted data directory.
+
+If this instance has migrated its connection breaker keys to v2, **do not point the old
+image directly at the migrated data**. For the repository's production Compose
+deployment, make the adjacent previous stable image available under its local
+`omniroute:<version>` tag, then use `bin/rollback.sh <version> --method docker` from
+the matching checkout. The script checks both image versions and the named data
+volume, stops the service, refuses other running users of that volume, and takes
+a consistent SQLite snapshot inside that volume before conversion. It only
+switches images after the offline conversion commits. Stop any other writers,
+including processes outside that Compose deployment, before proceeding. Record
+the current source image ID before starting. The command prints the retained
+`/app/data/breaker-rollback-snapshot-*/storage.sqlite` path; treat this copy as
+private application data.
+
+A snapshot or conversion failure leaves the service stopped. Do not manually
+start the old image on the migrated database. For recovery, keep all writers
+stopped and verify that the unconverted database is still intact; restart the
+original source image if it is. If conversion committed but switching images
+or starting the service failed, preserve the current database separately and
+restore the printed snapshot into the same verified volume, without reusing
+the later SQLite WAL/SHM sidecars. Retag the recorded source image as
+`omniroute:prod` and start that image. The snapshot belongs to the source
+version, not the downgrade target. Other Docker setups should restore the
+matching pre-upgrade snapshot together with the previous image.
+
+For databases that did not cross this migration, restore the previously used stable
+version or digest and recreate the container:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
