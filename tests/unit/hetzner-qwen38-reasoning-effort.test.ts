@@ -8,7 +8,10 @@ const testDataDir = mkdtempSync(join(tmpdir(), "omni-hetzner-qwen38-"));
 process.env.DATA_DIR = testDataDir;
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const modelsDb = await import("../../src/lib/db/models.ts");
 const { getProviderModels } = await import("../../open-sse/config/providerModels.ts");
+const { getModelInfoCore } = await import("../../open-sse/services/model.ts");
 const { CloudflareAIExecutor } = await import("../../open-sse/executors/cloudflare-ai.ts");
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
@@ -203,4 +206,34 @@ test("Hetzner lists the chat models of its current documentation", () => {
       efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
     },
   ]);
+});
+
+test("a bare id never selects Hetzner, even when its imported list has the model", async () => {
+  const ids = getProviderModels("hetzner").map(({ id }) => id);
+  const connection = await providersDb.createProviderConnection({
+    provider: "hetzner",
+    authType: "apikey",
+    name: "hetzner-routing-test",
+    apiKey: "test-key",
+    isActive: true,
+  });
+  await modelsDb.replaceSyncedAvailableModelsForConnection(
+    "hetzner",
+    String(connection.id),
+    ids.map((id) => ({ id, name: id, supportedEndpoints: ["chat"] }))
+  );
+
+  for (const id of ids) {
+    assert.deepEqual(await modelsDb.getActiveProvidersWithSyncedModel(id), ["hetzner"]);
+    const bare = (await getModelInfoCore(id, null)) as {
+      provider: string | null;
+      failoverTargets?: unknown[];
+    };
+    assert.notEqual(bare.provider, "hetzner", id);
+    assert.doesNotMatch(JSON.stringify(bare.failoverTargets ?? []), /hetzner/, id);
+
+    const prefixed = await getModelInfoCore(`hetzner/${id}`, null);
+    assert.equal(prefixed.provider, "hetzner", id);
+    assert.equal(prefixed.model, id);
+  }
 });
