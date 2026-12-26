@@ -1,7 +1,7 @@
 const INFO_FLAGS = new Set(["-h", "--help", "-V", "--version"]);
 const INFO_COMMANDS = new Set(["help", "completion"]);
-// `uninstall` removes OmniRoute: it must not create DATA_DIR/.env on its way out.
-const NO_STORAGE_COMMANDS = new Set(["uninstall"]);
+// Local forks and uninstall never need server storage or a new DATA_DIR/.env.
+const NO_STORAGE_COMMANDS = new Set(["uninstall", "fork"]);
 const GLOBAL_VALUE_FLAGS = new Set([
   "--api-key",
   "--base-url",
@@ -52,7 +52,7 @@ function firstCommand(args) {
       continue;
     }
     if (GLOBAL_SWITCHES.has(arg) || GLOBAL_VALUE_FLAGS.has(arg.split("=", 1)[0])) continue;
-    return arg;
+    return arg === "--" ? args[index + 1] : arg;
   }
   return undefined;
 }
@@ -73,4 +73,10 @@ export function shouldProvisionStorageKey(argv) {
   if (INFO_COMMANDS.has(args[0])) return false;
   if (NO_STORAGE_COMMANDS.has(firstCommand(args))) return false;
   return getNativeAgyCommand(argv) === null;
+}
+
+/** Operational commands require a supported runtime even when they never open server storage. */
+export function shouldValidateCliRuntime(argv) {
+  const args = Array.isArray(argv) ? argv.slice(2) : [];
+  return !args.some((arg) => INFO_FLAGS.has(arg)) && !INFO_COMMANDS.has(args[0]);
 }

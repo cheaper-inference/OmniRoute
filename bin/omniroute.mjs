@@ -32,6 +32,7 @@ import { getDefaultDataDir } from "./cli/data-dir.mjs";
 import {
   getNativeAgyCommand,
   shouldProvisionStorageKey,
+  shouldValidateCliRuntime,
 } from "./cli/utils/storageKeyProvision.mjs";
 import { formatCliError } from "./cli/utils/formatCliError.mjs";
 import { isVersionFastPath } from "./cli/utils/versionFastPath.mjs";
@@ -81,7 +82,7 @@ if (isVersionFastPath(process.argv)) {
 // dependency instead of an actionable message (#12296). Informational commands
 // keep their existing bootstrap behavior. Native Antigravity commands still
 // need a supported Node version, even though they never open server storage.
-if (nativeAgyCommand || shouldProvisionStorageKey(process.argv)) {
+if (nativeAgyCommand || shouldValidateCliRuntime(process.argv)) {
   const nodeSupport = getNodeRuntimeSupport();
   if (!nodeSupport.nodeCompatible) {
     const runtimeWarning = getNodeRuntimeWarning() || "Unsupported Node.js runtime detected.";
