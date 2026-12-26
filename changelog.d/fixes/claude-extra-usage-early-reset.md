@@ -1,0 +1,1 @@
+- **fix(usage):** a Claude login paused after "You're out of extra usage" comes back when the dashboard or the scheduled limits sync reads that its week was renewed ahead of schedule, for example with a reset credit. Before, the dashboard showed free quota while the login stayed paused until the old reset date
