@@ -9,7 +9,7 @@ import { getDefaultModel, getProviderModels } from "../../open-sse/config/provid
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { xinduProvider } from "../../open-sse/config/providers/registry/xindu/index.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
-import { parseModel } from "../../open-sse/services/model.ts";
+import { getModelInfoCore, parseModel } from "../../open-sse/services/model.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import {
   buildOpenAiStyleModelsCandidates,
@@ -31,6 +31,7 @@ import { PROVIDER_ENDPOINTS } from "../../src/shared/constants/config.ts";
 import { isValidModel } from "../../src/shared/constants/models.ts";
 import { AGGREGATOR_PROVIDER_IDS, APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import { ProviderSchema } from "../../src/shared/validation/providerSchema.ts";
+import { getModelInfo } from "../../src/sse/services/model.ts";
 
 const API_ROOT = "https://xindu.xyz/v1";
 const HOMEPAGE_URL = "https://xindu.xyz";
@@ -86,6 +87,7 @@ test("Xindu is registered across REGISTRY, APIKEY_PROVIDERS, discovery sets, and
   assert.equal(xinduProvider.modelsUrl, `${API_ROOT}/models`);
   assert.equal(xinduProvider.defaultContextLength, 128_000);
   assert.equal(xinduProvider.passthroughModels, true);
+  assert.equal(xinduProvider.manualRoutingOnly, true);
 
   assert.deepEqual(
     Object.keys(ALIAS_TO_PROVIDER_ID).filter((alias) => ALIAS_TO_PROVIDER_ID[alias] === "xindu"),
@@ -234,11 +236,31 @@ test("buildOpenAiStyleModelsCandidates honors registryModelsUrl and normalizes t
     ["https://gateway.example.com/v1/models", "https://gateway.example.com/models"]
   );
 
-  // Literal scheme://v1 host authority remains intact.
-  assert.equal(
-    buildOpenAiStyleModelsCandidates({ baseUrl: "http://v1" })[0],
-    "http://v1/v1/models"
-  );
+  // Literal scheme://v1, scheme://models, and scheme://completions host authorities remain intact.
+  assert.deepEqual(buildOpenAiStyleModelsCandidates({ baseUrl: "http://v1" }), [
+    "http://v1/v1/models",
+    "http://v1/models",
+  ]);
+  assert.deepEqual(buildOpenAiStyleModelsCandidates({ baseUrl: "http://models" }), [
+    "http://models/v1/models",
+    "http://models/models",
+  ]);
+  assert.deepEqual(buildOpenAiStyleModelsCandidates({ baseUrl: "http://models///" }), [
+    "http://models/v1/models",
+    "http://models/models",
+  ]);
+  assert.deepEqual(buildOpenAiStyleModelsCandidates({ baseUrl: "http://models/models" }), [
+    "http://models/v1/models",
+    "http://models/models",
+  ]);
+  assert.deepEqual(buildOpenAiStyleModelsCandidates({ baseUrl: "http://models:8080/v1/models" }), [
+    "http://models:8080/v1/models",
+    "http://models:8080/models",
+  ]);
+  assert.deepEqual(buildOpenAiStyleModelsCandidates({ baseUrl: "http://completions" }), [
+    "http://completions/v1/models",
+    "http://completions/models",
+  ]);
 });
 
 test("inspectOpenAiStyleModelsPayload rejects HTTP-200 error and non-catalog payloads while preserving empty catalogs", () => {
@@ -311,6 +333,7 @@ test("GET /api/providers/[id]/models discovers Xindu live models and falls back 
           data: [
             { id: "deepseek-v3.2", object: "model", owned_by: "deepseek" },
             { id: "gpt-5.4", object: "model", owned_by: "openai" },
+            { id: "qwen-max-live-2026", object: "model", owned_by: "qwen" },
           ],
         });
       }
@@ -339,7 +362,7 @@ test("GET /api/providers/[id]/models discovers Xindu live models and falls back 
       VERIFIED_SEED_IDS
     );
 
-    // 2. Live discovery from https://xindu.xyz/v1/models
+    // 2. Live discovery from https://xindu.xyz/v1/models (including a non-seed live model)
     mode = "live";
     seenUrls.length = 0;
     const liveRes = await providerModelsRoute.GET(
@@ -355,8 +378,27 @@ test("GET /api/providers/[id]/models discovers Xindu live models and falls back 
     assert.equal(seenUrls[0], "https://xindu.xyz/v1/models");
     assert.deepEqual(
       liveBody.models.map((m) => m.id),
-      ["deepseek-v3.2", "gpt-5.4"]
+      ["deepseek-v3.2", "gpt-5.4", "qwen-max-live-2026"]
     );
+
+    // 2b. Even after non-preview live discovery persists a non-seed model ("qwen-max-live-2026")
+    //     on an active Xindu connection, bare requests must NEVER infer Xindu (`manualRoutingOnly`),
+    //     whereas explicit `xindu/qwen-max-live-2026` routes cleanly to Xindu.
+    const bareCore = await getModelInfoCore("qwen-max-live-2026", null);
+    assert.notEqual(bareCore.provider, "xindu");
+    assert.equal(bareCore.provider, null);
+
+    const bareFull = await getModelInfo("qwen-max-live-2026");
+    assert.notEqual(bareFull.provider, "xindu");
+    assert.equal(bareFull.provider, null);
+
+    const prefixedCore = await getModelInfoCore("xindu/qwen-max-live-2026", null);
+    assert.equal(prefixedCore.provider, "xindu");
+    assert.equal(prefixedCore.model, "qwen-max-live-2026");
+
+    const prefixedFull = await getModelInfo("xindu/qwen-max-live-2026");
+    assert.equal(prefixedFull.provider, "xindu");
+    assert.equal(prefixedFull.model, "qwen-max-live-2026");
 
     // 3. HTTP-200 auth error envelope stops immediately and surfaces Auth failed (401)
     //    instead of overwriting or returning a silent empty [] catalog.
@@ -377,6 +419,48 @@ test("GET /api/providers/[id]/models discovers Xindu live models and falls back 
       authRes.status === 401 || /Auth failed \(401\)/i.test(String(authBody.warning)),
       `expected 401 auth failure handling, received status=${authRes.status} body=${JSON.stringify(authBody)}`
     );
+
+    // 4. Compatible connection with Docker service hostname `http://models` probes
+    //    `http://models/v1/models` rather than stripping the hostname as a path suffix.
+    const previousAllowPrivate = process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
+    process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = "true";
+    try {
+      const dockerModelsConn = await providersDb.createProviderConnection({
+        provider: "openai-compatible-docker-models",
+        authType: "apikey",
+        name: "Docker Models Host",
+        apiKey: TEST_CREDENTIAL,
+        isActive: true,
+        providerSpecificData: { autoFetchModels: true, baseUrl: "http://models" },
+      });
+      const dockerSeenUrls: string[] = [];
+      t.mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
+        dockerSeenUrls.push(String(url));
+        return Response.json({ data: [{ id: "docker-served-model", name: "Docker Model" }] });
+      });
+
+      const dockerRes = await providerModelsRoute.GET(
+        new Request(`http://localhost/api/providers/${dockerModelsConn.id}/models?refresh=true`),
+        { params: Promise.resolve({ id: dockerModelsConn.id }) }
+      );
+      const dockerBody = (await dockerRes.json()) as {
+        source: string;
+        models: Array<{ id: string }>;
+      };
+      assert.equal(dockerRes.status, 200);
+      assert.equal(dockerBody.source, "api");
+      assert.deepEqual(dockerSeenUrls, ["http://models/v1/models"]);
+      assert.deepEqual(
+        dockerBody.models.map((m) => m.id),
+        ["docker-served-model"]
+      );
+    } finally {
+      if (previousAllowPrivate === undefined) {
+        delete process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
+      } else {
+        process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = previousAllowPrivate;
+      }
+    }
   } finally {
     coreDb.resetDbInstance();
   }
