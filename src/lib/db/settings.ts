@@ -5,7 +5,6 @@ import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.t
 
 import { getDbInstance } from "./core";
 import { backupDbFile, backupDbFileAwaited } from "./backup";
-import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import {
   getProxyRefusalSeq,
   hasProxyRefusals,
@@ -34,7 +33,7 @@ import {
 } from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
+import { comboCoversProvider } from "./proxies/comboScope";
 import {
   normalizeRequestBodyLimitMb,
   requestBodyLimitMbFromEnv,
@@ -585,24 +584,6 @@ export async function isCloudEnabled() {
 // ──────────────── Proxy Config ────────────────
 
 const DEFAULT_PROXY_CONFIG: ProxyConfig = { global: null, providers: {}, combos: {}, keys: {} };
-const ALIAS_TO_PROVIDER_ID = Object.entries(PROVIDER_ID_TO_ALIAS).reduce(
-  (acc, [providerId, alias]) => {
-    if (alias) acc[alias] = providerId;
-    acc[providerId] = providerId;
-    return acc;
-  },
-  {} as Record<string, string>
-);
-
-function resolveProviderAliasOrId(providerOrAlias: string): string {
-  if (typeof providerOrAlias !== "string") return providerOrAlias;
-  return ALIAS_TO_PROVIDER_ID[providerOrAlias] || providerOrAlias;
-}
-
-function getComboModelProvider(modelEntry: unknown): string | null {
-  const providerOrAlias = getComboEntryProvider(modelEntry);
-  return providerOrAlias ? canonicalKimiProvider(resolveProviderAliasOrId(providerOrAlias)) : null;
-}
 
 function migrateProxyEntry(value: unknown): JsonRecord | null {
   if (!value) return null;
@@ -985,14 +966,7 @@ export async function resolveProxyForConnection(
         const comboId = typeof comboRecord.id === "string" ? comboRecord.id : null;
         if (!comboId) continue;
         try {
-          const comboRaw = typeof comboRecord.data === "string" ? comboRecord.data : null;
-          if (!comboRaw) continue;
-          const combo = toRecord(JSON.parse(comboRaw));
-          const comboModels = Array.isArray(combo.models) ? combo.models : [];
-          const usesProvider = comboModels.some(
-            (entry) => getComboModelProvider(entry) === connectionProvider
-          );
-          if (!usesProvider) continue;
+          if (!comboCoversProvider(comboRecord.data, connectionProvider)) continue;
 
           const registryCombo = await resolveProxyForScopeFromRegistry("combo", comboId, {
             sessionKey,

@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "Sanidi OmniRoute",
-            "desc": "Endesha: usanidi-omp wa omniroute — huandika mtoaji wa njia zote kuwa ~/.omp/agent/models.yml na majukumu ya mfano katika ~/.omp/agent/config.yml."
+            "desc": "Endesha: omniroute setup-omp — huandika mtoaji wa njia zote kuwa ~/.omp/agent/models.yml na majukumu ya mfano katika ~/.omp/agent/config.yml."
           },
           "4": {
             "title": "Chagua Mfano"
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Andika mtoa huduma",
-            "desc": "Endesha usanidi wa njia zote. Inaongeza mtoa huduma wa openai-compat aitwaye omniroute kwa ~/.config/crush/crush.json na huhifadhi faili iliyobaki. Kisha anza kuponda na uchague mfano wa OmniRoute."
+            "desc": "Endesha omniroute setup-crush. Inaongeza mtoa huduma wa openai-compat aitwaye omniroute kwa ~/.config/crush/crush.json na huhifadhi faili iliyobaki. Kisha anza kuponda na uchague mfano wa OmniRoute."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "Unganisha OpenAI Codex na mtiririko uliopo wa OAuth.",
       "qwen": "Unganisha Qwen Code na mtiririko uliopo wa OAuth.",
       "github-models": "Unda PAT ya GitHub yenye upeo wa 'models: read' kwenye github.com/settings/tokens",
-      "mistral-vibe": "Unganisha Mistral Vibe CLI kupitia kivinjari PKCE kuingia, ingiza ~/ yako ya ndani.vibe/.env, au ubandike kitufe cha Vibe API.",
+      "mistral-vibe": "Unganisha Mistral Vibe CLI kupitia kuingia kwa PKCE kwenye kivinjari, leta ufunguo wako wa ndani wa ~/.vibe/.env, au ubandike ufunguo wa Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} inakubali vitambulisho vya asili vya mtoa huduma. Ingiza kutoka /miundo au ongeza vitambulisho maalum vya kuelekeza.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Haki Zako",
     "privacySection7TextStart": "Kwa kuwa data yote huhifadhiwa ndani, una udhibiti kamili. Unaweza kufuta data yako wakati wowote kwa kuondoa saraka ya",
     "privacySection7TextEnd": "au kutumia vipengele vya kuhifadhi nakala rudufu na kurejesha kanzidata katika dashibodi.",
-    "privacyRadarStarForget": "Kuzima Rada, au kuendesha <code>nyota ya rada nyingi --forget</code>, hufuta jina la mtumiaji, pasi na idhini ya GitHub kutoka kwa mashine yako. Ili kubatilisha uidhinishaji kwenye GitHub pia, iondoe katika mipangilio yako GitHub chini ya Programu.",
+    "privacyRadarStarForget": "Kuzima Rada, au kuendesha <code>omniroute radar star --forget</code>, hufuta jina la mtumiaji, pasi na idhini ya GitHub kutoka kwa mashine yako. Ili kubatilisha uidhinishaji kwenye GitHub pia, iondoe katika mipangilio yako GitHub chini ya Programu.",
     "termsSection1Title": "1. Muhtasari",
     "termsSection1Text": "OmniRoute ni kipanga njia mbadala cha API ya AI kinachotanguliza mfumo wa ndani na kufanya kazi kabisa kwenye mashine yako. Huelekeza maombi kwa watoa huduma wengi wa AI kwa kutumia usawazishaji wa mzigo, uhamisho wa kiotomatiki wakati wa hitilafu na ufuatiliaji wa matumizi.",
     "termsSection2Title": "2. Majukumu ya Mtumiaji",

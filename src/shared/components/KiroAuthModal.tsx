@@ -8,6 +8,7 @@ import Modal from "./Modal";
 import Button from "./Button";
 import Input from "./Input";
 import Select from "./Select";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 // Method choice rows: full-width outline buttons carrying an icon, a heading and a description
 // (card radius, not the kit button pill: the rows wrap to 2-3 lines).
@@ -81,7 +82,7 @@ export default function KiroAuthModal({
           onClose();
           return;
         } else {
-          setError(data.error || t("errorAutoDetect"));
+          setError(extractApiErrorMessage(data, t("errorAutoDetect")));
         }
       } catch (err) {
         setError(t("errorAutoDetectFailed"));
@@ -127,7 +128,7 @@ export default function KiroAuthModal({
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || t("errorImportFailed"));
+        throw new Error(extractApiErrorMessage(data, t("errorImportFailed")));
       }
 
       // Success - close modal

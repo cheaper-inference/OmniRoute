@@ -40,6 +40,12 @@ import {
   readCortecsRerankUsd,
 } from "@omniroute/open-sse/utils/cortecsRerankUsd.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { CORS_HEADERS } from "@omniroute/open-sse/utils/cors.ts";
 import { deriveRerankProviderForChatProvider } from "@omniroute/open-sse/config/rerankRegistry.ts";
@@ -399,6 +405,7 @@ export async function handleValidatedRerankRequestBody(
           saveCallLog({
             method: "POST",
             path: "/v1/rerank",
+            requestType: "rerank",
             status: res.status,
             model: body.model,
             provider: prefix,
@@ -454,6 +461,7 @@ export async function handleValidatedRerankRequestBody(
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
+          requestType: "rerank",
           status: 200,
           model: body.model,
           provider: prefix,
@@ -497,6 +505,7 @@ export async function handleValidatedRerankRequestBody(
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
+          requestType: "rerank",
           status: 500,
           model: body.model,
           provider: prefix,
@@ -520,4 +529,14 @@ export async function handleValidatedRerankRequestBody(
   );
 }
 
-export const POST = withInjectionGuard(postHandler);
+const guardedPostHandler = withInjectionGuard(postHandler);
+
+export function POST(request, context?) {
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      guardedPostHandler(request, context)
+    );
+  }
+  return guardedPostHandler(request, context);
+}

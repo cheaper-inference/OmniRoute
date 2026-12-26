@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "บทบาท {count} จะอัปเดต",
     "ompNoModels": "ไม่มีโมเดล OmniRoute ที่ใช้งานอยู่ให้เลือก เชื่อมต่อผู้ให้บริการก่อน",
     "ompNotInstalled": "ไม่พบการกำหนดค่า Oh My Pi ที่ {path}",
-    "ompSaveDescription": "เขียนผู้ให้บริการ Omniroute ไปที่ ~/omp/agent/models.yml และเฉพาะค่า modelRoles ที่ OmniRoute เป็นเจ้าของใน ~/omp/agent/config.yml (การสำรองข้อมูลที่มีการประทับเวลาจะถูกเก็บไว้ ไฟล์ที่ไม่สามารถแยกวิเคราะห์ได้จะไม่ถูกเขียนทับ) บทบาทที่ชี้ไปที่ผู้ให้บริการรายอื่นจะไม่ถูกแตะต้อง .omp/config.yml ของโปรเจ็กต์เองยังคงแทนที่สิ่งเหล่านี้ภายในโปรเจ็กต์นั้น",
+    "ompSaveDescription": "เขียนผู้ให้บริการ omniroute ลงใน ~/.omp/agent/models.yml และเขียนเฉพาะค่า modelRoles ที่ OmniRoute เป็นเจ้าของลงใน ~/.omp/agent/config.yml (มีการเก็บข้อมูลสำรองพร้อมประทับเวลา และจะไม่เขียนทับไฟล์ที่แยกวิเคราะห์ไม่ได้) บทบาทที่ชี้ไปยังผู้ให้บริการรายอื่นจะไม่ถูกแตะต้อง โดย .omp/config.yml ของโปรเจกต์เองยังคงแทนที่ค่าเหล่านี้ภายในโปรเจกต์นั้น",
     "title": "เครื่องมือ CLI",
     "classifierCompatTitle": "ความเข้ากันได้ของตัวจำแนกสิทธิ์อัตโนมัติ",
     "classifierCompatDescription": "ข้ามขั้นตอนตัวจำแนกความปลอดภัย <code>--permission-mode auto</code> ของ Claude Code ด้วยการตอบกลับแบบอนุญาตจำลอง เพื่อไม่ให้เส้นทางสำรองล้มเหลวแบบปิดการทำงาน ปิดใช้งานเป็นค่าเริ่มต้น",
@@ -3733,18 +3733,18 @@
       "custom": "ใช้สำหรับการใช้เครื่องมือแบบกำหนดเองหรือการกำหนดค่าทั่วไปที่เข้ากันได้กับ OpenAI"
     },
     "toolDescriptions": {
-      "antigravity": "Google ต้านแรงโน้มถ่วง IDE พร้อม MITM",
-      "claude": "รหัสมานุษยวิทยา Claude CLI",
+      "antigravity": "Google Antigravity IDE พร้อม MITM",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "เอเจนต์เขียนโค้ด xAI Grok Build TUI ที่รองรับผู้ให้บริการแบบกำหนดเอง",
-      "droid": "ผู้ช่วย AI จากโรงงาน Droid",
-      "openclaw": "เปิดผู้ช่วย AI ของ Claw",
+      "droid": "ผู้ช่วย AI Factory Droid",
+      "openclaw": "ผู้ช่วย AI Open Claw",
       "openclaude": "CLI เอเจนต์เขียนโค้ด OpenClaude ที่รองรับผู้ให้บริการที่เข้ากันได้กับ OpenAI",
       "cline": "Cline AI ผู้ช่วยเข้ารหัส CLI",
-      "kilo": "กิโลโค้ด AI Assistant CLI",
+      "kilo": "CLI ผู้ช่วย AI Kilo Code",
       "qwen": "Qwen Code CLI",
-      "cursor": "ตัวแก้ไขรหัสเคอร์เซอร์ AI",
-      "continue": "ดำเนินการต่อผู้ช่วย AI",
+      "cursor": "ตัวแก้ไขโค้ด Cursor AI",
+      "continue": "ผู้ช่วย AI Continue",
       "opencode": "เอเจนต์ AI สำหรับเขียนโค้ด OpenCode (เทอร์มินัล)",
       "kiro": "Amazon Kiro — IDE ที่ขับเคลื่อนด้วย AI",
       "windsurf": "Windsurf AI Code Editor",
@@ -3772,7 +3772,7 @@
       "agent-deck": "ตัวประสานงานหลายเอเจนต์ Agent Deck",
       "5dive": "5dive — ฟลีตเอเจนต์เขียนโค้ดที่โฮสต์เอง; โปรไฟล์ auth เดียวชี้ทั้งหมดไปที่ OmniRoute",
       "whycodes": "เอเจนต์ CLI อัตโนมัติ WhyCodes พร้อม base URL ที่เข้ากันได้กับ OpenAI",
-      "mistral-vibe": "Mistral Vibe CLI & ตัวแทนการเข้ารหัส vibe-acp ผู้ให้บริการที่กำหนดเอง — ผ่าน ~/vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & เอเจนต์เขียนโค้ด vibe-acp — ผู้ให้บริการแบบกำหนดเองผ่าน ~/.vibe/config.toml",
       "zed": "โปรแกรมแก้ไขโค้ด Zed — เอเจนต์ในตัวผ่านผู้ให้บริการที่เข้ากันได้กับ OpenAI"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "ติดตั้ง OpenCode",
-            "desc": "ติดตั้งผ่าน npm: npm ติดตั้ง -g @opencode/cli@latest"
+            "desc": "ติดตั้งผ่าน npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "คีย์ API"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ติดตั้งโอ้มายพาย",
-            "desc": "ติดตั้งผ่าน curl: curl -fsSL https://omp.sh/install | sh (หรือผ่าน bun: bun ติดตั้ง -g @oh-my-pi/pi-coding-agent)"
+            "desc": "ติดตั้งผ่าน curl: curl -fsSL https://omp.sh/install | sh (หรือผ่าน bun: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "คีย์API"
           },
           "3": {
             "title": "กำหนดค่า OmniRoute",
-            "desc": "เรียกใช้: omniroute setup-omp — เขียนผู้ให้บริการ omniroute ลงใน ~/omp/agent/models.yml และจำลองบทบาทเป็น ~/.omp/agent/config.yml."
+            "desc": "เรียกใช้: omniroute setup-omp — เขียนผู้ให้บริการ omniroute ลงใน ~/.omp/agent/models.yml และบทบาทของโมเดลลงใน ~/.omp/agent/config.yml"
           },
           "4": {
             "title": "เลือกรุ่น"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi อ่านผู้ให้บริการที่เข้ากันได้กับ OpenAI แบบกำหนดเองจาก ~/omp/agent/models.yml. OmniRoute เพิ่มตัวเองเป็นผู้ให้บริการที่มีการค้นพบอัตโนมัติ โมเดล — จะปรากฏโดยอัตโนมัติในเมนู /model ของ omp",
+          "0": "Oh My Pi อ่านผู้ให้บริการแบบกำหนดเองที่เข้ากันได้กับ OpenAI จาก ~/.omp/agent/models.yml โดย OmniRoute จะเพิ่มตัวเองเป็นผู้ให้บริการพร้อมการค้นหาอัตโนมัติ — โมเดลจะปรากฏในเมนู /model ของ omp โดยอัตโนมัติ",
           "1": "เส้นทางการกำหนดค่า: ~/.omp/agent/models.yml (ผู้ให้บริการ) และ ~/.omp/agent/config.yml (บทบาทโมเดล)",
           "2": "omp's /model picker มิเรอร์ OmniRoute's /v1/models แบบหนึ่งต่อหนึ่ง (รวมคอมโบและแคตตาล็อก image/free-tier ) จำกัดให้แคบลงด้วย `omp models find PATTERN` หรือปักหมุดบทบาทด้วย `omniroute setup-omp --role ROLE=MODEL_ID`"
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "ติดตั้งครัช",
-            "desc": "ชงติดตั้ง charmbracelet/tap/crush หรือ npm ติดตั้ง -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush หรือ npm install -g @charmland/crush"
           },
           "2": {
             "title": "คีย์API",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "เขียนผู้ให้บริการ",
-            "desc": "เรียกใช้การตั้งค่า omniroute-crush เพิ่มผู้ให้บริการที่รองรับ openai ชื่อ omniroute ให้กับ ~/config/crush/crush.json และเก็บไฟล์ที่เหลือไว้ จากนั้นเริ่มสนใจและเลือกโมเดล OmniRoute"
+            "desc": "เรียกใช้ omniroute setup-crush คำสั่งนี้จะเพิ่มผู้ให้บริการ openai-compat ชื่อ omniroute ลงใน ~/.config/crush/crush.json และคงส่วนที่เหลือของไฟล์ไว้ จากนั้นเปิด crush แล้วเลือกโมเดลของ OmniRoute"
           }
         },
         "notes": {
@@ -7147,7 +7147,7 @@
     "mistralVibeAcpBinaryLabel": "ACP แทนที่ไบนารี",
     "mistralVibeAcpBinaryPlaceholder": "Vibe-ACP (ตรวจพบอัตโนมัติ)",
     "mistralVibeHomeLabel": "VIBE_HOME แทนที่",
-    "mistralVibeHomePlaceholder": "~/.บรรยากาศ",
+    "mistralVibeHomePlaceholder": "~/.vibe",
     "mistralVibeCallSourceLabel": "ประทับตรา metadata.call_source = vibe_code (เลือกใช้)",
     "mistralVibeCallSourceHint": "ใช้เฉพาะในโหมด HTTP เมื่อทั้งสอง MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED เปิดอยู่และ whoami รายงาน plan_type = chat",
     "mistralVibeCallSourceFlagOffNotice": "ขณะนี้แฟล็กคุณลักษณะส่วนกลาง MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ถูกปิดใช้งานบนอินสแตนซ์ OmniRoute นี้ ดังนั้นการแท็ก HTTP call_source จะยังคงปิดอยู่",
@@ -8020,7 +8020,7 @@
       "codex": "เชื่อมต่อ OpenAI Codex ด้วยโฟลว์ OAuth ที่มีอยู่",
       "qwen": "เชื่อมต่อ Qwen Code ด้วยโฟลว์ OAuth ที่มีอยู่",
       "github-models": "สร้าง GitHub PAT ที่มีขอบเขต 'models: read' ที่ github.com/settings/tokens",
-      "mistral-vibe": "เชื่อมต่อ Mistral Vibe CLI ผ่านการลงชื่อเข้าใช้เบราว์เซอร์ PKCE นำเข้า ~/. คีย์vibe/.env หรือวางคีย์ Vibe API",
+      "mistral-vibe": "เชื่อมต่อ Mistral Vibe CLI ผ่านการลงชื่อเข้าใช้แบบ PKCE บนเบราว์เซอร์ นำเข้าคีย์ใน ~/.vibe/.env บนเครื่องของคุณ หรือวางคีย์ Vibe API",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ยอมรับ ID โมเดลดั้งเดิมของผู้ให้บริการ นำเข้าจาก /models หรือเพิ่ม ID ที่กำหนดเองสำหรับการกำหนดเส้นทาง",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. สิทธิ์ของคุณ",
     "privacySection7TextStart": "เนื่องจากข้อมูลทั้งหมดถูกจัดเก็บไว้ในเครื่อง คุณจึงสามารถควบคุมได้อย่างเต็มที่ คุณสามารถลบข้อมูลของคุณได้ตลอดเวลาโดยการลบ",
     "privacySection7TextEnd": "ไดเร็กทอรีหรือใช้คุณสมบัติการสำรองและกู้คืนฐานข้อมูลในแดชบอร์ด",
-    "privacyRadarStarForget": "การปิด Radar หรือเรียกใช้ <code>เรดาร์ดาวรอบทิศทาง --forget</code> จะลบชื่อผู้ใช้ บัตรผ่าน และการอนุญาต GitHub ออกจากเครื่องของคุณ หากต้องการเพิกถอนการอนุญาตบน GitHub ให้ลบออกในการตั้งค่า GitHub ของคุณภายใต้แอปพลิเคชัน",
+    "privacyRadarStarForget": "การปิด Radar หรือเรียกใช้ <code>omniroute radar star --forget</code> จะลบชื่อผู้ใช้ บัตรผ่าน และการอนุญาต GitHub ออกจากเครื่องของคุณ หากต้องการเพิกถอนการอนุญาตบน GitHub ให้ลบออกในการตั้งค่า GitHub ของคุณภายใต้แอปพลิเคชัน",
     "termsSection1Title": "1. ภาพรวม",
     "termsSection1Text": "OmniRoute เป็นเราเตอร์พร็อกซี AI API ตัวแรกในเครื่องที่ทำงานบนเครื่องของคุณทั้งหมด โดยกำหนดเส้นทางคำขอไปยังผู้ให้บริการ AI หลายรายด้วยการปรับสมดุลโหลด การเฟลโอเวอร์ และการติดตามการใช้งาน",
     "termsSection2Title": "2. ความรับผิดชอบของผู้ใช้",
@@ -13187,7 +13187,7 @@
     "step1OpenUrl": "ขั้นตอนที่ 1: เปิด URL นี้ในเบราว์เซอร์ของคุณ",
     "copy": "คัดลอก",
     "step2PasteCallback": "ขั้นตอนที่ 2: วาง URL โทรกลับหรือรหัสการให้สิทธิ์ที่นี่",
-    "step2Hint": "หลังจากการอนุญาต ให้วาง URL โทรกลับแบบเต็ม สำหรับ Claude Code และ Cline คุณสามารถวางรหัสการตรวจสอบสิทธิ์ได้โดยตรง เช่น <code>รหัส#สถานะ</code>",
+    "step2Hint": "หลังจากการอนุญาต ให้วาง URL โทรกลับแบบเต็ม สำหรับ Claude Code และ Cline คุณสามารถวางรหัสการตรวจสอบสิทธิ์ได้โดยตรง เช่น <code>code#state</code>",
     "connect": "เชื่อมต่อ",
     "cancel": "ยกเลิก",
     "success": "การเชื่อมต่อสำเร็จ!",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "คล็อด โค้ด",
     "onboardingTabShell": "เปลือก",
     "onboardingTabDesktop": "คลอดด์สก์ท็อป",
-    "onboardingSettingsHelp": "เพิ่มบล็อก env นี้ลงใน ~/claude/settings.json จากนั้นรีสตาร์ท Claude Code",
+    "onboardingSettingsHelp": "เพิ่มบล็อก env นี้ลงใน ~/.claude/settings.json จากนั้นรีสตาร์ท Claude Code",
     "onboardingSettingsBlockLabel": "การตั้งค่ารหัสคลอดด์",
     "onboardingShellHelp": "สำหรับ bash หรือ zsh รันบรรทัดเหล่านี้ก่อนที่คุณจะเริ่ม Claude Code หรือบันทึกไว้ในไฟล์และโหลดด้วยซอร์ส",
     "onboardingProfilePublic": "ที่อยู่สาธารณะ",

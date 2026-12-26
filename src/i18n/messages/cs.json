@@ -5240,7 +5240,7 @@
     "failedEnable": "Nepodařilo se povolit cloud",
     "cloudRequestTimeout": "Časový limit požadavku na cloud",
     "cloudRequestFailed": "Požadavek na cloud selhal",
-    "cloudWorkerUnreachable": "Nepodařilo se spojit s pracovníkem cloudu. Ujistěte se, že cloud služba je spuštěna (spuštěním npm dev v /cloud).",
+    "cloudWorkerUnreachable": "Nepodařilo se spojit s pracovníkem cloudu. Ujistěte se, že cloud služba je spuštěna (spuštěním npm run dev v /cloud).",
     "connectionFailed": "Připojení selhalo",
     "syncFailed": "Synchronizace cloudových dat selhalo",
     "cloudflaredTitle": "Cloudflare Quick Tunnel",

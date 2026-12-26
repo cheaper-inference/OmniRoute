@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE s MITM",
-      "claude": "Antropický Claude Code CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "TUI kódovací agent xAI Grok Build s podporou vlastného poskytovateľa",
       "droid": "AI asistent Factory Droid",
-      "openclaw": "Otvorte asistenta Claw AI",
+      "openclaw": "AI asistent Open Claw",
       "openclaude": "CLI programovací agent OpenClaude s podporou poskytovateľa kompatibilného s OpenAI",
       "cline": "CLI asistenta Cline AI na programovanie",
       "kilo": "CLI AI asistenta Kilo Code",
       "qwen": "Qwen Code CLI",
-      "cursor": "Editor kódu AI kurzora",
-      "continue": "Pokračovať v Asistentovi AI",
+      "cursor": "Editor kódu Cursor AI",
+      "continue": "AI asistent Continue",
       "opencode": "AI agent OpenCode na programovanie (terminál)",
       "kiro": "Amazon Kiro — IDE využívajúce AI",
       "windsurf": "Windsurf AI Code Editor",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Nainštalujte OpenCode",
-            "desc": "Inštalácia cez npm: npm install -g @opencode/cli@najnovšie"
+            "desc": "Inštalácia cez npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Kľúč API"

@@ -285,7 +285,7 @@ function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: str
   if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
     existing.index = tc.index;
   }
-  if (tc?.function?.name && !existing.function?.name) {
+  if (typeof tc?.function?.name === "string" && tc.function.name && !existing.function?.name) {
     existing.function.name = tc.function.name;
   }
   existing.function.arguments = appendToolCallArgumentDelta(existing.function.arguments, deltaArgs);
@@ -302,7 +302,7 @@ function accumulateToolCall(acc: ChoiceAcc, tc) {
     index: Number.isInteger(tc?.index) ? tc.index : acc.toolCalls.size,
     type: tc?.type || "function",
     function: {
-      name: tc?.function?.name || "unknown",
+      name: typeof tc?.function?.name === "string" ? tc.function.name : "",
       arguments: deltaArgs,
     },
   });
@@ -351,11 +351,20 @@ function buildChoice(acc: ChoiceAcc, index: number, hasDoneMarker: boolean) {
   let finishReason = streamCut ? TRUNCATED_STREAM_FINISH_REASON : acc.finishReason;
   const message = buildChoiceMessage(acc);
 
-  const sortedToolCalls = [...acc.toolCalls.values()].filter(Boolean).sort((a, b) => {
-    const ai = Number.isInteger(a?.index) ? a.index : 0;
-    const bi = Number.isInteger(b?.index) ? b.index : 0;
-    return ai - bi;
-  });
+  const sortedToolCalls = [...acc.toolCalls.values()]
+    .filter(Boolean)
+    .sort((a, b) => {
+      const ai = Number.isInteger(a?.index) ? a.index : 0;
+      const bi = Number.isInteger(b?.index) ? b.index : 0;
+      return ai - bi;
+    })
+    .map((tc) => ({
+      ...tc,
+      function: {
+        ...tc.function,
+        name: tc.function?.name || "unknown",
+      },
+    }));
   // #18460 follow-up — a cut stream must not present a half-written call as executable.
   const finalToolCalls = withholdCutToolCalls(streamCut, sortedToolCalls, (toolCall) =>
     isCompleteToolCallArguments(toolCall.function?.arguments)

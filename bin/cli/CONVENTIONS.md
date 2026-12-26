@@ -68,9 +68,11 @@ Helper: `exitWith(code, message?)` from `bin/cli/exit.mjs` (added under
 
 All API calls go through `apiFetch(path, opts)` (`bin/cli/api.mjs`), which:
 
-- Reads base URL from `OMNIROUTE_BASE_URL` env or `~/.omniroute/config.json`
-  (active profile).
-- Injects `Authorization: Bearer ${OMNIROUTE_API_KEY}` when available.
+- Sends the request to the server the user chose, with its credential (the order is in
+  `docs/guides/REMOTE-MODE.md`). A command does not pass `--base-url`, `--context` and
+  `--api-key` on, and never builds the address or the credential itself: `getBaseUrl()` and
+  `resolveCredential()` do.
+- Prints the address of another server before it changes something there.
 - Injects `x-omniroute-cli-token` when applicable (see task 8.12).
 - Applies a per-attempt timeout (`--timeout 30000`, default 30s) covering connection and
   response headers; response body streaming/reading continues past that deadline.
@@ -174,9 +176,10 @@ await withRuntime(async ({ kind, api, db }) => {
 });
 ```
 
-- `kind: "http"` when server is up (preferred). `api` is `apiFetch` bound to
-  the current profile/base-URL.
-- `kind: "db"` when server is offline. `db` exposes typed module exports:
+- `kind: "http"` when server is up (preferred), and always when the target is not
+  this machine's server. `api` is `apiFetch` bound to the current profile/base-URL.
+- `kind: "db"` when this machine's server is the target and is offline. `db` exposes
+  typed module exports:
   - `db.combos` → `src/lib/db/combos.ts` (getCombos, getComboByName, createCombo,
     deleteComboByName, setActiveCombo, …)
   - `db.recovery` → `src/lib/db/recovery.ts` (countEncryptedCredentials,

@@ -33,7 +33,7 @@ Keupayaan teras:
 - Pembersihan tindak balas untuk keserasian SDK OpenAI yang ketat
 - Penormalan peranan (developer→system, system→user) untuk keserasian merentas penyedia
 - Penukaran output berstruktur (json_schema → Gemini responseSchema)
-- Kegigihan tempatan untuk penyedia, kunci, alias, gabungan, tetapan dan harga (122 modul DB)
+- Kegigihan tempatan untuk penyedia, kunci, alias, gabungan, tetapan dan harga (213 modul DB)
 - Penjejakan penggunaan/kos dan pengelogan permintaan
 - Penyegerakan awan pilihan untuk penyegerakan berbilang peranti/keadaan
 - Senarai benarkan/sekatan IP untuk kawalan akses API

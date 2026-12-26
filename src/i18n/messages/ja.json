@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count}ロールが更新されます",
     "ompNoModels": "選択できるアクティブなOmniRouteモデルがありません。まずプロバイダーに接続します。",
     "ompNotInstalled": "Oh My Pi 構成が{path}に見つかりません。",
-    "ompSaveDescription": "オムニルートプロバイダーを~/ に書き込みます。omp/agent/models.ymlと、 ~/ 内の OmniRoute 所有のmodelRoles値のみ。omp/agent/config.yml (タイムスタンプ付きのバックアップが保持され、解析できないファイルが上書きされることはありません)。他のプロバイダーを指すロールはそのまま残されます。プロジェクト独自の.omp/config.yml 、そのプロジェクト内でこれらをオーバーライドします。",
+    "ompSaveDescription": "omniroute プロバイダーを ~/.omp/agent/models.yml に書き込み、~/.omp/agent/config.yml には OmniRoute 所有の modelRoles 値のみを書き込みます(タイムスタンプ付きのバックアップが保持され、解析できないファイルが上書きされることはありません)。他のプロバイダーを指すロールはそのまま残されます。プロジェクト独自の .omp/config.yml は、そのプロジェクト内では引き続きこれらをオーバーライドします。",
     "title": "CLIツール",
     "classifierCompatTitle": "自動権限分類器の互換性",
     "classifierCompatDescription": "Claude Codeの <code>--permission-mode auto</code> セキュリティ分類器を合成の許可応答でショートサーキットし、フォールバックルートがクローズ状態で失敗しないようにします。デフォルトはオフです。",
@@ -3734,23 +3734,23 @@
     },
     "toolDescriptions": {
       "antigravity": "MITM を備えた Google Antigravity IDE",
-      "claude": "Anthropic Claude コード CLI",
-      "codex": "OpenAI コーデックス CLI",
+      "claude": "Anthropic Claude Code CLI",
+      "codex": "OpenAI Codex CLI",
       "grok-build": "カスタムプロバイダーをサポートするxAI Grok Build TUIコーディングエージェント",
-      "droid": "ファクトリー ドロイド AI アシスタント",
-      "openclaw": "オープンクロー AI アシスタント",
+      "droid": "Factory Droid AI アシスタント",
+      "openclaw": "Open Claw AI アシスタント",
       "openclaude": "OpenAI 互換プロバイダーに対応した OpenClaude コーディングエージェント CLI",
       "cline": "Cline AI コーディング アシスタント CLI",
       "kilo": "Kilo Code AI アシスタント CLI",
       "qwen": "Qwen Code CLI",
-      "cursor": "カーソルAIコードエディター",
-      "continue": "AIアシスタントを続ける",
+      "cursor": "Cursor AI コードエディター",
+      "continue": "Continue AI アシスタント",
       "opencode": "OpenCode AIコーディングエージェント（ターミナル）",
       "kiro": "Amazon Kiro — AI搭載IDE",
       "windsurf": "Windsurf AI Code Editor",
       "copilot": "GitHub Copilot AI Assistant",
       "amp": "Sourcegraph AmpコーディングアシスタントCLI",
-      "hermes": "エルメス AI ターミナルアシスタント",
+      "hermes": "Hermes AI ターミナルアシスタント",
       "hermes-agent": "Hermes Agent (by Nousresearch) - マルチモデル（委譲、ビジョン、圧縮など）をサポートする高度なターミナルAI",
       "custom": "汎用の OpenAI 互換 CLI または SDK 構成ジェネレーター",
       "aider": "OpenAI互換のベースURLを備えたAider AIペアプログラミングCLI",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deckマルチエージェントオーケストレーター",
       "5dive": "5dive — セルフホスト型のコーディングエージェント群。1つの認証プロファイルで全体をOmniRouteに向けます",
       "whycodes": "OpenAI互換ベースURLを備えたWhyCodes自律型CLIエージェント",
-      "mistral-vibe": "Mistral Vibe CLIおよび vibe-acp コーディング エージェント~/ 経由の—カスタム プロバイダー。vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI および vibe-acp コーディングエージェント — ~/.vibe/config.toml 経由のカスタムプロバイダー",
       "zed": "Zed コードエディター — OpenAI 互換プロバイダー経由の内蔵エージェント"
     },
     "guides": {
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRouteを構成する",
-            "desc": "実行:omniroute setup-omp —はオムニルート プロバイダーを~/ に書き込みます。omp/agent/models.ymlとモデルのロールを~/ に追加します。omp/agent/config.yml."
+            "desc": "実行: omniroute setup-omp — omniroute プロバイダーを ~/.omp/agent/models.yml に、モデルロールを ~/.omp/agent/config.yml に書き込みます。"
           },
           "4": {
             "title": "モデルの選択"
@@ -3885,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi は、 ~/ からカスタム OpenAI 互換プロバイダーを読み取ります。omp/agent/models.yml. OmniRoute 、自動検出機能を備えたプロバイダーとして自身を追加します—モデルは、omp の /model メニューに自動的に表示されます。",
-          "1": "構成パス: ~/.omp/agent/models.yml (プロバイダー) および~/。omp/agent/config.yml (モデルの役割)。",
+          "0": "Oh My Pi は ~/.omp/agent/models.yml からカスタム OpenAI 互換プロバイダーを読み取ります。OmniRoute は自動検出機能を備えたプロバイダーとして自身を追加します — モデルは omp の /model メニューに自動的に表示されます。",
+          "1": "構成パス: ~/.omp/agent/models.yml (プロバイダー) と ~/.omp/agent/config.yml (モデルの役割)。",
           "2": "omp の /model ピッカーは、 OmniRouteの /v1/models を 1 対 1 でミラーリングします (コンボおよびimage/free-tierカタログが含まれます)。 `omp models find PATTERN`で絞り込むか、 `omniroute setup-omp --role ROLE=MODEL_ID`で役割を固定します。"
         }
       },
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "プロバイダーを書きます",
-            "desc": "オムニルートのセットアップ-クラッシュを実行します。これは、omniroute という名前の openai-compat プロバイダーを~/ に追加します。config/crush/crush.json保存され、ファイルの残りの部分が保持されます。次に、クラッシュを開始し、 OmniRouteモデルを選択します。"
+            "desc": "omniroute setup-crush を実行します。omniroute という名前の openai-compat プロバイダーを ~/.config/crush/crush.json に追加し、ファイルの残りの部分は保持します。次に crush を起動し、OmniRoute のモデルを選択します。"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "既存のOAuthフローを使用してOpenAI Codexに接続します。",
       "qwen": "既存のOAuthフローを使用してQwen Codeに接続します。",
       "github-models": "github.com/settings/tokens で 'models: read' スコープを持つGitHub PATを作成",
-      "mistral-vibe": "ブラウザーPKCEサインイン経由でMistral Vibe CLIに接続し、ローカル~/ をインポートします。vibe/.envキーを押すか、Vibe APIキーを貼り付けます。",
+      "mistral-vibe": "ブラウザーの PKCE サインインで Mistral Vibe CLI を接続するか、ローカルの ~/.vibe/.env のキーをインポートするか、Vibe API キーを貼り付けます。",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} は、プロバイダーネイティブのモデル ID を受け入れます。 /models からインポートするか、ルーティング用のカスタム ID を追加します。",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. お客様の権利",
     "privacySection7TextStart": "すべてのデータはローカルに保存されるため、完全に制御できます。データはいつでも削除できます。",
     "privacySection7TextEnd": "ディレクトリを使用するか、ダッシュボードのデータベースのバックアップおよび復元機能を使用します。",
-    "privacyRadarStarForget": "Radar をオフにするか、 <code>オムニルートレーダースター--forget</code>を実行すると、ユーザー名、パス、およびGitHub認証がマシンから削除されます。 GitHubの認証も取り消すには、アプリケーションのGitHub設定で認証を削除します。",
+    "privacyRadarStarForget": "Radar をオフにするか、 <code>omniroute radar star --forget</code>を実行すると、ユーザー名、パス、およびGitHub認証がマシンから削除されます。 GitHubの認証も取り消すには、アプリケーションのGitHub設定で認証を削除します。",
     "termsSection1Title": "1. 概要",
     "termsSection1Text": "OmniRoute は、完全にマシン上で動作するローカルファーストの AI API プロキシ ルーターです。負荷分散、フェイルオーバー、使用状況追跡を使用して、リクエストを複数の AI プロバイダーにルーティングします。",
     "termsSection2Title": "2. ユーザーの責任",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "クロード・コード",
     "onboardingTabShell": "シェル",
     "onboardingTabDesktop": "クロードデスクトップ",
-    "onboardingSettingsHelp": "この env ブロックを~/ に追加します。claude/settings.jsonし、クロード コードを再起動します。",
+    "onboardingSettingsHelp": "この env ブロックを ~/.claude/settings.json に追加してから、Claude Code を再起動します。",
     "onboardingSettingsBlockLabel": "クロードコードの設定",
     "onboardingShellHelp": "bash または zsh の場合。 Claude Code を開始する前にこれらの行を実行するか、ファイルに保存してソースとともにロードします。",
     "onboardingProfilePublic": "パブリックアドレス",

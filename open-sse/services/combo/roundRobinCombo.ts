@@ -49,6 +49,7 @@ import {
   recordStickyBinding,
   clearStickyBindingsForCombo,
   resolveDisableSessionStickiness,
+  stepKeyOf,
 } from "./sessionStickiness.ts";
 import { makeConnectionConcurrencyResolver } from "./concurrencyCaps.ts";
 import { orderTargetsByEvalScores } from "../evalRouting.ts";
@@ -78,9 +79,12 @@ import type {
   ComboRetryAfter,
   ComboErrorBody,
   HandleRoundRobinOptions,
+  ResolvedComboTarget,
 } from "./types.ts";
 import {
   MAX_RR_COUNTERS,
+  advanceRrCounter,
+  advanceRrCounterToServed,
   rrCounters,
   rrStickyTargets,
   getStickyRoundRobinStartIndex,
@@ -418,7 +422,7 @@ export async function handleRoundRobinCombo({
     stickyLimit
   );
   if (!stickyRoundRobinEnabled) {
-    rrCounters.set(combo.name, counter + 1);
+    advanceRrCounter(combo.name, counter + 1);
   }
 
   // #3825: per-conversation session stickiness for round-robin. weighted/priority honor a
@@ -451,7 +455,13 @@ export async function handleRoundRobinCombo({
         // #7270: normalize both wire shapes (.messages / Responses-API .input) so RR
         // stickiness engages on the /v1/responses surface, not just Chat Completions.
         normalizeStickinessMessages(body as { messages?: unknown; input?: unknown }),
-        combo.name
+        combo.name,
+        // One conversation, one pin: an explicit session id keeps independent
+        // sessions with the same opening apart.
+        {
+          sessionKey: relayOptions?.occupancySessionKey ?? null,
+          callerScope: relayOptions?.apiKeyId ?? null,
+        }
       );
   const rrAffinity = applyPromptCacheAffinity(
     filteredTargets,
@@ -462,9 +472,18 @@ export async function handleRoundRobinCombo({
   );
   if (rrAffinity.applied) {
     const stickyFirst = _rrSessionSticky.stuck ? _rrSessionSticky.targets[0] : null;
-    filteredTargets = stickyFirst
-      ? [stickyFirst, ...rrAffinity.targets.filter((target) => target !== stickyFirst)]
-      : rrAffinity.targets;
+    if (stickyFirst) {
+      // The sticky head can be a copy of a target the affinity list still holds: compare the
+      // expanded identity, not the object, or the same step is dispatched twice.
+      const isSameTarget = (target: ResolvedComboTarget): boolean =>
+        target === stickyFirst ||
+        (target.executionKey === stickyFirst.executionKey &&
+          target.connectionId === stickyFirst.connectionId);
+      filteredTargets = [stickyFirst, ...rrAffinity.targets.filter((t) => !isSameTarget(t))];
+    } else {
+      filteredTargets = rrAffinity.targets;
+    }
+    modelCount = filteredTargets.length;
     log.debug?.("COMBO-RR", "Prompt-cache affinity applied", {
       source: rrAffinity.source,
       fingerprint: rrAffinity.fingerprint,
@@ -480,7 +499,31 @@ export async function handleRoundRobinCombo({
   }
   if (_rrSessionSticky.stuck) {
     // Several models can share an account. Start at the exact eligible target.
-    const stickyIdx = filteredTargets.indexOf(_rrSessionSticky.targets[0]);
+    // The sticky result may carry a copy of the target (a provider-level pin that only
+    // adds `stickyPreferredConnectionId`), which identity lookup cannot find: fall back to
+    // the step identity and install that copy so the preference reaches dispatch.
+    const stickyHead = _rrSessionSticky.targets[0];
+    let stickyIdx = filteredTargets.indexOf(stickyHead);
+    if (stickyIdx < 0) {
+      // The head can be a copy (provider-level pin) or an expanded sibling. Match the expanded
+      // key exactly: step ids may contain "@", so a prefix test could take another step's slot.
+      const pinned = stickyHead.stickyPreferredConnectionId;
+      stickyIdx = pinned
+        ? filteredTargets.findIndex(
+            (target) => target.executionKey === `${stickyHead.executionKey}@${pinned}`
+          )
+        : -1;
+      if (stickyIdx < 0) {
+        stickyIdx = filteredTargets.findIndex(
+          (target) => target.executionKey === stickyHead.executionKey
+        );
+      }
+      if (stickyIdx >= 0) {
+        filteredTargets = filteredTargets.map((target, index) =>
+          index === stickyIdx ? stickyHead : target
+        );
+      }
+    }
     if (stickyIdx >= 0) rrStartIndex = stickyIdx;
   }
 
@@ -919,6 +962,9 @@ export async function handleRoundRobinCombo({
           const result = await Promise.race([
             handleSingleModel(attemptBody, modelStr, {
               ...targetForAttempt,
+              ...(targetForAttempt.stickyConnection === true
+                ? { comboStickyConnection: true }
+                : {}),
               emptyTurnConnectionId,
               effectiveComboStrategy: "round-robin",
               failoverBeforeRetry: config.failoverBeforeRetry,
@@ -987,7 +1033,9 @@ export async function handleRoundRobinCombo({
                   undefined;
                 releaseStickyPinOnFailure(
                   _rrSessionSticky.messageHash,
-                  rrSelectedConnectionId || target.connectionId
+                  rrSelectedConnectionId || target.connectionId,
+                  modelStr,
+                  stepKeyOf(target.executionKey, target.connectionId)
                 );
               }
               rrEvents.failed(
@@ -1154,18 +1202,30 @@ export async function handleRoundRobinCombo({
             const servedIndex = findSameStepIndex(initialTargets, target);
             if (stickyRoundRobinEnabled) {
               const servedStep = initialTargets[servedIndex] ?? target;
-              recordStickyRoundRobinSuccess(combo.name, servedStep, stickyLimit, initialTargets);
+              recordStickyRoundRobinSuccess(
+                combo.name,
+                servedStep,
+                stickyLimit,
+                initialTargets,
+                counter
+              );
             } else if (offset > 0) {
-              // Only a fallback needs the correction. A first-try success was already counted
-              // by the increment at request start, and writing an absolute index here would
-              // rewind the pointer past any request that started and finished meanwhile.
-              rrCounters.set(combo.name, servedIndex >= 0 ? servedIndex + 1 : counter + 1);
+              // Only a fallback needs the correction, and only forwards: a first-try success was
+              // already counted at request start, and a concurrent sibling may have advanced the
+              // pointer further than this request's snapshot.
+              advanceRrCounterToServed(combo.name, servedIndex, initialTargets.length, counter);
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).
             const { messageHash } = _rrSessionSticky;
             if (messageHash && effectiveConnectionId) {
-              recordStickyBinding(messageHash, effectiveConnectionId, combo.name, modelStr);
+              recordStickyBinding(
+                messageHash,
+                effectiveConnectionId,
+                combo.name,
+                modelStr,
+                stepKeyOf(target.executionKey, target.connectionId ?? effectiveConnectionId)
+              );
             }
 
             if (provider) {
@@ -1377,7 +1437,9 @@ export async function handleRoundRobinCombo({
           // #6692: mirrors handleComboChat's exhaustion-point release above.
           releaseStickyPinOnFailure(
             _rrSessionSticky.messageHash,
-            targetWithConnection.connectionId
+            targetWithConnection.connectionId,
+            targetWithConnection.modelStr,
+            stepKeyOf(targetWithConnection.executionKey, targetWithConnection.connectionId)
           );
           if (
             providerExhausted ||

@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} റോൾ(കൾ) അപ്ഡേറ്റ് ചെയ്യും",
     "ompNoModels": "തിരഞ്ഞെടുക്കാൻ സജീവമായ OmniRoute മോഡലുകളൊന്നുമില്ല. ആദ്യം ഒരു ദാതാവിനെ ബന്ധിപ്പിക്കുക.",
     "ompNotInstalled": "ഓ മൈ പൈ കോൺഫിഗേഷൻ {path} യിൽ കണ്ടെത്തിയില്ല.",
-    "ompSaveDescription": "ഓമ്നിറൗട്ട് ദാതാവിനെ ~/ എന്നതിലേക്ക് എഴുതുന്നു.omp/agent/models.yml കൂടാതെ ~/ എന്നതിലെ OmniRoute-ൻ്റെ ഉടമസ്ഥതയിലുള്ള modelRoles മൂല്യങ്ങൾ മാത്രം.omp/agent/config.yml (ടൈംസ്റ്റാമ്പ് ചെയ്ത ബാക്കപ്പുകൾ സൂക്ഷിച്ചിരിക്കുന്നു; ഒരു അൺപാർസബിൾ ഫയൽ ഒരിക്കലും തിരുത്തിയെഴുതപ്പെടുന്നില്ല). മറ്റ് ദാതാക്കളെ ചൂണ്ടിക്കാണിക്കുന്ന റോളുകൾ സ്പർശിക്കാതെ അവശേഷിക്കുന്നു. ഒരു പ്രോജക്റ്റിൻ്റെ സ്വന്തം .omp/config.yml ഇപ്പോഴും ആ പ്രോജക്റ്റിനുള്ളിൽ ഇവയെ അസാധുവാക്കുന്നു.",
+    "ompSaveDescription": "omniroute ദാതാവിനെ ~/.omp/agent/models.yml-ലേക്കും, OmniRoute-ന്റെ ഉടമസ്ഥതയിലുള്ള modelRoles മൂല്യങ്ങൾ മാത്രം ~/.omp/agent/config.yml-ലേക്കും എഴുതുന്നു (ടൈംസ്റ്റാമ്പ് ചെയ്ത ബാക്കപ്പുകൾ സൂക്ഷിക്കുന്നു; പാഴ്‌സ് ചെയ്യാനാകാത്ത ഫയൽ ഒരിക്കലും തിരുത്തിയെഴുതില്ല). മറ്റ് ദാതാക്കളെ ചൂണ്ടിക്കാണിക്കുന്ന റോളുകൾ മാറ്റമില്ലാതെ തുടരും. ഒരു പ്രോജക്റ്റിന്റെ സ്വന്തം .omp/config.yml ആ പ്രോജക്റ്റിനുള്ളിൽ ഇപ്പോഴും ഇവയെ അസാധുവാക്കുന്നു.",
     "title": "CLI ഉപകരണങ്ങൾ",
     "classifierCompatTitle": "സ്വയമേവയുള്ള അനുമതി ക്ലാസിഫയറുമായുള്ള അനുയോജ്യത",
     "classifierCompatDescription": "ഫോൾബാക്ക് റൂട്ടുകൾ അടച്ച നിലയിൽ പരാജയപ്പെടാതിരിക്കാൻ, കൃത്രിമമായ ഒരു അനുവദിക്കൽ പ്രതികരണം ഉപയോഗിച്ച് Claude Code-ന്റെ <code>--permission-mode auto</code> സുരക്ഷാ ക്ലാസിഫയറിനെ മറികടക്കുക. ഡിഫോൾട്ടായി ഓഫാണ്.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck മൾട്ടി-ഏജന്റ് ഓർക്കസ്ട്രേറ്റർ",
       "5dive": "5dive — സ്വയം ഹോസ്റ്റ് ചെയ്ത കോഡിംഗ് ഏജന്റുകളുടെ ഫ്ലീറ്റ്; ഒരൊറ്റ ഓത്ത് പ്രൊഫൈൽ അവയെല്ലാം OmniRoute-ലേക്ക് നയിക്കുന്നു",
       "whycodes": "OpenAI-അനുയോജ്യമായ base URL ഉള്ള WhyCodes സ്വയംഭരണ CLI ഏജന്റ്",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp കോഡിംഗ് ഏജൻ്റ് — ഇഷ്ടാനുസൃത ദാതാവ് ~/ വഴി.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp കോഡിംഗ് ഏജൻ്റ് — ~/.vibe/config.toml വഴി ഇഷ്ടാനുസൃത ദാതാവ്",
       "zed": "Zed കോഡ് എഡിറ്റർ — OpenAI-അനുയോജ്യ ദാതാവ് വഴി ബിൽറ്റ്-ഇൻ ഏജന്റ്"
     },
     "guides": {
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "npm വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: npm -g @opencode/cli@latest ഇൻസ്റ്റാൾ ചെയ്യുക"
+            "desc": "npm വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API കീ"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ഓ മൈ പൈ ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "curl വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: curl -fsSL https://omp.sh/install | sh (അല്ലെങ്കിൽ ബൺ വഴി: ബൺ ഇൻസ്റ്റാൾ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "curl വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: curl -fsSL https://omp.sh/install | sh (അല്ലെങ്കിൽ ബൺ വഴി: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API കീ"
           },
           "3": {
             "title": "OmniRoute കോൺഫിഗർ ചെയ്യുക",
-            "desc": "പ്രവർത്തിപ്പിക്കുക: omniroute setup-omp — omniroute ദാതാവിനെ ~/ എന്നതിലേക്ക് എഴുതുന്നു.omp/agent/models.yml, മോഡൽ റോളുകൾ ~/ എന്നതിലേക്ക്.omp/agent/config.yml."
+            "desc": "പ്രവർത്തിപ്പിക്കുക: omniroute setup-omp — omniroute ദാതാവിനെ ~/.omp/agent/models.yml-ലേക്കും മോഡൽ റോളുകൾ ~/.omp/agent/config.yml-ലേക്കും എഴുതുന്നു."
           },
           "4": {
             "title": "മോഡൽ തിരഞ്ഞെടുക്കുക"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "ഓ മൈ പൈ ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ ദാതാക്കളെ ~/ ൽ നിന്ന് വായിക്കുന്നു.omp/agent/models.yml. OmniRoute സ്വയം കണ്ടെത്തുന്ന — മോഡലുകളുള്ള ഒരു ദാതാവായി സ്വയം ചേർക്കുന്നു, omp ൻ്റെ / മോഡൽ മെനുവിൽ സ്വയമേവ ദൃശ്യമാകും.",
+          "0": "Oh My Pi ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ ദാതാക്കളെ ~/.omp/agent/models.yml-ൽ നിന്ന് വായിക്കുന്നു. OmniRoute ഓട്ടോ-ഡിസ്‌കവറിയുള്ള ഒരു ദാതാവായി സ്വയം ചേർക്കുന്നു — മോഡലുകൾ omp-ന്റെ /model മെനുവിൽ സ്വയമേവ ദൃശ്യമാകും.",
           "1": "കോൺഫിഗറേഷൻ പാതകൾ: ~/.omp/agent/models.yml (ദാതാക്കൾ) കൂടാതെ ~/.omp/agent/config.yml (മോഡൽ റോളുകൾ).",
           "2": "omp ൻ്റെ /മോഡൽ പിക്കർ മിററുകൾ OmniRoute's /v1/models one-to-one (combos, image/free-tier കാറ്റലോഗുകൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്). ഇത് `omp models find PATTERN` ഉപയോഗിച്ച് ചുരുക്കുക അല്ലെങ്കിൽ `omniroute setup-omp --role ROLE=MODEL_ID` ഉപയോഗിച്ച് റോളുകൾ പിൻ ചെയ്യുക."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "ക്രഷ് ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "ബ്രൂ ഇൻസ്റ്റാൾ charmbracelet/tap/crush, അല്ലെങ്കിൽ npm ഇൻസ്റ്റാൾ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, അല്ലെങ്കിൽ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API കീ",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "ദാതാവിനെ എഴുതുക",
-            "desc": "omniroute സെറ്റപ്പ്-ക്രഷ് പ്രവർത്തിപ്പിക്കുക. ഇത് ~/ ലേക്ക് omniroute എന്ന് പേരുള്ള ഒരു openai-compat ദാതാവിനെ ചേർക്കുന്നു.config/crush/crush.json കൂടാതെ ബാക്കി ഫയലുകൾ സൂക്ഷിക്കുന്നു. തുടർന്ന് ക്രഷ് ആരംഭിച്ച് ഒരു OmniRoute മോഡൽ തിരഞ്ഞെടുക്കുക."
+            "desc": "omniroute setup-crush പ്രവർത്തിപ്പിക്കുക. ഇത് ~/.config/crush/crush.json-ലേക്ക് omniroute എന്ന് പേരുള്ള ഒരു openai-compat ദാതാവിനെ ചേർക്കുകയും ഫയലിന്റെ ബാക്കി ഭാഗം നിലനിർത്തുകയും ചെയ്യുന്നു. തുടർന്ന് crush ആരംഭിച്ച് ഒരു OmniRoute മോഡൽ തിരഞ്ഞെടുക്കുക."
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് OpenAI Codex കണക്റ്റ് ചെയ്യുക.",
       "qwen": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Qwen Code കണക്റ്റ് ചെയ്യുക.",
       "github-models": "github.com/settings/tokens-ൽ 'models: read' സ്കോപ്പുള്ള ഒരു GitHub PAT സൃഷ്ടിക്കുക",
-      "mistral-vibe": "ബ്രൗസർ PKCE സൈൻ-ഇൻ വഴി Mistral Vibe CLI കണക്റ്റുചെയ്യുക, നിങ്ങളുടെ പ്രാദേശിക ~/ ഇറക്കുമതി ചെയ്യുക.vibe/.env കീ, അല്ലെങ്കിൽ ഒരു Vibe API കീ ഒട്ടിക്കുക.",
+      "mistral-vibe": "ബ്രൗസർ PKCE സൈൻ-ഇൻ വഴി Mistral Vibe CLI കണക്റ്റുചെയ്യുക, നിങ്ങളുടെ പ്രാദേശിക ~/.vibe/.env കീ ഇറക്കുമതി ചെയ്യുക, അല്ലെങ്കിൽ ഒരു Vibe API കീ ഒട്ടിക്കുക.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} പ്രൊവൈഡർ-നേറ്റീവ് മോഡൽ ID-കൾ സ്വീകരിക്കുന്നു. /models-ൽ നിന്ന് ഇമ്പോർട്ട് ചെയ്യുക അല്ലെങ്കിൽ റൂട്ടിംഗിനായി ഇഷ്ടാനുസൃത ID-കൾ ചേർക്കുക.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. നിങ്ങളുടെ അവകാശങ്ങൾ",
     "privacySection7TextStart": "എല്ലാ ഡാറ്റയും പ്രാദേശികമായി സംഭരിക്കുന്നതിനാൽ നിങ്ങൾക്ക് അതിനുമേൽ പൂർണ്ണ നിയന്ത്രണമുണ്ട്. നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും ഈ",
     "privacySection7TextEnd": "ഡയറക്ടറി നീക്കം ചെയ്തോ ഡാഷ്ബോർഡിലെ ഡാറ്റാബേസ് ബാക്കപ്പ്, പുനഃസ്ഥാപന ഫീച്ചറുകൾ ഉപയോഗിച്ചോ നിങ്ങളുടെ ഡാറ്റ ഇല്ലാതാക്കാം.",
-    "privacyRadarStarForget": "റഡാർ ഓഫാക്കുകയോ <code>ഓമ്നിറൂട്ട് റഡാർ നക്ഷത്രം --forget</code> പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുന്നത് നിങ്ങളുടെ മെഷീനിൽ നിന്ന് ഉപയോക്തൃനാമവും പാസ്സും GitHub അംഗീകാരവും ഇല്ലാതാക്കുന്നു. GitHub യിലെ അംഗീകാരം അസാധുവാക്കാൻ, നിങ്ങളുടെ GitHub ക്രമീകരണങ്ങളിൽ അപ്ലിക്കേഷനുകൾക്ക് കീഴിൽ അത് നീക്കം ചെയ്യുക.",
+    "privacyRadarStarForget": "റഡാർ ഓഫാക്കുകയോ <code>omniroute radar star --forget</code> പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുന്നത് നിങ്ങളുടെ മെഷീനിൽ നിന്ന് ഉപയോക്തൃനാമവും പാസ്സും GitHub അംഗീകാരവും ഇല്ലാതാക്കുന്നു. GitHub യിലെ അംഗീകാരം അസാധുവാക്കാൻ, നിങ്ങളുടെ GitHub ക്രമീകരണങ്ങളിൽ അപ്ലിക്കേഷനുകൾക്ക് കീഴിൽ അത് നീക്കം ചെയ്യുക.",
     "termsSection1Title": "1. അവലോകനം",
     "termsSection1Text": "OmniRoute പൂർണ്ണമായും നിങ്ങളുടെ മെഷീനിൽ പ്രവർത്തിക്കുന്ന ഒരു ലോക്കൽ-ഫസ്റ്റ് AI API പ്രോക്സി റൂട്ടറാണ്. ലോഡ് ബാലൻസിംഗ്, ഫെയിൽഓവർ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവ ഉപയോഗിച്ച് ഇത് അഭ്യർത്ഥനകൾ ഒന്നിലധികം AI പ്രൊവൈഡർമാരിലേക്ക് റൂട്ട് ചെയ്യുന്നു.",
     "termsSection2Title": "2. ഉപയോക്താവിന്റെ ഉത്തരവാദിത്തങ്ങൾ",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "ക്ലോഡ് കോഡ്",
     "onboardingTabShell": "ഷെൽ",
     "onboardingTabDesktop": "ക്ലോഡ് ഡെസ്ക്ടോപ്പ്",
-    "onboardingSettingsHelp": "ഈ env ബ്ലോക്ക് ~/ ലേക്ക് ചേർക്കുക.claude/settings.json, തുടർന്ന് ക്ലോഡ് കോഡ് പുനരാരംഭിക്കുക.",
+    "onboardingSettingsHelp": "ഈ env ബ്ലോക്ക് ~/.claude/settings.json-ലേക്ക് ചേർക്കുക, തുടർന്ന് Claude Code പുനരാരംഭിക്കുക.",
     "onboardingSettingsBlockLabel": "ക്ലോഡ് കോഡ് ക്രമീകരണങ്ങൾ",
     "onboardingShellHelp": "ബാഷ് അല്ലെങ്കിൽ zsh. നിങ്ങൾ ക്ലോഡ് കോഡ് ആരംഭിക്കുന്നതിന് മുമ്പ് ഈ വരികൾ പ്രവർത്തിപ്പിക്കുക, അല്ലെങ്കിൽ അവ ഒരു ഫയലിൽ സംരക്ഷിച്ച് ഉറവിടത്തിൽ ലോഡ് ചെയ്യുക.",
     "onboardingProfilePublic": "പൊതു വിലാസം",

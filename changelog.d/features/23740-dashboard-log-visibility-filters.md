@@ -1,0 +1,1 @@
+- **feat(dashboard):** add persistent visibility filters on /dashboard/logs — hide internal requests (model-sync, connection-test, model-test, combo-test; default on), hide embeddings, and per-category hiding (11 allowlisted categories) with a hidden-rows counter, localStorage persistence and server-side SQL/in-memory parity

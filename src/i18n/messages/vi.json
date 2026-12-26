@@ -3772,7 +3772,7 @@
       "agent-deck": "Trình điều phối đa tác nhân Agent Deck",
       "5dive": "5dive — hạm đội tác nhân lập trình tự lưu trữ; một hồ sơ xác thực trỏ tất cả về OmniRoute",
       "whycodes": "Tác nhân CLI tự trị WhyCodes với base URL tương thích OpenAI",
-      "mistral-vibe": "Mistral Vibe CLI & đại lý mã hóa Vibe-acp nhà cung cấp tùy chỉnh — thông qua ~/.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & tác tử lập trình vibe-acp — nhà cung cấp tùy chỉnh qua ~/.vibe/config.toml",
       "zed": "Trình soạn thảo mã Zed — tác nhân tích hợp sẵn qua nhà cung cấp tương thích OpenAI"
     },
     "guides": {
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Viết nhà cung cấp",
-            "desc": "Chạy thiết lập-crush omniroute. Nó bổ sung một nhà cung cấp tương thích openai có tên omniroute vào ~/.config/crush/crush.json và giữ phần còn lại của tệp. Sau đó bắt đầu nghiền nát và chọn một mô hình OmniRoute."
+            "desc": "Chạy omniroute setup-crush. Nó bổ sung một nhà cung cấp tương thích openai có tên omniroute vào ~/.config/crush/crush.json và giữ phần còn lại của tệp. Sau đó bắt đầu nghiền nát và chọn một mô hình OmniRoute."
           }
         },
         "notes": {
@@ -7178,7 +7178,7 @@
     "agyImportLocalIntro": "Phát hiện thông tin đăng nhập Google Cloud Code / Antigravity CLI đang hoạt động từ:",
     "agyImportLocalSourceEnv": "Tệp mã thông báo được đặt tên theo biến môi trường AGY_TOKEN_FILE",
     "agyImportLocalSourceKeyring": "Linux Secret Service / móc khóa (service=gemini, user=antigravity)",
-    "agyImportLocalSourceCli": "Hồ sơ mã thông báo CLI cục bộ (~/.gemini/antiGravity-cli/)",
+    "agyImportLocalSourceCli": "Hồ sơ mã thông báo CLI cục bộ (~/.gemini/antigravity-cli/)",
     "agyImportLocalNote": "Không cần đăng nhập trình duyệt, cửa sổ bật lên hoặc sao chép mã OAuth thủ công. Mã thông báo vẫn ở OmniRoute ngay cả khi bạn đăng xuất khỏi CLI.",
     "agyImportLocalOverwrite": "Thay thế/làm mới kết nối hiện có nếu đã được nhập",
     "agyImportLocalSubmit": "Nhập từ Antigravity địa phương",
@@ -8020,7 +8020,7 @@
       "codex": "Kết nối OpenAI Codex bằng luồng OAuth hiện có.",
       "qwen": "Kết nối Qwen Code bằng luồng OAuth hiện có.",
       "github-models": "Tạo GitHub PAT với phạm vi 'models: read' tại github.com/settings/tokens",
-      "mistral-vibe": "Kết nối Mistral Vibe CLI thông qua đăng nhập PKCE trên trình duyệt, nhập ~/. phím vibe/.env hoặc dán phím API Vibe.",
+      "mistral-vibe": "Kết nối Mistral Vibe CLI thông qua đăng nhập PKCE trên trình duyệt, nhập khóa ~/.vibe/.env cục bộ của bạn hoặc dán khóa Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} chấp nhận ID mô hình gốc của nhà cung cấp. Nhập từ /models hoặc thêm ID tùy chỉnh để định tuyến.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Quyền của bạn",
     "privacySection7TextStart": "Vì tất cả dữ liệu được lưu trữ cục bộ nên bạn có toàn quyền kiểm soát. Bạn có thể xóa dữ liệu của mình bất kỳ lúc nào bằng cách xóa",
     "privacySection7TextEnd": "thư mục hoặc sử dụng tính năng sao lưu và khôi phục cơ sở dữ liệu trong bảng điều khiển.",
-    "privacyRadarStarForget": "Tắt Radar hoặc chạy <code>sao radar đa tuyến --forget</code>, sẽ xóa tên người dùng, mật khẩu và ủy quyền GitHub khỏi máy của bạn. Để thu hồi ủy quyền trên GitHub, hãy xóa nó trong cài đặt GitHub của bạn trong Ứng dụng.",
+    "privacyRadarStarForget": "Tắt Radar hoặc chạy <code>omniroute radar star --forget</code>, sẽ xóa tên người dùng, mật khẩu và ủy quyền GitHub khỏi máy của bạn. Để thu hồi ủy quyền trên GitHub, hãy xóa nó trong cài đặt GitHub của bạn trong Ứng dụng.",
     "termsSection1Title": "1. Tổng quan",
     "termsSection1Text": "OmniRoute là bộ định tuyến proxy API AI ưu tiên cục bộ hoạt động hoàn toàn trên máy của bạn. Nó định tuyến các yêu cầu đến nhiều nhà cung cấp AI với tính năng cân bằng tải, chuyển đổi dự phòng và theo dõi mức sử dụng.",
     "termsSection2Title": "2. Trách nhiệm của người dùng",

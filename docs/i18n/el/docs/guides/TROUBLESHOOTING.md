@@ -75,6 +75,8 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Προειδοποιήσεις npm install (ERESOLVE / peer / deprecated)
 
 Όταν εκτελείτε `npm install -g omniroute`, ενδέχεται να δείτε έναν καταιγισμό προειδοποιήσεων, όπως `npm warn ERESOLVE`, ειδοποιήσεις για peer dependencies και μηνύματα `deprecated`. **Αυτά είναι αναμενόμενα και ακίνδυνα.** Η εγκατάστασή σας ολοκληρώθηκε με επιτυχία εάν δείτε `added <N> packages` στην έξοδο.
@@ -141,6 +143,8 @@ npm run setup:dev
 Το ταμείο μπλοκάρει τα άγκιστρα κύκλου ζωής από προεπιλογή. `setup:dev` προετοιμάζει τα αναθεωρημένα εργαλεία προγραμματισμού, επικυρώνει εγγενείς εξαρτήσεις, συγχρονίζει `.env` από `.env.example` και εγκαθιστά τα άγκιστρα Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web και Playwright Chromium
 

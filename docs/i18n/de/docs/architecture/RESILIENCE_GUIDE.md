@@ -567,6 +567,8 @@ Um einen Client von OmniRoute zu trennen, folgen Sie [Clientkonfiguration wieder
 
 Das Routing überspringt bestätigte Ziele und kann dennoch eine andere Verbindung oder ein anderes Kombinationsziel auswählen. Wenn aufgrund der bestätigten Abwesenheit kein Ziel mehr berechtigt ist, gibt der Direktchat `404 model_not_found` zurück. Der Ablauf liefert niemals einen clientseitigen `Retry-After`. Katalogsichtbarkeit und normale Abklingzeiten werden separat verwaltet.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Kurzreferenz zum Laufzeitstatus — Agenten
 
 > Wörtlich aus `AGENTS.md` → „Resilience Runtime State“ (PR #12743) verschoben, damit der Agentenleitfaden unter dem Kontextbudget von 40.000 bleibt. Es handelt sich um die komprimierte, dem Agenten zugewandte Ansicht der obigen Abschnitte; Die nummerierten Abschnitte bleiben die vollständige Referenz.
