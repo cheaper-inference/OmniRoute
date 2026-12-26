@@ -106,7 +106,7 @@ Below is a sampling of core modules; see the `src/lib/db/` directory for the com
 | `prompts.ts`            | `prompt_templates`                                             | Reusable prompt templates, versioning                                     |
 | `webhooks.ts`           | `webhooks`                                                     | Event-driven webhook subscriptions and logs                               |
 | `detailedLogs.ts`       | `request_detail_logs`                                          | Per-request audit logging (optional, high volume)                         |
-| `domainState.ts`        | `domain_*` (5 tables)                                          | Domain budgets, circuit breakers, lockouts, fallback chains, cost history |
+| `domainState.ts`        | `domain_*`                                                     | Domain budgets, circuit breakers, lockouts, fallback chains, cost history |
 | `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Whitelisted API keys for MCP/A2A                                          |
 | `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historical quota usage                                                    |
 | `modelComboMappings.ts` | `model_combo_mappings`                                         | Map models to combo defaults                                              |
