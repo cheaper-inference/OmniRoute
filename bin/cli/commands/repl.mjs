@@ -12,7 +12,7 @@ export function registerRepl(program) {
     .action(async (opts, cmd) => {
       const globalOpts = cmd.optsWithGlobals();
       const baseUrl = getBaseUrl(globalOpts);
-      const apiKey = await resolveCredential(globalOpts);
+      const apiKey = await resolveCredential({ ...globalOpts, inferenceOnly: true });
       const { runRepl } = await import("../tui/Repl.jsx");
       await runRepl({ ...opts, baseUrl, apiKey });
     });

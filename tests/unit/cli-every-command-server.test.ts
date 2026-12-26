@@ -113,8 +113,8 @@ const ARGS: Record<string, string[]> = {
 /** Commands that sign in with a credential of their own. */
 const OWN_CREDENTIAL: Record<string, string> = { "sync bundle": "Bearer sync-token" };
 
-/** /v1/files takes an API key. The contexts of this test only have an access token. */
-const API_KEY_ONLY = ["files content", "files upload"];
+/** They ask /v1, which takes an API key. The contexts of this test only have an access token. */
+const API_KEY_ONLY = ["files content", "files upload", "setup-claude", "setup-codex"];
 
 /** One reply that lets every command go on to its last request. */
 const REPLY = {
