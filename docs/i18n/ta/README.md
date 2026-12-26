@@ -72,7 +72,7 @@ OmniRoute, பல டஜன் AI வழங்குநர்களின் இ
 <div align="center">
   <b>🌐 67 மொழிகளில்</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ஆங்கிலம் (en)" title="ஆங்கிலம் (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ஆங்கிலம் (en)" title="ஆங்கிலம் (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="போர்த்துகீசியம் — பிரேசில் (pt-BR)" title="போர்த்துகீசியம் — பிரேசில் (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="போர்த்துகீசியம் (pt)" title="போர்த்துகீசியம் (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ஸ்பானிஷ் (es)" title="ஸ்பானிஷ் (es)"></a>
@@ -1481,7 +1481,7 @@ Linux/systemd Quadlet அமைப்பு.
   <tr><td nowrap><b>இயக்க நேரம்</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ஆனது 22.22.2 முதல், 24.x ஆனது 26.x வரை). சில உருவாக்க ஸ்கிரிப்ட்களை இயக்கவும், சிறந்த முயற்சியிலான இணக்கத்தன்மைப் பாதைக்காகவும் மட்டும் Bun 1.4.5 pin செய்யப்பட்டுள்ளது; இது ஆதரிக்கப்படும் இயக்க நேரம் அல்ல</td></tr>
   <tr><td nowrap><b>மொழி</b></td><td>பயன்பாடு மற்றும் ஸ்ட்ரீமிங் என்ஜினுக்கான TypeScript 6 (<code>src/</code> மற்றும் <code>open-sse/</code>); <code>omniroute</code> CLI ஆனது <code>bin/</code> இல் உள்ள ES-module JavaScript</td></tr>
   <tr><td nowrap><b>கட்டமைப்பு</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) உடன்</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 மூலம் WAL journaling கொண்ட SQLite, driver fallback chain உடன் — <code>src/lib/db/</code>-ல் 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 மூலம் WAL journaling கொண்ட SQLite, driver fallback chain உடன் — <code>src/lib/db/</code>-ல் 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>நினைவகம்</b></td><td>SQLite FTS5 முழு உரைத் தேடல் + typed decay கொண்ட int8-quantized vector embeddings; விருப்பத்தேர்வாக Qdrant</td></tr>
   <tr><td nowrap><b>ஸ்கீமாக்கள்</b></td><td>Zod 4 — API ஒப்பந்தங்கள் மற்றும் MCP tool உள்ளீடு/வெளியீட்டு சரிபார்ப்பு</td></tr>
   <tr><td nowrap><b>நெறிமுறைகள்</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility உடன்</td></tr>

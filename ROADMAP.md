@@ -100,12 +100,12 @@ The monolith is intentionally disassembled on `develop`:
 
 ## For contributors
 
-| You are sending... | Target today            | From 3.8.55                  | After 3.9.0    |
-| ------------------ | ----------------------- | ---------------------------- | -------------- |
-| Bug fix / security | active `release/v3.8.x` | same                         | `stable/v3`    |
-| Provider update    | active `release/v3.8.x` | same                         | `stable/v3`    |
-| Docs / i18n        | active `release/v3.8.x` | same                         | `stable/v3`    |
-| New feature        | active `release/v3.8.x` | held with `v4-feature` label | `develop` (v4) |
+| You are sending... | Target today            | From 3.8.55                                                                                   | After 3.9.0    |
+| ------------------ | ----------------------- | --------------------------------------------------------------------------------------------- | -------------- |
+| Bug fix / security | active `release/v3.8.x` | same                                                                                          | `stable/v3`    |
+| Provider update    | active `release/v3.8.x` | same                                                                                          | `stable/v3`    |
+| Docs / i18n        | active `release/v3.8.x` | same                                                                                          | `stable/v3`    |
+| New feature        | active `release/v3.8.x` | same, unless a maintainer [holds it for v4](docs/ops/RELEASE_STRATEGY.md#the-v4-feature-rule) | `develop` (v4) |
 
 See `CONTRIBUTING.md` and the [contribution golden path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) per change type.
 

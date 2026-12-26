@@ -730,6 +730,8 @@ Ili kutenganisha mteja kutoka OmniRoute, fuata [Rejesha usanidi wa mteja](../gui
 
 Uelekezaji ruka malengo yaliyothibitishwa na bado unaweza kuchagua muunganisho mwingine au shabaha ya mchanganyiko. Ikiwa hakuna lengo linalosalia kustahiki kwa sababu ya kukosekana kwa uhakika, gumzo la moja kwa moja hurejesha `404 model_not_found`. Muda wa mwisho hautoi kamwe `Retry-After` inayomkabili mteja. Mwonekano wa katalogi na upunguzaji baridi wa kawaida hudhibitiwa kando.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Marejeleo ya haraka ya wakala wa hali — ya wakati wa utekelezaji
 
 > Imehamishwa kwa neno moja kutoka `AGENTS.md` → "Jimbo la Muda wa Ustahimilivu" (PR #12743) ili mwongozo wa wakala ubaki chini ya bajeti ya muktadha wa 40k. Ni mwonekano uliofupishwa, unaoelekea wakala wa sehemu zilizo hapo juu; sehemu zilizowekwa nambari zinabaki kuwa marejeleo kamili.

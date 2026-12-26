@@ -1,6 +1,6 @@
 import { ALIAS_TO_PROVIDER_ID } from "@omniroute/open-sse/services/providerAlias.ts";
 import { getDbInstance } from "../core";
-import { getModelCatalogCacheVersion } from "../readCache";
+import { getModelCatalogCacheVersion } from "../cacheInvalidation";
 import { normalizeSyncedAvailableModels } from "./synced";
 import { getKeyValue } from "./shared";
 import { CI_INPUT_MODALITIES } from "@/shared/constants/cheaperInferenceInputModalities";

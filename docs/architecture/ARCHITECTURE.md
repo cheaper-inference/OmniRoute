@@ -136,9 +136,10 @@ Main pages under `src/app/(dashboard)/dashboard/`:
 - `/dashboard/cache` — read-through and reasoning cache statistics, eviction controls
 - `/dashboard/playground` — interactive chat playground against any configured combo/model
 - `/dashboard/changelog` — in-app changelog viewer (renders `CHANGELOG.md`)
-- `/dashboard/system` — runtime diagnostics, version info, environment validation surface
+- `/dashboard/runtime` — live circuit breakers, cooldowns, model lockouts, sessions and quota alerts
+- `/dashboard/system/proxy` — upstream proxy settings for outbound provider connections
 - `/dashboard/onboarding` — first-run setup wizard for new installations
-- `/dashboard/media` — image/video/music playground
+- `/dashboard/media-providers` — providers grouped by media kind, such as image, video, music and speech
 - `/dashboard/search-tools` — search provider testing and history
 - `/dashboard/health` — uptime, circuit breakers, rate limits, quota-monitored sessions
 - `/dashboard/logs` — request/proxy/audit/console logs
@@ -491,6 +492,10 @@ For the full route classification rules, see
 A finite-state-machine driven router layered above combo selection to direct
 traffic based on the detected workflow stage (planning, execution,
 review) and background-task affinity.
+
+When the task-aware router picks an `auto` route that would be
+[refused](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), the request keeps
+the model it asked for (`src/sse/handlers/chat/taskAwareRoute.ts`).
 
 - Workflow FSM: `open-sse/services/workflowFSM.ts`
 - Task-aware router: `open-sse/services/taskAwareRouter.ts`

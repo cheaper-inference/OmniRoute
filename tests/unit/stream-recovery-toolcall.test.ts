@@ -62,6 +62,25 @@ describe("scanOpenAiSseText: terminal vs in-flight tool call", () => {
     assert.equal(r.terminal, false);
   });
 
+  it("legacy delta.function_call is a tool call", () => {
+    // Pre-`tool_calls` function calling streams the call under `delta.function_call`;
+    // `streamLengthContinuation` treats it as a tool signal, so recovery must too (#23614).
+    const sse =
+      'data: {"choices":[{"index":0,"delta":{"function_call":{"name":"lookup","arguments":"{}"}}}]}\n\n';
+    const r = scanOpenAiSseText(sse);
+    assert.equal(r.sawToolCall, true);
+    assert.equal(r.sawToolCallInFlight, true);
+    assert.equal(r.terminal, false);
+  });
+
+  it("empty legacy delta.function_call shell is still a tool signal", () => {
+    // Some providers announce the call with an empty shell before the name/arguments.
+    const sse = 'data: {"choices":[{"index":0,"delta":{"function_call":{}}}]}\n\n';
+    const r = scanOpenAiSseText(sse);
+    assert.equal(r.sawToolCall, true);
+    assert.equal(r.sawToolCallInFlight, true);
+  });
+
   it("complete tool_calls WITHOUT [DONE] → terminal false, inFlight false (the actual fix)", () => {
     // This is the case the original plan promised to unblock: the tool call itself is
     // done (finish_reason: "tool_calls"), but the overall stream/turn has not sent its

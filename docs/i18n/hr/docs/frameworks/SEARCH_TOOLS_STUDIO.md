@@ -100,6 +100,8 @@ Provodi isti query/URL preko do** 4 pružatelja paralelno** (D22):
 
 ## Katalog ponuđača
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Pretraživanje i dohvaćanje
 
 The**DeepSeek Traži** karta spada pod** Davatelji usluga pretraživanja** na `/dashboard/providers`, s mogućnostima pretraživanja i dohvaćanja. Koristi samostalne DeepSeek alate APIs, neovisno o modelu DeepSeek chata. Dodajte ključ API DeepSeek `deepseek-search` ili pustite da rute pretraživanja i dohvaćanja ponovno koriste aktivnu `deepseek` chat vezu. Ograničenja povezivanja API-ključa i dalje se primjenjuju na tu zamjenu.
