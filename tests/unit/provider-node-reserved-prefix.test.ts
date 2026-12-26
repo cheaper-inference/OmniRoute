@@ -309,7 +309,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
-  assert.equal(RESERVED_PREFIX_COUNT, 605);
+  // Fluence registers id "fluence" and alias "fluence" (one prefix, +1: 605 → 606).
+  assert.equal(RESERVED_PREFIX_COUNT, 606);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
