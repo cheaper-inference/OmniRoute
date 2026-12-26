@@ -1,0 +1,1 @@
+- **i18n:** German translations say `Batchgröße` and `Batch-Verarbeitung` instead of `Chargengröße` and `Chargenverarbeitung`
