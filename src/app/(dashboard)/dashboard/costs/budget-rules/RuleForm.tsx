@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import NumberInput from "@/shared/components/NumberInput";
 import Notice from "@/shared/components/Notice";
 import Select from "@/shared/components/Select";
+import CostFormFooter from "../CostFormFooter";
 import { PERIODS, type BudgetPeriod, type Group, type GroupRule, type RuleKind } from "./helpers";
 
 export interface RulePayload {
@@ -143,19 +143,12 @@ export default function RuleForm({
         <Notice variant="info" icon="info">
           {t("formGroupNote")}
         </Notice>
-        {shown && (
-          <p role="alert" className="text-sm text-error">
-            {t(shown)}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" disabled={pending} onClick={onClose}>
-            {t("cancel")}
-          </Button>
-          <Button type="submit" loading={pending}>
-            {t("save")}
-          </Button>
-        </div>
+        <CostFormFooter
+          namespace="budgetRules"
+          problem={shown}
+          pending={pending}
+          onClose={onClose}
+        />
       </form>
     </Modal>
   );
