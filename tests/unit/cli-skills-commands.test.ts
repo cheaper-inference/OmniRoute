@@ -218,7 +218,7 @@ test("runMarketplaceInstall --yes envia POST sem confirmação", async () => {
   const out = await captureStdout(() =>
     runMarketplaceInstall(
       "pkg_pdf",
-      { yes: true, version: "latest", enable: true },
+      { yes: true, packageVersion: "latest", enable: true },
       makeCmd() as any
     )
   );

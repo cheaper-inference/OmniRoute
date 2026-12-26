@@ -279,7 +279,7 @@ codex -p chat     # cx/gpt-5.5, no effort set (server default)
 If you run OmniRoute on a VPS, you can auto-generate profile files from the live model catalog:
 
 ```bash
-# From a VPS (uses local OmniRoute on port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
 # From any machine — point at your VPS

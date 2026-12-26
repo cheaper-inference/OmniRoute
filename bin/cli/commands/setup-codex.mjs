@@ -16,7 +16,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { parse, stringify } from "smol-toml";
-import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { getBaseUrl, isLoopbackUrl } from "../api.mjs";
+import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { printHeading, printInfo, printSuccess, printError, printWarning } from "../io.mjs";
 import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 import { t } from "../i18n.mjs";
@@ -271,6 +273,24 @@ function existingProfileProviders(filePath) {
   return parse(readFileSync(filePath, "utf8")).model_providers;
 }
 
+function isSameServer(oneUrl, otherUrl) {
+  try {
+    const [one, other] = [oneUrl, otherUrl].map((baseUrl) => new URL(getBaseUrl({ baseUrl })));
+    const bothHere = isLoopbackUrl(one.href) && isLoopbackUrl(other.href);
+    return one.href === other.href || (bothHere && one.port === other.port);
+  } catch {
+    return false;
+  }
+}
+
+/** The files that send Codex to another server. The settings of a provider are never rewritten. */
+function filesOfOtherServers(files, baseUrl) {
+  return files.filter((filePath) => {
+    const provider = existingProfileProviders(filePath)?.omniroute;
+    return provider && !isSameServer(String(provider.base_url), baseUrl);
+  });
+}
+
 export async function syncCodexProfilesFromModels(models, opts = {}) {
   const codexHome = opts.codexHome || join(os.homedir(), ".codex");
   const dryRun = Boolean(opts.dryRun);
@@ -330,13 +350,30 @@ export async function syncCodexProfilesFromModels(models, opts = {}) {
 // ── Command ───────────────────────────────────────────────────────────────────
 
 /**
- * @param {{remote?:string, port?:string, apiKey?:string, codexHome?:string, dryRun?:boolean, only?:string}} opts
+ * The server whose models become profiles, and the key to read them: --remote, then --context,
+ * then --port on this machine, then the context in use. `setup-claude` uses it too.
+ */
+export function resolveModelSource(opts = {}) {
+  let baseUrl = opts.remote ?? `http://localhost:${Number(opts.port) || 20128}`;
+  let apiKey = opts.apiKey ?? opts["api-key"];
+  if (!opts.remote && (opts.context || !opts.port)) {
+    const context = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
+    baseUrl = context.baseUrl || baseUrl;
+    // /v1/models takes the API key of a context, not its access token.
+    apiKey ??= contextCredentialFor({ ...context, accessToken: undefined }, baseUrl);
+  }
+  return {
+    baseUrl: getBaseUrl({ baseUrl }),
+    apiKey: apiKey ?? process.env.OMNIROUTE_API_KEY ?? "",
+  };
+}
+
+/**
+ * @param {{remote?:string, context?:string, port?:string, apiKey?:string, codexHome?:string, dryRun?:boolean, only?:string}} opts
  * @returns {Promise<number>}
  */
 export async function runSetupCodexCommand(opts = {}) {
-  const port = Number(opts.port ?? process.env.PORT ?? 20128) || 20128;
-  const baseUrl = (opts.remote ?? `http://localhost:${port}`).replace(/\/v1$/, "");
-  const apiKey = opts.apiKey ?? opts["api-key"] ?? process.env.OMNIROUTE_API_KEY ?? "";
+  const { baseUrl, apiKey } = resolveModelSource(opts);
   const codexHome = opts.codexHome ?? opts["codex-home"] ?? join(os.homedir(), ".codex");
   const dryRun = Boolean(opts.dryRun ?? opts["dry-run"]);
   const onlyFilter = opts.only ? opts.only.split(",").map((s) => s.trim()) : null;
@@ -386,6 +423,14 @@ export async function runSetupCodexCommand(opts = {}) {
       only: opts.only,
       providerDefinition,
     });
+    const files = [join(codexHome, "config.toml"), ...result.profiles.map((p) => p.filePath)];
+    const elsewhere = filesOfOtherServers(files, baseUrl);
+    if (elsewhere.length > 0) {
+      printWarning(
+        `Codex will not ask ${baseUrl}. This command does not change the base_url that these files ` +
+          `already have: ${elsewhere.join(", ")}`
+      );
+    }
     if (providerDefinition?.env_key) {
       printInfo(
         "Set OMNIROUTE_API_KEY in the environment where you run Codex; the key is not saved in profiles."
@@ -425,7 +470,7 @@ export function registerSetupCodex(program) {
       "Fetch the live model catalog from OmniRoute (local or remote VPS) and generate " +
         "~/.codex/<name>.config.toml profiles for each supported model"
     )
-    .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
+    .option("--port <port>", "Local OmniRoute port (default: 20128, ignored when --remote is set)")
     .option(
       "--remote <url>",
       "Remote OmniRoute URL, e.g. http://100.67.86.91:20128 — fetches models from there"

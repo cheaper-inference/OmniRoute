@@ -195,6 +195,7 @@ function ReplApp({ initialOptions, onExit }) {
         body: payload,
         baseUrl: initialOptions.baseUrl,
         apiKey: initialOptions.apiKey,
+        inferenceOnly: true,
       });
       const data = await res.json();
       const latencyMs = Date.now() - t0;

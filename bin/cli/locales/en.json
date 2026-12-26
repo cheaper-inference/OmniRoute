@@ -13,7 +13,7 @@
     "cancelled": "Cancelled.",
     "jsonOpt": "Output as JSON",
     "yesOpt": "Skip confirmation prompt",
-    "positiveIntegerRequired": "Limit must be a positive integer.",
+    "positiveIntegerRequired": "It must be a positive integer.",
     "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
   },
   "localOnly": {
@@ -230,8 +230,7 @@
       "api_key": "Filter logs by API key"
     },
     "utilization": {
-      "description": "Show API key utilization metrics",
-      "api_key": "Filter by API key"
+      "description": "Show API key utilization metrics"
     },
     "history": {
       "description": "Show request history",
@@ -611,8 +610,7 @@
       "description": "List installed skills",
       "type": "Filter by type (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Show only enabled skills",
-      "disabled": "Show only disabled skills",
-      "api_key": "Filter by API key"
+      "disabled": "Show only disabled skills"
     },
     "get": {
       "description": "Get details for a skill by ID"
@@ -1320,9 +1318,7 @@
     "filter": "Filter by level (error,warn,info) — comma-separated",
     "lines": "Number of lines to fetch",
     "timeout": "Connection timeout in ms",
-    "baseUrl": "OmniRoute API base URL",
     "requestId": "Filter by request ID",
-    "apiKey": "Filter by API key",
     "combo": "Filter by combo name",
     "status": "Filter by HTTP status code",
     "durationMin": "Min request duration in ms",

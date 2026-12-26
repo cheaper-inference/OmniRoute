@@ -1,4 +1,5 @@
 import { apiFetch, statusToExitCode } from "../api.mjs";
+import { UnknownContextError } from "../contexts.mjs";
 
 export class ModelCommandError extends Error {
   constructor(message, exitCode = 2) {
@@ -20,7 +21,9 @@ export async function modelRequest(path, opts, init = {}) {
     });
   } catch (error) {
     throw new ModelCommandError(
-      "Unable to reach the selected OmniRoute server.",
+      error instanceof UnknownContextError
+        ? error.message
+        : "Unable to reach the selected OmniRoute server.",
       error.exitCode === 124 ? 124 : 1
     );
   }

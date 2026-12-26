@@ -167,10 +167,11 @@ running.
 
 ### Remote gateways
 
-`--remote <url>` (alias `--base-url`), or an active context whose URL is not loopback, targets a
-remote gateway. Nothing is started or stopped; the gateway must be reachable and must support
-launch sessions (`/api/launch/sessions`), otherwise the launch fails with `GatewayTooOld`
-(exit 69). Use `omniroute run <tool>` against an older gateway.
+`--remote <url>` (alias `--base-url`) or a context on another machine, active or named with
+`--context` or `OMNIROUTE_CONTEXT`, targets a remote gateway. A context on another port of this
+machine (a tunnel) does too, but only when you name it. Nothing is started or stopped; the gateway
+must be reachable and must support launch sessions (`/api/launch/sessions`), otherwise the launch
+fails with `GatewayTooOld` (exit 69). Use `omniroute run <tool>` against an older gateway.
 
 The credential is taken from `--api-key` / `--token`, then `--api-key-env <NAME>`, then the
 context's stored token (only for the context's own origin), then `OMNIROUTE_API_KEY`.
@@ -188,7 +189,7 @@ context's stored token (only for the context's own origin), then `OMNIROUTE_API_
 | `-p, --profile <name>`               | Tool profile, for tools that support it (claude, codex).                      |
 | `--port <n>`                         | Local gateway port. Default `PORT` or 20128.                                  |
 | `--remote <url>`, `--base-url <url>` | Remote gateway. No lifecycle.                                                 |
-| `--context <name>`                   | Named context. Default `OMNIROUTE_CONTEXT`.                                   |
+| `--context <name>`                   | Named context. Default `OMNIROUTE_CONTEXT`. Wins over `--port` if remote.     |
 | `--api-key <key>`, `--token <key>`   | Credential for the gateway.                                                   |
 | `--api-key-env <NAME>`               | Read the credential from this environment variable.                           |
 | `--no-start`                         | Never auto-start the gateway; fail if it is down.                             |

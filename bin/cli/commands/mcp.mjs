@@ -3,6 +3,9 @@ import { apiFetch, isServerUp } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { MAX_TIMEOUT_MS } from "../utils/positiveInteger.mjs";
+
+export { MAX_TIMEOUT_MS };
 
 function truncate(v, len = 60) {
   if (v == null) return "-";
@@ -119,9 +122,6 @@ export function registerMcp(program) {
       emit(data.scopes ?? data, cmd.optsWithGlobals());
     });
 }
-
-// Node's setTimeout cannot represent longer delays: it truncates them to 1ms.
-export const MAX_TIMEOUT_MS = 2_147_483_647;
 
 /**
  * Parse a --timeout (or OMNIROUTE_HTTP_TIMEOUT_MS) value for mcp call.
