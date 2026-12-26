@@ -56,6 +56,7 @@ import {
   isPoeMessagesEligibleModel,
   resolvePoeUpstreamUrl,
 } from "../config/providers/registry/poe/index.ts";
+import { resolveNodeHelixChatUrl } from "../config/providers/registry/nodehelix/index.ts";
 import { buildMaritalkChatUrl } from "../config/maritalk.ts";
 import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
@@ -372,6 +373,8 @@ export class DefaultExecutor extends BaseExecutor {
         const baseUrl = this.resolveBaseUrl(credentials);
         return buildMaritalkChatUrl(baseUrl);
       }
+      case "nodehelix":
+        return resolveNodeHelixChatUrl(this.resolveBaseUrl(credentials));
       case "siliconflow":
       case "infomaniak": {
         const baseUrl = this.resolveBaseUrl(credentials);

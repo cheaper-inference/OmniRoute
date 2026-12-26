@@ -13,6 +13,7 @@ import {
   NODEHELIX_MODELS_URL,
   NODEHELIX_VALIDATION_MODEL,
   nodehelixProvider,
+  resolveNodeHelixChatUrl as resolveRegistryNodeHelixChatUrl,
 } from "../../open-sse/config/providers/registry/nodehelix/index.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
 import { parseModel } from "../../open-sse/services/model.ts";
@@ -295,12 +296,159 @@ test("nodehelix live discovery targets /api/v1/models and filters out non-chat m
 });
 
 test("resolveNodeHelixChatUrl normalizes root, /api, /api/v1, /models, and full chat URLs", () => {
+  assert.strictEqual(resolveNodeHelixChatUrl, resolveRegistryNodeHelixChatUrl);
   assert.equal(resolveNodeHelixChatUrl(""), NODEHELIX_CHAT_URL);
+  assert.equal(resolveNodeHelixChatUrl("   "), NODEHELIX_CHAT_URL);
   assert.equal(resolveNodeHelixChatUrl("https://nodehelix.io"), NODEHELIX_CHAT_URL);
+  assert.equal(resolveNodeHelixChatUrl("https://nodehelix.io/"), NODEHELIX_CHAT_URL);
   assert.equal(resolveNodeHelixChatUrl("https://nodehelix.io/api"), NODEHELIX_CHAT_URL);
+  assert.equal(resolveNodeHelixChatUrl("https://nodehelix.io/api/"), NODEHELIX_CHAT_URL);
   assert.equal(resolveNodeHelixChatUrl(NODEHELIX_API_BASE_URL), NODEHELIX_CHAT_URL);
+  assert.equal(resolveNodeHelixChatUrl(`${NODEHELIX_API_BASE_URL}/`), NODEHELIX_CHAT_URL);
   assert.equal(resolveNodeHelixChatUrl(NODEHELIX_MODELS_URL), NODEHELIX_CHAT_URL);
+  assert.equal(resolveNodeHelixChatUrl(`${NODEHELIX_MODELS_URL}/`), NODEHELIX_CHAT_URL);
   assert.equal(resolveNodeHelixChatUrl(NODEHELIX_CHAT_URL), NODEHELIX_CHAT_URL);
+  assert.equal(resolveNodeHelixChatUrl(`${NODEHELIX_CHAT_URL}/`), NODEHELIX_CHAT_URL);
+});
+
+test("validation and chat execution resolve the same URL for every supported NodeHelix base URL form", async () => {
+  const originalFetch = globalThis.fetch;
+  const executor = await getExecutor("nodehelix");
+  assert.ok(executor instanceof DefaultExecutor);
+
+  const cases: Array<{ label: string; baseUrl?: string; expectedUrl: string }> = [
+    { label: "default (omitted)", baseUrl: undefined, expectedUrl: NODEHELIX_CHAT_URL },
+    { label: "empty string", baseUrl: "", expectedUrl: NODEHELIX_CHAT_URL },
+    { label: "root origin", baseUrl: "https://nodehelix.io", expectedUrl: NODEHELIX_CHAT_URL },
+    {
+      label: "root origin with trailing slash",
+      baseUrl: "https://nodehelix.io/",
+      expectedUrl: NODEHELIX_CHAT_URL,
+    },
+    { label: "/api path", baseUrl: "https://nodehelix.io/api", expectedUrl: NODEHELIX_CHAT_URL },
+    {
+      label: "/api/v1 path",
+      baseUrl: NODEHELIX_API_BASE_URL,
+      expectedUrl: NODEHELIX_CHAT_URL,
+    },
+    {
+      label: "/api/v1/models path",
+      baseUrl: NODEHELIX_MODELS_URL,
+      expectedUrl: NODEHELIX_CHAT_URL,
+    },
+    {
+      label: "full /chat/completions path",
+      baseUrl: NODEHELIX_CHAT_URL,
+      expectedUrl: NODEHELIX_CHAT_URL,
+    },
+    {
+      label: "custom host root",
+      baseUrl: "https://gateway.nodehelix.example",
+      expectedUrl: "https://gateway.nodehelix.example/api/v1/chat/completions",
+    },
+    {
+      label: "custom host /api",
+      baseUrl: "https://gateway.nodehelix.example/api",
+      expectedUrl: "https://gateway.nodehelix.example/api/v1/chat/completions",
+    },
+    {
+      label: "custom host /api/v1",
+      baseUrl: "https://gateway.nodehelix.example/api/v1",
+      expectedUrl: "https://gateway.nodehelix.example/api/v1/chat/completions",
+    },
+    {
+      label: "custom host /api/v1/models",
+      baseUrl: "https://gateway.nodehelix.example/api/v1/models",
+      expectedUrl: "https://gateway.nodehelix.example/api/v1/chat/completions",
+    },
+    {
+      label: "custom host full /chat/completions",
+      baseUrl: "https://gateway.nodehelix.example/api/v1/chat/completions",
+      expectedUrl: "https://gateway.nodehelix.example/api/v1/chat/completions",
+    },
+  ];
+
+  try {
+    for (const testCase of cases) {
+      const capturedUrls: string[] = [];
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        capturedUrls.push(typeof input === "string" ? input : input.toString());
+        return new Response(
+          JSON.stringify({
+            id: "chatcmpl-paired",
+            choices: [{ index: 0, message: { role: "assistant", content: "ok" } }],
+          }),
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }
+        );
+      }) as typeof fetch;
+
+      const providerSpecificData =
+        testCase.baseUrl === undefined ? undefined : { baseUrl: testCase.baseUrl };
+      const credentials = {
+        apiKey: TEST_CREDENTIAL,
+        ...(providerSpecificData ? { providerSpecificData } : {}),
+      };
+
+      const validationResult = await validateProviderApiKey({
+        provider: "nodehelix",
+        apiKey: TEST_CREDENTIAL,
+        ...(providerSpecificData ? { providerSpecificData } : {}),
+      });
+      assert.equal(validationResult.valid, true, `${testCase.label}: validation should succeed`);
+
+      const builtNonStreamUrl = executor.buildUrl("deepseek-v4.1-flash", false, 0, credentials);
+      const builtStreamUrl = executor.buildUrl("deepseek-v4.1-flash", true, 0, credentials);
+      assert.equal(
+        builtNonStreamUrl,
+        testCase.expectedUrl,
+        `${testCase.label}: buildUrl (non-stream)`
+      );
+      assert.equal(builtStreamUrl, testCase.expectedUrl, `${testCase.label}: buildUrl (stream)`);
+
+      const execResult = await executor.execute({
+        model: "deepseek-v4.1-flash",
+        body: {
+          model: "deepseek-v4.1-flash",
+          messages: [{ role: "user", content: "ping" }],
+        },
+        stream: false,
+        credentials,
+      });
+      const response = execResult instanceof Response ? execResult : execResult.response;
+      assert.equal(response.status, 200, `${testCase.label}: chat execute should succeed`);
+
+      assert.equal(
+        capturedUrls.length,
+        2,
+        `${testCase.label}: expected 1 validation + 1 chat call`
+      );
+      const [validationUrl, executionUrl] = capturedUrls;
+      assert.equal(validationUrl, testCase.expectedUrl, `${testCase.label}: validation fetch URL`);
+      assert.equal(executionUrl, testCase.expectedUrl, `${testCase.label}: execution fetch URL`);
+      assert.equal(
+        validationUrl,
+        executionUrl,
+        `${testCase.label}: validation and chat must hit the exact same URL`
+      );
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("other OpenAI-format providers keep normalizeOpenAIChatUrl behavior for custom root base URLs", async () => {
+  const openaiExecutor = await getExecutor("openai");
+  assert.ok(openaiExecutor instanceof DefaultExecutor);
+  assert.equal(
+    openaiExecutor.buildUrl("gpt-4o-mini", false, 0, {
+      apiKey: "sk-test",
+      providerSpecificData: { baseUrl: "https://proxy.example.com" },
+    }),
+    "https://proxy.example.com/v1/chat/completions"
+  );
 });
 
 test("validateProviderApiKey probes authenticated /api/v1/chat/completions instead of public /models", async () => {

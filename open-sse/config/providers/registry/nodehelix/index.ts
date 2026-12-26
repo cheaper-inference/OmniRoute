@@ -1,10 +1,27 @@
 import type { RegistryEntry, RegistryModel } from "../../shared.ts";
 import { buildOpenAiCompatibleRegistryEntry } from "../../shared.ts";
+import { normalizeBaseUrl } from "../../../../utils/urlSanitize.ts";
 
 export const NODEHELIX_API_BASE_URL = "https://nodehelix.io/api/v1";
 export const NODEHELIX_CHAT_URL = `${NODEHELIX_API_BASE_URL}/chat/completions`;
 export const NODEHELIX_MODELS_URL = `${NODEHELIX_API_BASE_URL}/models`;
 export const NODEHELIX_VALIDATION_MODEL = "deepseek-v4.1-flash-economy";
+
+/**
+ * Shape a NodeHelix base URL override into its `/api/v1/chat/completions` route.
+ * Accepts the root origin (`https://nodehelix.io`), `/api`, `/api/v1`, `/api/v1/models`,
+ * or a full `/chat/completions` URL. Shared by key validation and DefaultExecutor so
+ * both paths always target the exact same endpoint.
+ */
+export function resolveNodeHelixChatUrl(baseUrl?: string | null): string {
+  const normalized = normalizeBaseUrl(baseUrl);
+  if (!normalized) return NODEHELIX_CHAT_URL;
+  if (normalized.endsWith("/chat/completions")) return normalized;
+  const withoutModels = normalized.replace(/\/models$/, "");
+  if (withoutModels.endsWith("/v1")) return `${withoutModels}/chat/completions`;
+  if (withoutModels.endsWith("/api")) return `${withoutModels}/v1/chat/completions`;
+  return `${withoutModels}/api/v1/chat/completions`;
+}
 
 const NODEHELIX_NON_CHAT_MODEL_PREFIXES = ["seedance-", "seedream-"] as const;
 
