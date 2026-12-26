@@ -201,7 +201,11 @@ export default function CodexAutoPingTab({
           />
           {provider === "codex" && (
             <CodexWakeupsSection
-              accounts={connections.map((conn) => ({ id: conn.id, label: connectionLabel(conn) }))}
+              accounts={connections.map((conn) => ({
+                id: conn.id,
+                label: connectionLabel(conn),
+                inactive: conn.isActive === false,
+              }))}
             />
           )}
         </>
