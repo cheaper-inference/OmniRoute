@@ -82,6 +82,23 @@ describe("virtual lane fairness", () => {
       );
   }
 
+  it("skips an expired lane head and serves one live request per lane", async () => {
+    const held = await admitNow(10);
+    const expired = await controller.acquire({ cost: 1, tenantKey: "tenant-a", maxWaitMs: 5 });
+    assert.equal(expired.status, "queued");
+    if (expired.status !== "queued") throw new Error("expected queued");
+    const rejection = assert.rejects(expired.promise, { code: "ADMISSION_DEADLINE" });
+    const order: string[] = [];
+    track(order, "A1", await controller.acquire({ cost: 1, tenantKey: "tenant-a" }));
+    track(order, "A2", await controller.acquire({ cost: 1, tenantKey: "tenant-a" }));
+    track(order, "B", await controller.acquire({ cost: 1, tenantKey: "tenant-b" }));
+    clock.nowMs = 5;
+    held.release("success");
+    await rejection;
+    await flush();
+    assert.deepEqual(order, ["A1", "B", "A2"]);
+  });
+
   it("a freed slot rotates across lanes instead of always serving the first lane", async () => {
     const held: AdmissionLease[] = [];
     for (let i = 0; i < 10; i++) held.push(await admitNow(1));
