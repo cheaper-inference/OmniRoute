@@ -72,7 +72,7 @@ OmniRoute samlar gratisnivåerna från dussintals AI-leverantörer bakom ett end
 <div align="center">
   <b>🌐 På 67 språk</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelska (en)" title="Engelska (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelska (en)" title="Engelska (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -1484,7 +1484,7 @@ Vad OmniRoute är byggt med, enligt [`package.json`](../../../package.json) på 
   <tr><td nowrap><b>Körmiljö</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x från 22.22.2 och 24.x till 26.x). Bun 1.4.5 är låst enbart för att köra några byggskript och en kompatibilitetsväg som används i mån av möjlighet; det är inte en körmiljö som stöds</td></tr>
   <tr><td nowrap><b>Språk</b></td><td>TypeScript 6 för appen och strömningsmotorn (<code>src/</code> och <code>open-sse/</code>); <code>omniroute</code>-CLI:t i <code>bin/</code> är JavaScript med ES-moduler</td></tr>
   <tr><td nowrap><b>Ramverk</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, med det leverantörsincheckade Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Databas</b></td><td>SQLite med WAL-journalföring via better-sqlite3, med en reservkedja för drivrutiner — 178 moduler i <code>src/lib/db/</code>, 281 migreringar</td></tr>
+  <tr><td nowrap><b>Databas</b></td><td>SQLite med WAL-journalföring via better-sqlite3, med en reservkedja för drivrutiner — 213 moduler i <code>src/lib/db/</code>, 281 migreringar</td></tr>
   <tr><td nowrap><b>Minne</b></td><td>SQLite FTS5-fulltextsökning + int8-kvantiserade vektorinbäddningar med typad avklingning; valfritt Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — API-kontrakt och validering av in- och utdata för MCP-verktyg</td></tr>
   <tr><td nowrap><b>Protokoll</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 verktyg) + A2A v0.3 (JSON-RPC 2.0 + SSE) med klientkompatibilitet för A2A v1.0</td></tr>

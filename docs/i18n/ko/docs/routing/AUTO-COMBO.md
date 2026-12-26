@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 이 문서의 원래 혼동에 대해서는 [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) 및 [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) 참조하십시오.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## 작동 방식(지속적인 자동 콤보)
 
 자동 콤보 엔진은 다음을 사용하여 provider/model 후보의 점수를 동적으로 매깁니다.** 16개의 선언된 요소** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` 에 정의됨) 기본 가중치 합계는 `1.0` 입니다. 사용자 정의 가중치는 `normalizeScoringWeights()` 에 의해 재정규화됩니다. 세 가지 요소 `cacheAffinity`, `resetWindowAffinity` 및 `reliability` 는 기본적으로 가중치가 0입니다. 모드 팩은 `reliability` `0.03` 의 가중치를 부여하거나 `reliability-first` 에 `0.04` 합니다. `quality` 기본적으로 `quality-first` 에서 `0.03` 운반하고 다른 팩에서는 `0.02` 운반합니다. `cacheAffinity` 또한 가중치 점수를 벗어나 프롬프트 캐시 중복 제거를 수행합니다.
@@ -543,6 +545,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### 자동 라우터 전략
 

@@ -101,6 +101,8 @@ Ritheann an query/URL céanna trasna suas go dtí** 4 sholáthraí ag an am céa
 
 ## Catalóg Soláthraí
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Cuardach agus Fetch
 
 Tá an**DeepSeek Cuardach** mbaineann cárta faoi** Soláthraithe Cuardaigh** ag `/dashboard/providers`, le cumais Cuardaigh agus Fetch araon. Úsáideann sé na huirlisí neamhspleácha DeepSeek APIs, neamhspleách ar mhúnla comhrá DeepSeek. Cuir eochair DeepSeek API le `deepseek-search`, nó lig do na bealaí cuardaigh agus bealaigh nasc comhrá gníomhach `deepseek` a athúsáid. Tá srianta nasc API-eochair fós i bhfeidhm maidir leis an ais-ais sin.

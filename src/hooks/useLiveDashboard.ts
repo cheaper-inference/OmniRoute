@@ -103,7 +103,7 @@ export interface WsEventPayload {
   timestamp: number;
 }
 
-export interface DashboardConnectionState {
+interface DashboardConnectionState {
   isConnected: boolean;
   isConnecting: boolean;
   error: string | null;
@@ -458,7 +458,7 @@ export function useLiveDashboard({
 
 // ── Request Monitoring Hook ───────────────────────────────────────────────
 
-export interface LiveRequest {
+interface LiveRequest {
   id: string;
   model: string;
   provider: string;

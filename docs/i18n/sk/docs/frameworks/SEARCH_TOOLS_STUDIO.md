@@ -100,6 +100,8 @@ Spustí rovnakú query/URL naprieč až** 4 poskytovatelia paralelne** (D22):
 
 ## Katalóg poskytovateľa
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Vyhľadávanie a načítanie
 
 The**DeepSeek Hľadať** karta patrí pod** Poskytovatelia vyhľadávania** na `/dashboard/providers` s funkciami vyhľadávania aj načítania. Používa samostatné nástroje DeepSeek APIs, nezávisle od modelu chatu DeepSeek. Pridajte kľúč DeepSeek API do `deepseek-search` alebo nechajte trasy vyhľadávania a načítania znova použiť aktívne pripojenie chatu `deepseek`. Obmedzenia pripojenia pomocou kľúča API sa na túto zálohu stále vzťahujú.

@@ -172,6 +172,8 @@ Dua kesalahan umum:
 
 Lihat [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) dan [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) untuk mengetahui kebingungan asli dokumen ini.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Cara Kerjanya (Kombo Otomatis yang Bertahan)
 
 Mesin Kombo Otomatis secara dinamis menilai kandidat provider/model menggunakan** 16 faktor yang dinyatakan** (didefinisikan dalam `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Bobot default berjumlah `1.0`; bobot khusus dinormalisasi ulang oleh `normalizeScoringWeights()`. Tiga faktor memiliki bobot nol secara default: `cacheAffinity`, `resetWindowAffinity` dan `reliability`. Paket mode memberi `reliability` bobot `0.03`, atau `0.04` dalam `reliability-first`; `quality` membawa `0.03` secara default dan di `quality-first`, dan `0.02` di paket lainnya. `cacheAffinity` juga membuka deduplikasi prompt-cache di luar skor tertimbang.
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Strategi router otomatis
 

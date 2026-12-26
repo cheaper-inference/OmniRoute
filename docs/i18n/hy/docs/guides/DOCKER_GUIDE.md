@@ -318,6 +318,8 @@ docker build --target runner-base \
 - Node-ն օգտագործում է `--max-old-space-size` վերջին կրկնվող արժեքը, ուստի `OMNIROUTE_MEMORY_MB` կարգավորումը վերահսկում է Docker կույտի արդյունավետ սահմանը:
 - Քանի որ պատկերը միշտ սահմանում է այն, գործարկիչի սեփական RAM-ով տրամաչափված վերադարձը երբեք չի կիրառվում Docker ներքո: Հստակորեն բարձրացրեք այն ծանրաբեռնվածության համար (ստորև բերված աղյուսակը): `2048` դեռ շատ փոքր է կոդավորման գործակալ `/v1/responses` համար:
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM կոդավորման գործակալների համար
 
 1 GiB Docker կանխադրվածը dashboard/light-chat հատակն է, ոչ թե արտադրության չափը: Երկար `POST /v1/responses` մարմինները (հարյուրավոր հաղորդագրություններ, տասնյակ գործիքներ) սեղմման ընթացքում պահպանում են բազմաթիվ հիշողության գրաֆիկներ: Երկու համընկնվող ~ 3 MiB / ~ 750k-token հարցումները ընդհատվել են V8-ում** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) և նաև հարվածել է 16 GiB cgroup OOM: Տես [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Docker տեղակայումների համար կառավարման վահանա
 Նույն պատկերները հրապարակվում Docker `ghcr.io/cheaper-inference/omniroute` պահոցներում `cheaperinference/omniroute` ըստ ճարտարապետության նույն `diegosouzapw/omniroute`. Գոյություն ունեցող `diegosouzapw/omniroute` տեղակայումները շարունակում են թարմացվել; պատկերի անվան փոխարկումը պարտադիր չէ: Ներքևում գտնվող `:next` / `:next-web` նախնական թողարկման ալիքը հրապարակված է միայն `diegosouzapw/omniroute` և GHCR համար:
 
 Բազմպլատֆորմային մանիֆեստ՝ `linux/amd64` + `linux/arm64` բնիկ (Apple Silicon, AWS Graviton, Raspberry Pi): Docker ավտոմատ կերպով ընտրում է համապատասխան ճարտարապետությունը. անցեք `--platform linux/amd64` եթե Ձեզ անհրաժեշտ է AMD64 էմուլյացիա ստիպել ARM հոսթինգներին:
+
+<a id="release-channels"></a>
 
 ### Թողարկման ալիքներ
 

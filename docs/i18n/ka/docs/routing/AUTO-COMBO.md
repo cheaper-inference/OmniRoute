@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 იხილეთ [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) და [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) ამ დოკუმენტების ორიგინალური გაუგებრობისთვის.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## როგორ მუშაობს (გაგრძელებული ავტომატური კომბინაციები)
 
 Auto-Combo Engine დინამიურად აგროვებს provider/model კანდიდატებს გამოყენებით** 16 დეკლარირებული ფაქტორი** (განსაზღვრულია `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` ში). ნაგულისხმევი წონები ჯამია `1.0`; საბაჟო წონები ხელახლა ნორმალიზდება `normalizeScoringWeights()` ით. სამ ფაქტორს ნაგულისხმევად აქვს ნულოვანი წონა: `cacheAffinity`, `resetWindowAffinity` და `reliability`. რეჟიმის პაკეტები `reliability` აძლევს `0.03` წონას, ან `0.04` `reliability-first` ში; `quality` ახორციელებს `0.03` ნაგულისხმევად და `quality-first` ში, ხოლო `0.02` სხვა პაკეტებში. `cacheAffinity` ასევე ახორციელებს სწრაფი ქეშის დედუპლიკაციას შეწონილი ქულის მიღმა.
@@ -542,6 +544,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### ავტო როუტერის სტრატეგიები
 
