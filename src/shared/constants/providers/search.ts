@@ -334,7 +334,7 @@ export const SEARCH_PROVIDERS = {
     freeNote:
       "1,000 credits a month, with no credit card: about 200 searches of 10 results. Other Outcrawl tools spend the same credits.",
     authHint: "API key (ock_...) from the Outcrawl console",
-    serviceKinds: ["webSearch"],
+    serviceKinds: ["webSearch", "webFetch"],
   },
   "wikipedia-search": {
     id: "wikipedia-search",
@@ -378,7 +378,7 @@ export const SEARCH_PROVIDERS = {
     freeNote:
       "Up to 1,000 one-time credits, with no card: 500 at signup and the rest from onboarding tasks. A search costs 2 credits.",
     authHint: "API key from the fastCRW dashboard",
-    serviceKinds: ["webSearch"],
+    serviceKinds: ["webSearch", "webFetch"],
   },
   "apiserpent-search": {
     id: "apiserpent-search",

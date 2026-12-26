@@ -1999,6 +1999,84 @@
         "url": "https://dataforseo.com/terms-of-service",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "pinecone",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.pinecone.io/reference/api/database-limits/rate-limits.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The Starter plan includes 5 million embedding tokens per model and 500 rerank requests every month.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.pinecone.io/legal/master-subscription-agreement/",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "contextual-ai",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.contextual.ai/admin-setup/pricing-billing.md",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts start with a single credit of 25 US dollars.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://contextual.ai/legal/terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "lumenfall",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://lumenfall.ai/models/black-forest-labs/flux.1-schnell-fp8",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "The flux.1-schnell-fp8 model is offered free of charge at up to 1024x1024.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://lumenfall.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "moondream",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://moondream.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Each workspace gets 5 US dollars of credit every month.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://moondream.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "vidu",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://platform.vidu.com/docs/overview/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Vidu bills video by the second in prepaid credits, and no free credit is confirmed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://platform.vidu.com/docs/terms-and-policies/terms-of-use",
+        "checkedAt": "2026-12-25"
+      }
+    },
+    {
+      "providerId": "varosity",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://varosity.ai/pricing",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "New accounts get a single credit of 1.50 US dollars after confirming an email.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://varosity.ai/terms",
+        "checkedAt": "2026-12-25"
+      }
     }
   ],
   "contributorPending": [
@@ -12738,6 +12816,202 @@
         }
       ],
       "historicalGaps": []
+    },
+    "pinecone": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://www.pinecone.io/legal/master-subscription-agreement/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/pinecone-io/pinecone-api/refs/heads/main/2026-10/inference_2026-10.oas.yaml",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://raw.githubusercontent.com/pinecone-io/pinecone-api/refs/heads/main/2026-10/inference_2026-10.oas.yaml",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "contextual-ai": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://contextual.ai/legal/terms-of-use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.contextual.ai/api-reference/openapi.json",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.contextual.ai/api-reference/openapi.json",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "lumenfall": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://lumenfall.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lumenfall.ai",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.lumenfall.ai",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "moondream": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://moondream.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3.1-9B-A2B", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "moondream3-preview", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.moondream.ai/openai/",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moondream3.1-9B-A2B",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://moondream.ai/pricing",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "vidu": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs/terms-and-policies/terms-of-use",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.vidu.com/docs",
+          "checkedAt": "2026-12-25"
+        }
+      ]
+    },
+    "varosity": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/terms",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/docs/agent-video-sdk",
+          "checkedAt": "2026-12-25"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://varosity.ai/docs/agent-video-sdk",
+          "checkedAt": "2026-12-25"
+        }
+      ]
     }
   }
 }

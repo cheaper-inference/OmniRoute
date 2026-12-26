@@ -5,6 +5,7 @@
  * Dispatches to a web-fetch provider executor (Firecrawl, Jina Reader, Tavily, or TinyFish).
  * Also AnySearch extract for free public fetch, and Parallel Extract (markdown only).
  * Also Keenable fetch (markdown only, keyless by default, optional key).
+ * Also Outcrawl and fastCRW scrape, whose credits are shared with search.
  *
  * Request format:
  * {
@@ -33,6 +34,8 @@ import { parallelFetch } from "../executors/parallel-fetch.ts";
 import { deepseekFetch } from "../executors/deepseek-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
 import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
+import { outcrawlFetch } from "../executors/outcrawl-fetch.ts";
+import { fastcrwFetch } from "../executors/fastcrw-fetch.ts";
 import type { WebFetchProviderId } from "../config/webFetchProviders.ts";
 export { WEB_FETCH_PROVIDERS, type WebFetchProviderId } from "../config/webFetchProviders.ts";
 
@@ -203,6 +206,12 @@ async function handleWebFetch(
 
       case "aimlapi":
         return await aimlapiFetch({ url: req.url, format, includeMetadata, credentials });
+
+      case "outcrawl":
+        return await outcrawlFetch({ url: req.url, format, includeMetadata, credentials });
+
+      case "fastcrw":
+        return await fastcrwFetch({ url: req.url, format, includeMetadata, credentials });
 
       case "context7":
         // Context7 returns llms.txt text only: html/links/screenshot formats are

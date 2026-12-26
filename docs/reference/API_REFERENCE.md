@@ -1176,7 +1176,8 @@ returned result when `contents.summary` is set. Tavily is recorded at 1 credit (
 ## Web Fetch API
 
 Extract content from a URL via a configured web-fetch provider (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract,
+Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
 Parallel Extract (`parallel-search`, same API key as Parallel Search) returns Markdown
 only — any other `format` is a `400` — and caps content at 100,000 characters. When
@@ -1199,8 +1200,9 @@ Named combinations use the [`model` routing contract](#named-searchfetch-combina
 above, preserving fetch-specific options and responses.
 
 **Quota-aware fallback (#8297):** when neither `provider` nor `model` is given, the pool
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) is
+(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` →
+`nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` →
+`fastcrw`; `context7` and `aimlapi` answer only when a request names them) is
 walked in fixed
 priority order (fill-first) — a rate-limited-but-configured provider is skipped
 instead of short-circuiting the request, and a retryable/quota upstream failure

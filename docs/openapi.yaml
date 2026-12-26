@@ -18386,10 +18386,15 @@ paths:
                       jina-reader,
                       tavily-search,
                       tinyfish,
+                      anysearch-search,
                       context7,
                       nimble-search,
-                      anysearch-search,
                       parallel-search,
+                      keenable-search,
+                      deepseek-search,
+                      aimlapi,
+                      outcrawl,
+                      fastcrw,
                     ]
                 format:
                   type: string

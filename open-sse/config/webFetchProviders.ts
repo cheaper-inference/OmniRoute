@@ -11,6 +11,8 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "keenable-search",
   "deepseek-search",
   "aimlapi",
+  "outcrawl",
+  "fastcrw",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];
@@ -44,6 +46,12 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<Record<WebFetchProviderId, WebFetchF
   // https://api-docs.deepseek.com/guides/search/#billing
   "deepseek-search": { monthly: 0, unit: "requests" },
   aimlapi: { monthly: 0, unit: "requests" },
+  // 1 credit per page, drawn from the same 1,000 monthly credits as search.
+  // https://outcrawl.ai/docs/billing/credits.md
+  outcrawl: { monthly: 1_000, unit: "credits", sharedWithSearch: true },
+  // The 1,000 free credits are granted once per account, not monthly, and shared with search.
+  // https://docs.fastcrw.com/credit-costs/
+  fastcrw: { monthly: 0, unit: "credits", sharedWithSearch: true },
 };
 
 /** Monthly fetch allowances per unit. A balance shared with search is already counted there. */

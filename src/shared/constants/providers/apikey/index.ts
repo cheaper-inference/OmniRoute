@@ -34,6 +34,8 @@ import { APIKEY_PROVIDERS_RADAR_V2_09_W02 } from "./radar-v2-09-w02";
 import { APIKEY_PROVIDERS_COVERAGE_W20C } from "./coverage-w20c";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W05 } from "./radar-v2-09-w05";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W03 } from "./radar-v2-09-w03";
+import { APIKEY_PROVIDERS_COVERAGE_M3 } from "./coverage-m3";
+import { APIKEY_PROVIDERS_COVERAGE_M4 } from "./coverage-m4";
 import { APIKEY_PROVIDERS_COVERAGE_D1 } from "./coverage-d1";
 
 export const APIKEY_PROVIDERS = {
@@ -67,5 +69,7 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_COVERAGE_W20C,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W05,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W03,
+  ...APIKEY_PROVIDERS_COVERAGE_M3,
+  ...APIKEY_PROVIDERS_COVERAGE_M4,
   ...APIKEY_PROVIDERS_COVERAGE_D1,
 };

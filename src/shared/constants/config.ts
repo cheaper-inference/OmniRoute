@@ -79,6 +79,7 @@ export const PROVIDER_ENDPOINTS = {
   crazyrouter: "https://api.crazyrouter.com/v1/chat/completions",
   dreamprompting: "https://dreamprompting.com/api/v1/chat/completions",
   rewind: "https://api.rewind.ai/v1/chat/completions/",
+  moondream: "https://api.moondream.ai/v1/chat/completions",
   "siliconflow-cn": "https://api.siliconflow.cn/v1/chat/completions",
   netwrck: "https://netwrck.com/v1/chat/completions",
   amux: "https://gateway.amux.ai/v1/chat/completions",

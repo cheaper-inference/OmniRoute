@@ -1017,12 +1017,13 @@ export class DefaultExecutor extends BaseExecutor {
         withDefaults = withoutStreamOptions;
       }
 
-      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models
+      // #1961: Map max_tokens -> max_completion_tokens for recent OpenAI models, and for Moondream,
+      // which only documents the new name.
       if (targetFormat === "openai") {
-        const isRecentOpenAI = /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(
-          model
-        );
-        if (isRecentOpenAI && withDefaults && typeof withDefaults === "object") {
+        const usesNewLimitName =
+          this.provider === "moondream" ||
+          /^(?:openai\/)?(?:o1|o3|o4|gpt-(?:[5-9]|1\d)(?:[._-]|$))/i.test(model);
+        if (usesNewLimitName && withDefaults && typeof withDefaults === "object") {
           const defaultsRecord = withDefaults as Record<string, unknown>;
           if ("max_tokens" in defaultsRecord) {
             defaultsRecord.max_completion_tokens = defaultsRecord.max_tokens;

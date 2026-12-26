@@ -407,9 +407,10 @@ test("catalog counts after the re-audit", () => {
   // existing api-key nvidia offer.
   // Logfare leaves the count on 2026-12-17 (service shut down, provider removed):
   // total 79 → 78, api-key 76 → 75.
-  assert.equal(c.providersWithFreeOffer.total, 78);
+  // Moondream adds one API-key offer, a monthly dollar credit: total 78 → 79, api-key 75 → 76.
+  assert.equal(c.providersWithFreeOffer.total, 79);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 75,
+    "api-key": 76,
     keyless: 1,
     "tool-account": 2,
     "web-chat": 0,
@@ -438,9 +439,10 @@ test("catalog counts after the re-audit", () => {
   // #22966 adds 18 uncapped access rows (12 kilocode, 6 nvidia), seven distinct model IDs.
   // Logfare removes four access rows on 2026-12-17 (provider shut down): 370 → 366.
   // #19940 adds three documented Gemini Flash access rows.
-  assert.equal(c.accessRows, 369);
+  // Moondream adds one access row and one model ID: 369 → 370 and 311 → 312.
+  assert.equal(c.accessRows, 370);
   // Logfare's four rows carried three distinct model IDs not offered elsewhere.
-  assert.equal(c.freeModels, 311);
+  assert.equal(c.freeModels, 312);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
@@ -738,7 +740,8 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // model selector on December 5.
   // W23 verifies its offers on December 13.
   // #22966 verifies the kilocode and NVIDIA NIM free rows on December 15/16.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-16");
+  // The Moondream monthly credit is verified on December 25.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-25");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"
