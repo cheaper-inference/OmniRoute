@@ -30,7 +30,7 @@ function restoreArchiveSections(messages: Array<{ content: string }>, principalI
 describe("append-preserving CCR engine", () => {
   beforeEach(() => resetCcrStore());
 
-  it("archives old system and tool blocks separately while keeping the live tail verbatim", () => {
+  it("preserves system instructions and archives tool blocks while keeping the live tail verbatim", () => {
     const body = {
       messages: [
         { role: "system", content: "Keep this system instruction unchanged." },
@@ -50,7 +50,9 @@ describe("append-preserving CCR engine", () => {
     assert.equal(result.compressed, true);
     const messages = result.body.messages as Array<{ role: string; content: string }>;
     assert.ok(
-      messages.some((message) => message.content.includes("Preview: system: Keep this system"))
+      messages.some(
+        (message) => message.role === "system" && message.content === body.messages[0].content
+      )
     );
     assert.ok(messages.some((message) => message.content.includes("Preview: tool: tool result")));
     assert.equal(messages.at(-1)?.content, "This is the current live request.");
@@ -184,12 +186,12 @@ describe("append-preserving CCR engine", () => {
     assert.equal(result.compressed, true);
     const messages = result.body.messages as Array<{ role: string; content: string }>;
     const markers = messages.filter((message) => message.content.startsWith("[CCR retrieve hash="));
-    assert.equal(markers.length, 3, "system, exchange, and tool interaction each get one tag");
-    assert.match(markers[0].content, /Preview: system: System policy block/);
-    assert.match(markers[1].content, /Preview: Earlier user exchange/);
-    assert.match(markers[2].content, /Preview: assistant\(get_weather\): \| tool: Tool output/);
+    assert.equal(markers.length, 2);
+    assert.ok(messages.some((m) => m.role === "system" && m.content === systemText));
+    assert.match(markers[0].content, /Preview: Earlier user exchange/);
+    assert.match(markers[1].content, /Preview: assistant\(get_weather\): \| tool: Tool output/);
 
-    const toolMarker = markers[2];
+    const toolMarker = markers[1];
     const toolHash = toolMarker.content.match(/hash=([0-9a-f]{24})/)?.[1];
     assert.ok(toolHash);
     const archivedToolBlock = JSON.parse(retrieveBlock(toolHash, "special-block-principal")) as {
@@ -395,7 +397,8 @@ describe("append-preserving CCR engine", () => {
     );
     assert.ok(archiveIndex >= 0, "the replacement must be a syntactically valid CCR tag");
     const restored = restoreArchiveSections(messages, "64k-principal");
-    assert.ok(restored.startsWith("Stable system prefix"));
+    assert.ok(messages.some((m) => m.role === "system" && m.content === "Stable system prefix"));
+    assert.ok(!restored.includes("Stable system prefix"));
     assert.ok(restored.includes(`${initialDump}\n\nAcknowledged the initial dump.`));
     assert.ok(
       restored.endsWith(toolState),
@@ -450,7 +453,8 @@ describe("append-preserving CCR engine", () => {
     const archive = messages.find((message) => message.content.startsWith("[CCR retrieve hash="));
     assert.ok(archive);
     const restored = restoreArchiveSections(messages, "minicpm-131k-principal");
-    assert.ok(restored.startsWith("Stable system prefix"));
+    assert.ok(messages.some((m) => m.role === "system" && m.content === "Stable system prefix"));
+    assert.ok(!restored.includes("Stable system prefix"));
     assert.ok(restored.includes(`${initialDump}\n\nAcknowledged the initial dump.`));
     assert.ok(restored.endsWith(toolState));
     assert.ok(
@@ -458,4 +462,105 @@ describe("append-preserving CCR engine", () => {
     );
     assert.equal(messages.at(-1)?.content, continuationDump);
   });
+});
+
+it("keeps instruction roles and prior references live across a second rollover", () => {
+  const original = {
+    role: "assistant",
+    content: "[CCR retrieve hash=1234567890abcdef12345678 chars=1200]",
+  };
+  const system = { role: "system", content: "global ".repeat(200) };
+  const developer = { role: "developer", content: "app ".repeat(250) };
+  const mixed = {
+    role: "user",
+    content: [
+      { type: "text", text: "photo" },
+      { type: "image_url", image_url: { url: "example" } },
+    ],
+  };
+  const result = appendPreservingCcrEngine.apply(
+    {
+      messages: [
+        system,
+        developer,
+        { role: "user", content: OLD_CONVERSATION },
+        original,
+        mixed,
+        { role: "user", content: "latest" },
+      ],
+    },
+    {
+      principalId: "repeat",
+      modelContextLimit: 100,
+      stepConfig: { minArchiveChars: 1, minRetainedMessages: 1, preserveRecentPercent: 1 },
+    }
+  );
+  assert.ok(result.compressed);
+  const messages = result.body.messages as unknown[];
+  for (const m of [system, developer, original, mixed]) assert.ok(messages.includes(m));
+});
+it("archives text arrays without stringifying objects", () => {
+  const result = appendPreservingCcrEngine.apply(
+    {
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: OLD_CONVERSATION },
+            { type: "text", text: "end" },
+          ],
+        },
+        { role: "assistant", content: [{ type: "text", text: "reply" }] },
+        { role: "user", content: "latest" },
+      ],
+    },
+    {
+      principalId: "arrays",
+      modelContextLimit: 100,
+      stepConfig: { minArchiveChars: 1, minRetainedMessages: 1, preserveRecentPercent: 1 },
+    }
+  );
+  assert.equal(
+    restoreArchiveSections(result.body.messages as { content: string }[], "arrays"),
+    OLD_CONVERSATION + "end\n\nreply"
+  );
+});
+it("replaces Responses input in order, keeping unmapped items, tool pairs and live instructions", async () => {
+  const { applyContextRollover } =
+    await import("../../../open-sse/handlers/chatCore/contextRollover.ts");
+  const { DEFAULT_CONTEXT_ROLLOVER_CONFIG } =
+    await import("../../../open-sse/services/compression/types.ts");
+  const dev = { role: "developer", content: "preserve this" };
+  const call = { type: "function_call", name: "weather", call_id: "abc", arguments: "{}" };
+  const output = { type: "function_call_output", call_id: "abc", output: "ok" };
+  const latest = { role: "user", content: "latest" };
+  const pair = (id: string) => [
+    { role: "user", content: [{ type: "input_text", text: id + OLD_CONVERSATION.repeat(5) }] },
+    { role: "assistant", content: [{ type: "output_text", text: "answer" }] },
+  ];
+  const body = {
+    input: [dev, ...pair("first"), call, output, ...pair("second"), latest],
+    tools: [{ type: "function", name: "omniroute_ccr_retrieve" }],
+  };
+  const result = await applyContextRollover({
+    body,
+    config: {
+      ...DEFAULT_CONTEXT_ROLLOVER_CONFIG,
+      enabled: true,
+      minRetainedMessages: 1,
+      preserveRecentPercent: 1,
+    },
+    provider: "openai",
+    model: "test",
+    principalId: "responses",
+    modelContextLimit: 100,
+    requestMaxTokens: null,
+  });
+  assert.ok(result.archiveStats);
+  const input = result.body.input as { content?: string }[];
+  assert.deepEqual(input.slice(1, 7), [dev, input[2], call, output, input[5], latest]);
+  assert.match(input[2].content!, /Preview: first/);
+  assert.match(input[5].content!, /Preview: second/);
+  assert.equal(input.length, 7);
+  assert.ok(JSON.stringify(input).length < JSON.stringify(body.input).length);
 });

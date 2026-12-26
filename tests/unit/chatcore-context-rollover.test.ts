@@ -77,9 +77,10 @@ const RETRIEVE_TOOL = { type: "function", function: { name: "omniroute_ccr_retri
 function run(
   messages: Array<{ role: string; content: string }>,
   {
+    keyEngines,
     withRetrieveTool = true,
     compressionHeader,
-  }: { withRetrieveTool?: boolean; compressionHeader?: string } = {}
+  }: { keyEngines?: string[]; withRetrieveTool?: boolean; compressionHeader?: string } = {}
 ) {
   const headers = new Headers({ accept: "application/json" });
   if (compressionHeader !== undefined) headers.set("x-omniroute-compression", compressionHeader);
@@ -101,6 +102,7 @@ function run(
       body,
       headers,
     },
+    ...(keyEngines ? { apiKeyInfo: { id: "policy-test", compressionEngines: keyEngines } } : {}),
     userAgent: "unit-test",
     isCombo: false,
     log: { debug() {}, info() {}, warn() {}, error() {} },
@@ -264,5 +266,22 @@ test("one receipt target covers archiving and prompt cleanup, using the advertis
     assert.equal(upstreamPayload?.messages?.at(-1)?.content, "question\n\nanswer");
   } finally {
     RETRIEVE_TOOL.function.name = original;
+  }
+});
+
+test("explicit API-key plans override rollover before archive storage", async () => {
+  process.env[ENV_CONTEXT_LIMIT] = "30000";
+  await updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true, triggerPercent: 10 },
+  });
+  const { getCcrStoreStats } =
+    await import("../../open-sse/services/compression/engines/ccr/index.ts");
+  for (const keyEngines of [[], ["lite"]]) {
+    const messages = buildHistory(15);
+    assert.equal((await run(messages, { keyEngines })).success, true);
+    assert.doesNotMatch(upstreamText(), /CCR retrieve hash=/);
+    assert.equal(getCcrStoreStats("policy-test").entries, 0);
   }
 });

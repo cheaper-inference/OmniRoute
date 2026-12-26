@@ -1,3 +1,4 @@
+import { ROLLOVER_REPLACEMENT, responseInputIndex } from "../../bodyAdapter.ts";
 import { createCompressionStats, estimateCompressionTokens } from "../../stats.ts";
 import { DEFAULT_APPEND_PRESERVING_CCR_CONFIG, type CompressionResult } from "../../types.ts";
 import { tryStoreBlock } from "../ccr/index.ts";
@@ -41,11 +42,10 @@ function isToolResult(message: MessageLike | undefined): boolean {
 
 function isArchivableMessage(message: MessageLike): boolean {
   return (
-    ["system", "developer", "user", "assistant", "tool", "function"].includes(
-      String(message.role)
-    ) &&
+    ["user", "assistant", "tool", "function"].includes(String(message.role)) &&
     (message.content !== undefined || (message.role === "assistant" && hasToolCall(message))) &&
-    !isCcrMarker(message.content) &&
+    !(isToolResult(message) && responseInputIndex(message) !== undefined) &&
+    !isCcrMarker(textContent(message.content)) &&
     !(
       typeof message.content === "string" &&
       (message.content.startsWith(CCR_PROTOCOL_MARKER_SENTINEL) ||
@@ -84,15 +84,28 @@ function sectionPreview(text: string): string {
 
 type ArchiveUnit = { kind: "exchange" | "special"; messages: MessageLike[] };
 
+function textContent(content: unknown): string | null {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content) || !content.length) return null;
+  if (
+    !content.every(
+      (p) =>
+        p && ["text", "input_text", "output_text"].includes(p.type) && typeof p.text === "string"
+    )
+  )
+    return null;
+  return content.map((p) => p.text).join("");
+}
+
 function isPlainConversationMessage(message: MessageLike): boolean {
   return (
     (message.role === "user" || message.role === "assistant") &&
-    typeof message.content === "string" &&
+    textContent(message.content) !== null &&
     !hasToolCall(message)
   );
 }
 
-/** Keep exchanges intact; split out system/developer blocks and tool-call chains in order. */
+/** Keep exchanges intact; leave instructions live and preserve tool-call chains. */
 function buildArchiveUnits(messages: MessageLike[]): Array<{ start: number; unit: ArchiveUnit }> {
   const units: Array<{ start: number; unit: ArchiveUnit }> = [];
   for (let index = 0; index < messages.length; index++) {
@@ -104,6 +117,9 @@ function buildArchiveUnits(messages: MessageLike[]): Array<{ start: number; unit
       current.role === "user" &&
       isPlainConversationMessage(current) &&
       next?.role === "assistant" &&
+      isArchivableMessage(next) &&
+      (responseInputIndex(current) === undefined ||
+        responseInputIndex(next) === responseInputIndex(current)! + 1) &&
       isPlainConversationMessage(next)
     ) {
       units.push({ start: index, unit: { kind: "exchange", messages: [current, next] } });
@@ -138,10 +154,6 @@ function buildArchiveUnits(messages: MessageLike[]): Array<{ start: number; unit
       units.push({ start, unit: { kind: "special", messages: chain } });
       continue;
     }
-
-    if (current.role === "system" || current.role === "developer") {
-      units.push({ start: index, unit: { kind: "special", messages: [current] } });
-    }
   }
   return units;
 }
@@ -149,8 +161,8 @@ function buildArchiveUnits(messages: MessageLike[]): Array<{ start: number; unit
 function encodeArchiveUnit(unit: ArchiveUnit): { text: string; preview: string } {
   if (unit.kind === "exchange") {
     const [user, assistant] = unit.messages;
-    const text = `${String(user.content)}\n\n${String(assistant.content)}`;
-    return { text, preview: sectionPreview(String(user.content)) };
+    const text = `${textContent(user.content)!}\n\n${textContent(assistant.content)!}`;
+    return { text, preview: sectionPreview(textContent(user.content)!) };
   }
   const text = JSON.stringify({
     format: "omniroute-ccr-message-block-v1",
@@ -398,7 +410,7 @@ export const appendPreservingCcrEngine: CompressionEngine = {
       const { text: archivedText, preview } = encodeArchiveUnit(unit);
       if (archivedText.length < minArchiveChars) continue;
       // Special messages are atomic: never split a tool call from its result or
-      // turn one structured system block into fragments that cannot be parsed.
+      // split a structured message into fragments that cannot be parsed.
       const sections =
         unit.kind === "special"
           ? [archivedText]
@@ -418,7 +430,11 @@ export const appendPreservingCcrEngine: CompressionEngine = {
           sections.length > 1 ? `Section ${sectionIndex + 1}/${sections.length}. ` : "";
         const sectionPreviewText = sections.length > 1 ? sectionPreview(section) : preview;
         const detail = `\n${sectionLabel}Preview: ${sectionPreviewText}`;
+        const source = responseInputIndex(unit.messages[0]);
         markers.push({
+          ...(source === undefined
+            ? {}
+            : { [ROLLOVER_REPLACEMENT]: { start: source, count: unit.messages.length } }),
           role: "assistant",
           content: `${buildArchiveMarker(stored.hash, section.length)}${detail}`,
         });

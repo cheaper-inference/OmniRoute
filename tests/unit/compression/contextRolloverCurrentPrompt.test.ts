@@ -7,17 +7,17 @@ import {
 } from "../../../open-sse/services/compression/contextRollover/currentPrompt.ts";
 
 test("context rollover only normalizes whitespace in the newest user turn", async () => {
-  const history = { role: "user", content: "old   history" };
-  const tool = { role: "tool", content: "tool   output" };
+  const history = { role: "user", content: "old  \n\n\nhistory" };
+  const tool = { role: "tool", content: "tool  \n\n\noutput" };
   const current = { role: "user", content: "new   prompt\n\n\nwith trailing spaces  \n" };
   const body = { messages: [history, tool, current] };
 
+  const original = structuredClone(body);
   const result = await applyCurrentPromptPipeline(body, ["lite"]);
   const messages = result.body.messages as typeof body.messages;
 
   assert.equal(result.compressed, true);
-  assert.deepEqual(messages[0], history);
-  assert.deepEqual(messages[1], tool);
+  assert.deepEqual(messages.slice(0, 2), original.messages.slice(0, 2));
   assert.equal(messages[2].content, "new   prompt\n\nwith trailing spaces\n");
   assert.deepEqual(result.stats?.techniquesUsed, ["whitespace"]);
   assert.deepEqual(

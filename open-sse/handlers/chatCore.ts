@@ -2019,7 +2019,10 @@ async function handleChatCoreInner({
       if (compressionHeader) {
         log?.debug?.("COMPRESSION", `x-omniroute-compression header: ${compressionHeader}`);
       }
-      contextRolloverActive = resolveContextRolloverActivation({
+      // An explicit key selection (including []) replaces the global prompt plan.
+      // Decide before rollover can store a single block.
+      const inheritsPromptPlan = apiKeyInfo?.compressionEngines == null;
+      contextRolloverActive = inheritsPromptPlan && resolveContextRolloverActivation({
         settings: compressionSettings,
         provider,
         model: effectiveModel,
