@@ -197,9 +197,12 @@
     },
     "budget": {
       "description": "Manage cost budgets",
+      "unknownKey": "No API key has the name or ID \"{scope}\". Each budget belongs to one API key.",
+      "ambiguousKey": "Several API keys are named \"{scope}\". Use one of these IDs: {ids}",
       "set": {
-        "scope": "Budget scope (default: global)",
-        "period": "Budget period: daily|weekly|monthly (default: monthly)"
+        "key": "Name or ID of the API key to limit",
+        "period": "Budget period: daily|weekly|monthly (default: monthly)",
+        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset <key>\" to remove the limits."
       }
     },
     "quota": {
