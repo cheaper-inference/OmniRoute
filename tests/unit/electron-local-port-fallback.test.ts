@@ -570,6 +570,7 @@ const SIBLINGS: Array<[string, string]> = [
   ["scripts/dev/h2c-upgrade-guard.cjs", "h2c-upgrade-guard.cjs"],
   ["scripts/dev/responses-pii.mjs", "responses-pii.mjs"],
   ["scripts/dev/responses-ws-proxy.mjs", "responses-ws-proxy.mjs"],
+  ["scripts/dev/codex-agent-control-ws.mjs", "codex-agent-control-ws.mjs"],
   ["src/shared/utils/httpClientAbortGuard.mjs", "httpClientAbortGuard.mjs"],
   ["scripts/dev/webdav-handler.mjs", "webdav-handler.mjs"],
   ["scripts/dev/tls-options.mjs", "tls-options.mjs"],
@@ -591,6 +592,9 @@ function makeWrapperDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-embedded-bind-"));
   fs.copyFileSync(WRAPPER_SOURCE, path.join(dir, "server-ws.mjs"));
   for (const [src, dest] of SIBLINGS) fs.copyFileSync(path.join(ROOT, src), path.join(dir, dest));
+  fs.cpSync(path.join(ROOT, "node_modules/ws"), path.join(dir, "node_modules/ws"), {
+    recursive: true,
+  });
   fs.writeFileSync(path.join(dir, RESPONSES_PII_BUNDLE), responsesPiiBytes);
   fs.writeFileSync(path.join(dir, "server.js"), FAKE_NEXT_SERVER);
   return dir;

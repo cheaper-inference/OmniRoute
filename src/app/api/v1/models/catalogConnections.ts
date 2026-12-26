@@ -2,6 +2,7 @@ import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView"
 import { getCachedRawProviderConnections } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getConnectionExcludedModels } from "@/domain/connectionModelRules";
+import { hasCodexLiveOAuthIdentity } from "@omniroute/open-sse/services/codexAccountHeaders";
 import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import { connectionRelaysTextOnly } from "./catalogTextOnlyTransport";
 
@@ -29,6 +30,7 @@ export async function loadCatalogConnections(
         id,
         provider,
         authType,
+        codexLiveEligible: includeModels && hasCodexLiveOAuthIdentity(connection),
         providerSpecificData: {
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
           baseUrl: (connection.providerSpecificData as { baseUrl?: unknown } | undefined)?.baseUrl,
