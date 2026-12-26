@@ -1,0 +1,1 @@
+- **fix(dashboard):** ten more screens show why the server refused a request instead of `[object Object]`: the endpoint tunnels, the webhooks, the provider quotas, the providers list, the Volcano login, the automatic combos, the model cooldowns, the price sync, the proxy subscriptions and the relay tokens ([#24222](https://github.com/cheaper-inference/OmniRoute/pull/24222))

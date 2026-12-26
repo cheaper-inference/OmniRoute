@@ -30,6 +30,7 @@ import {
   isProviderConnectionErrored,
 } from "@/shared/utils/providerConnectionStatus";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
@@ -380,9 +381,7 @@ function ProvidersPageContent() {
         headers: { "Content-Type": "application/json" },
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || t("repairEnvFailed"));
-      }
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("repairEnvFailed")));
       notify.success(
         data.backupPath ? `${t("repairEnvSuccess")} (${data.backupPath})` : t("repairEnvSuccess")
       );
