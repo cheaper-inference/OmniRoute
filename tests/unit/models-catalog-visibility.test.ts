@@ -17,7 +17,9 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { mergeModelCompatOverride } = await import("@/lib/db/models");
+const { addCustomModel, mergeModelCompatOverride, updateCustomModel } =
+  await import("@/lib/db/models");
+const { hasAnyHiddenModel } = await import("@/lib/db/models/hiddenModelPresence");
 const v1ModelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
 const catalogRoute = await import("../../src/app/api/models/catalog/route.ts");
 const catalogUtils =
@@ -140,7 +142,6 @@ test("includeHidden=1 maps a compatible-node prefix row back to the node id", as
       modelsPath: "/v1/models",
     },
   });
-  const { addCustomModel } = await import("@/lib/db/models");
   await addCustomModel(NODE_ID, "vis-chat", "Vis Chat");
 
   const rows = await fetchManagementCatalog("?includeHidden=1");
@@ -264,6 +265,131 @@ test("a toggle round-trip through PATCH /api/provider-models hides then shows th
   assert.equal(hiddenRow?.hidden, true);
   await patch(false, [hiddenRow!]);
   assert.equal((await fetchPublicIds()).includes("cc/claude-opus-5"), true, "visible again");
+});
+
+async function countBuilds(load: () => Promise<unknown>): Promise<number> {
+  v1ModelsCatalog.__resetCatalogBuilderRunsForTest();
+  const before = v1ModelsCatalog.getCatalogBaseBuildCountForTests();
+  await load();
+  return v1ModelsCatalog.getCatalogBaseBuildCountForTests() - before;
+}
+
+async function seedEmbeddingsAndCustomModel() {
+  await seedClaude();
+  await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "openai-visibility",
+    apiKey: "sk-test-visibility-openai",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  await addCustomModel("claude", "my-custom-claude", "My Custom Claude");
+}
+
+test("includeHidden=1 builds the catalog once when nothing is hidden, with the same rows", async () => {
+  await seedEmbeddingsAndCustomModel();
+  // Overrides that hide nothing: an unrelated setting, and a model shown again.
+  mergeModelCompatOverride("claude", "claude-opus-5", { normalizeToolCallId: true });
+  mergeModelCompatOverride("openai", "text-embedding-3-small", {
+    isHidden: false,
+    modality: "embeddings",
+  });
+
+  let rows: CatalogEntry[] = [];
+  const builds = await countBuilds(async () => {
+    rows = await fetchManagementCatalog("?includeHidden=1");
+  });
+  assert.equal(builds, 1);
+  assert.equal(
+    rows.some((row) => row.hidden),
+    false
+  );
+  assert.ok(rows.every((row) => row.id.startsWith("cc/") === false || row.visibility));
+
+  // The build that was skipped would have listed exactly the same rows.
+  const load = async (revealHidden: boolean) => {
+    v1ModelsCatalog.__resetCatalogBuilderRunsForTest();
+    const response = await v1ModelsCatalog.getUnifiedModelsResponse(
+      new Request("http://localhost/api/models/catalog"),
+      {},
+      { revealHidden, ignoreExposeCombosOnly: true }
+    );
+    const { data } = (await response.json()) as { data: Array<Record<string, unknown>> };
+    return data.map(({ created: _created, ...row }) => row);
+  };
+  const revealedRows = await load(true);
+  assert.deepEqual(await load(false), revealedRows);
+  assert.deepEqual(
+    rows.map((row) => row.id).sort(),
+    revealedRows.map((row) => String(row.id)).sort()
+  );
+});
+
+const HIDE_ONE: Array<[label: string, rowId: string, hide: () => unknown]> = [
+  [
+    "chat model",
+    "cc/claude-opus-5",
+    () => mergeModelCompatOverride("claude", "claude-opus-5", { isHidden: true, modality: "chat" }),
+  ],
+  [
+    "model hidden for every modality",
+    "cc/claude-opus-5",
+    () => mergeModelCompatOverride("claude", "claude-opus-5", { isHidden: true }),
+  ],
+  [
+    "embedding model",
+    "openai/text-embedding-3-small",
+    () =>
+      mergeModelCompatOverride("openai", "text-embedding-3-small", {
+        isHidden: true,
+        modality: "embeddings",
+      }),
+  ],
+  [
+    "custom model",
+    "cc/my-custom-claude",
+    () => updateCustomModel("claude", "my-custom-claude", { isHidden: true }),
+  ],
+];
+
+for (const [label, rowId, hide] of HIDE_ONE) {
+  test(`includeHidden=1 still builds twice and lists a hidden ${label}`, async () => {
+    await seedEmbeddingsAndCustomModel();
+    // Cached rows from before the hide must not be reused.
+    assert.equal(
+      (await fetchManagementCatalog("?includeHidden=1")).find((row) => row.id === rowId)?.hidden,
+      undefined
+    );
+    await hide();
+
+    let rows: CatalogEntry[] = [];
+    const builds = await countBuilds(async () => {
+      rows = await fetchManagementCatalog("?includeHidden=1");
+    });
+    assert.equal(builds, 2);
+    assert.equal(rows.find((row) => row.id === rowId)?.hidden, true);
+  });
+}
+
+test("hidden-model presence treats a row it cannot read as hidden", async () => {
+  const db = core.getDbInstance();
+  const write = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, 'claude', ?)"
+  );
+  assert.equal(hasAnyHiddenModel(), false);
+  for (const [namespace, value] of [
+    ["modelCompatOverrides", "{not json"],
+    ["modelCompatOverrides", "{}"],
+    ["customModels", "[null]"],
+    ["customModels", '[{"id":"a","hiddenModalities":{"music":true}}]'],
+  ]) {
+    write.run(namespace, value);
+    assert.equal(hasAnyHiddenModel(), true, `${namespace} ${value}`);
+    write.run(namespace, "[]");
+    assert.equal(hasAnyHiddenModel(), false);
+  }
 });
 
 test("includeHidden=1 requires management auth when login is enabled", async () => {

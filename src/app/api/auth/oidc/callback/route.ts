@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { updateSettings } from "@/lib/db/settings";
-import { jwtVerify, createRemoteJWKSet } from "jose";
-import { cookies } from "next/headers";
-import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
+import { storeOidcSessionGrant, type OidcSessionGrant } from "@/lib/db/dashboardSessions";
+import { isEncryptionEnabled } from "@/lib/db/encryption";
 import {
-  matchesOidcAdmissionClaim,
-  oidcAdmissionClaimSchema,
-} from "@/shared/utils/oidcAdmissionClaim";
+  clearOidcJwksCache,
+  discoverOidcEndpoints,
+  oidcAdmissionError,
+  postOidcTokenRequest,
+  readOidcDashboardConfig,
+  verifyOidcIdToken,
+} from "@/lib/auth/oidcDashboard";
+import { decodeJwt } from "jose";
+import { cookies } from "next/headers";
+import { oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
+import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import {
   getDashboardJwtSecret,
   mintDashboardSessionToken,
@@ -17,30 +24,17 @@ import {
 // Mirrors the pattern in src/app/api/auth/login/route.ts
 export const oidcCallbackInternals = {
   getCookieStore: cookies,
-  clearJwksCache() {
-    for (const k of Object.keys(jwksClientsCache)) {
-      delete jwksClientsCache[k];
-    }
-  },
+  clearJwksCache: clearOidcJwksCache,
 };
-// Cache JWKS clients globally to reuse retrieved keys and avoid fetching JWKS on every login request.
-const jwksClientsCache: Record<string, ReturnType<typeof createRemoteJWKSet>> = {};
-
-function getJwksClient(jwksUri: string) {
-  let client = jwksClientsCache[jwksUri];
-  if (!client) {
-    client = createRemoteJWKSet(new URL(jwksUri));
-    jwksClientsCache[jwksUri] = client;
-  }
-  return client;
-}
 
 /**
  * GET /api/auth/oidc/callback
  * Completes OIDC login for the dashboard admin gate.
- * Exchanges authorization code, validates ID token, issues the exact same
- * 30-day auth_token JWT used by the password login, sets the cookie, and
- * redirects to the dashboard. Password login remains available as fallback.
+ * Exchanges authorization code, validates ID token, issues the same 30-day
+ * auth_token JWT as the password login (marked as an OIDC session), sets the
+ * cookie, and redirects to the dashboard. With session revalidation on, the
+ * refresh token is stored encrypted with the session. Password login remains
+ * available as fallback.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -83,36 +77,14 @@ export async function GET(request: Request) {
 
   const settings = await getCachedSettings();
 
-  const enabled = settings.oidcEnabled === true;
-  const rawIssuer = typeof settings.oidcIssuer === "string" ? settings.oidcIssuer.trim() : "";
-  const issuerBase = rawIssuer.replace(/\/+$/, "");
-  const clientId = typeof settings.oidcClientId === "string" ? settings.oidcClientId.trim() : "";
-  const clientSecret =
-    typeof settings.oidcClientSecret === "string" ? settings.oidcClientSecret.trim() : "";
+  const config = readOidcDashboardConfig(settings);
+  if (!config) {
+    return NextResponse.redirect(new URL("/login?oidc_error=not_configured", originEarly));
+  }
   const redirectPath =
     typeof settings.oidcRedirectPath === "string" && settings.oidcRedirectPath.length > 0
       ? settings.oidcRedirectPath
       : "/api/auth/oidc/callback";
-
-  // Without an allowlist every account at the identity provider would be let in as the
-  // dashboard admin, so an empty list counts as not configured.
-  const allowed = Array.isArray(settings.oidcAllowedSubjects)
-    ? settings.oidcAllowedSubjects.filter((v: unknown) => typeof v === "string" && v.trim() !== "")
-    : [];
-
-  const rawAdmissionClaim = settings.oidcAdmissionClaim;
-  const admissionClaim =
-    rawAdmissionClaim == null ? null : oidcAdmissionClaimSchema.safeParse(rawAdmissionClaim);
-  if (
-    !enabled ||
-    !rawIssuer ||
-    !clientId ||
-    !clientSecret ||
-    (rawAdmissionClaim != null && !admissionClaim?.success) ||
-    (allowed.length === 0 && !admissionClaim)
-  ) {
-    return NextResponse.redirect(new URL("/login?oidc_error=not_configured", originEarly));
-  }
 
   // Compute absolute redirect_uri matching what we sent
   const forwardedProto = (request.headers.get("x-forwarded-proto") || "")
@@ -125,55 +97,19 @@ export async function GET(request: Request) {
   const origin = `${scheme}://${host}`;
   const redirectUri = `${origin}${redirectPath}`;
 
-  // Discover endpoints
-  let tokenEndpoint = `${issuerBase}/token`;
-  let jwksUri = `${issuerBase}/jwks`;
-  let discoveredIssuer: string | undefined;
-  try {
-    const wellKnownResp = await fetch(`${issuerBase}/.well-known/openid-configuration`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    if (wellKnownResp.ok) {
-      const data: unknown = await wellKnownResp.json();
-      if (data && typeof data === "object") {
-        const rec = data as Record<string, unknown>;
-        if (typeof rec.token_endpoint === "string" && rec.token_endpoint.length > 0) {
-          tokenEndpoint = rec.token_endpoint;
-        }
-        if (typeof rec.jwks_uri === "string" && rec.jwks_uri.length > 0) {
-          jwksUri = rec.jwks_uri;
-        }
-        if (typeof rec.issuer === "string" && rec.issuer.trim().length > 0) {
-          discoveredIssuer = rec.issuer.trim();
-        }
-      }
-    }
-  } catch {
-    // use conventional endpoints
-  }
+  const endpoints = await discoverOidcEndpoints(config);
 
   // PKCE: the verifier is only sent when this browser started the flow with a challenge.
   const codeVerifier = cookieStore.get("oidc_pkce_verifier")?.value;
 
   // Exchange code for tokens (form post)
-  const tokenParams = new URLSearchParams({
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-    client_id: clientId,
-    client_secret: clientSecret,
-  });
-  if (codeVerifier) {
-    tokenParams.set("code_verifier", codeVerifier);
-  }
-
   let tokenResp: Response;
   try {
-    tokenResp = await fetch(tokenEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: tokenParams.toString(),
-      signal: AbortSignal.timeout(10000),
+    tokenResp = await postOidcTokenRequest(endpoints, config, {
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+      ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
     });
   } catch {
     return NextResponse.redirect(new URL("/login?oidc_error=token_exchange", originEarly));
@@ -200,26 +136,11 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?oidc_error=no_id_token", originEarly));
   }
 
+  let grant: OidcSessionGrant | null = null;
+
   // Validate ID token
   try {
-    const expectedIssuers = Array.from(
-      new Set(
-        [
-          rawIssuer,
-          issuerBase,
-          `${issuerBase}/`,
-          discoveredIssuer,
-          discoveredIssuer ? discoveredIssuer.replace(/\/+$/, "") : undefined,
-          discoveredIssuer ? `${discoveredIssuer.replace(/\/+$/, "")}/` : undefined,
-        ].filter((s): s is string => typeof s === "string" && s.length > 0)
-      )
-    );
-
-    const JWKS = getJwksClient(jwksUri);
-    const { payload } = await jwtVerify(idToken, JWKS, {
-      issuer: expectedIssuers.length === 1 ? expectedIssuers[0] : expectedIssuers,
-      audience: clientId,
-    });
+    const payload = await verifyOidcIdToken(idToken, config, endpoints);
 
     // The id_token must echo the nonce sent in the authorization URL. The
     // browser-bound cookie is required: an id_token replayed without the nonce
@@ -234,24 +155,38 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
     }
 
-    const sub = typeof payload.sub === "string" ? payload.sub : "";
-    const emailVerified = (payload as Record<string, unknown>).email_verified === true;
-    const email =
-      emailVerified && typeof (payload as Record<string, unknown>).email === "string"
-        ? ((payload as Record<string, unknown>).email as string).toLowerCase()
-        : "";
-    const ok = allowed.some((v: string) => {
-      if (v === sub) return true;
-      return email !== "" && v.toLowerCase() === email;
-    });
-    if (allowed.length > 0 && !ok) {
-      return NextResponse.redirect(new URL("/login?oidc_error=subject_not_allowed", originEarly));
+    const admissionError = oidcAdmissionError(payload, config);
+    if (admissionError) {
+      return NextResponse.redirect(new URL(`/login?oidc_error=${admissionError}`, originEarly));
     }
-    if (admissionClaim?.success && !matchesOidcAdmissionClaim(payload, admissionClaim.data)) {
-      return NextResponse.redirect(new URL("/login?oidc_error=role_not_allowed", originEarly));
+
+    if (oidcRevalidationIntervalMs(settings) > 0) {
+      if (!payload.sub) throw new Error("ID token has no subject");
+      // Without a refresh token the session could never be checked again, so refuse it here
+      // instead of quietly opening an unchecked one.
+      if (typeof td.refresh_token !== "string" || !td.refresh_token) {
+        return NextResponse.redirect(new URL("/login?oidc_error=no_refresh_token", originEarly));
+      }
+      grant = {
+        refreshToken: td.refresh_token,
+        iss: String(payload.iss),
+        sub: payload.sub,
+        email:
+          payload.email_verified === true && typeof payload.email === "string"
+            ? payload.email.toLowerCase()
+            : "",
+        nonce: tokenNonce,
+        issuer: config.issuerBase,
+        clientId: config.clientId,
+        checkedAt: Date.now(),
+      };
     }
   } catch {
     return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
+  }
+  // The refresh token is never stored in plaintext.
+  if (grant && !isEncryptionEnabled()) {
+    return NextResponse.redirect(new URL("/login?oidc_error=server_misconfigured", originEarly));
   }
   // First successful OIDC login marks setupComplete (like password bootstrap).
   try {
@@ -259,7 +194,7 @@ export async function GET(request: Request) {
   } catch {
     // non-fatal — login can still proceed
   }
-  // Mint the exact same dashboard session JWT as password login
+  // Mint the same dashboard session JWT as password login, marked as an OIDC session
   const secret = getDashboardJwtSecret();
   if (!secret) {
     return NextResponse.redirect(new URL("/login?oidc_error=server_misconfigured", originEarly));
@@ -271,7 +206,14 @@ export async function GET(request: Request) {
   const isHttpsRequest = fp === "https" || reqUrl.protocol === "https:";
   const useSecureCookie = forceSecureCookie || isHttpsRequest;
 
-  const jwt = await mintDashboardSessionToken(secret);
+  const jwt = await mintDashboardSessionToken(secret, { oidc: true });
+  if (grant) {
+    try {
+      storeOidcSessionGrant(String(decodeJwt(jwt).jti), grant);
+    } catch {
+      return NextResponse.redirect(new URL("/login?oidc_error=server_misconfigured", originEarly));
+    }
+  }
 
   const store = await oidcCallbackInternals.getCookieStore();
   store.set("auth_token", jwt, {

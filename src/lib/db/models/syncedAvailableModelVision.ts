@@ -7,7 +7,7 @@ import { readCustomModelsByProvider, type CustomModelsByProvider } from "./custo
 import { admitSyncedModelsByConnection, readConnectionAdmissionRef } from "./freeOnlyAdmission";
 import { getSyncedAtFreshThrough } from "./syncedCatalogFreshness";
 import { getDbInstance } from "../core";
-import { getModelCatalogCacheVersion } from "../readCache";
+import { getModelCatalogCacheVersion } from "../cacheInvalidation";
 import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
 import { normalizeSyncedAvailableModels, type SyncedAvailableModel } from "./synced";
 

@@ -12,7 +12,7 @@ export type DoneMarkerState = {
   doneMarkerSeen?: boolean;
 };
 
-function asRecord(value: unknown): JsonRecord {
+export function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
