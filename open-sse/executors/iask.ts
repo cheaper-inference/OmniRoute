@@ -81,7 +81,7 @@ export class IaskExecutor extends BaseExecutor {
         return result(errorResponse(response.status, redactSecret(message, key)));
       }
       const content = reply.response?.message;
-      if (typeof content !== "string" || !content) {
+      if (typeof content !== "string" || !content.trim()) {
         const failure = errorResponse(502, "iAsk returned no answer");
         return result(markNoSameConnectionReplayResponse(failure));
       }
