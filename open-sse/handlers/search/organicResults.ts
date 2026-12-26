@@ -59,12 +59,30 @@ export function twoLetterLanguage(language = ""): string | undefined {
   return /^([a-z]{2})(?:-|$)/i.exec(language)?.[1].toLowerCase();
 }
 
-/**
- * One-based page that holds `offset` when the upstream page size is fixed at ten. An offset
- * inside a page returns that whole page, so no result is skipped.
- */
+/** One-based page that holds `offset` when the upstream page size is fixed at ten. */
 export function tenResultPage(offset = 0): number {
   return Math.floor(Math.max(0, offset) / 10) + 1;
+}
+
+/**
+ * The results a request asked for. A fixed-size page comes whole: the ones before the caller's
+ * offset are dropped and the rest are numbered from one. A window that crosses the page ends with
+ * it, because the next page would be a second paid call.
+ */
+export function requestedResults(
+  results: SearchResult[],
+  maxResults: number,
+  offset = 0,
+  fixedPageSize = 1
+): SearchResult[] {
+  const skip = offset % fixedPageSize;
+  const requested = results.slice(skip, skip + maxResults);
+  if (skip === 0) return requested;
+  return requested.map((result, index) => ({
+    ...result,
+    position: index + 1,
+    citation: { ...result.citation, rank: index + 1 },
+  }));
 }
 
 /** First letter of the time range (h, d, w, m, y), as Google's `qdr` filter writes it. */

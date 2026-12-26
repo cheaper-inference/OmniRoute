@@ -79,14 +79,23 @@ test("fetch quotas cover the runtime inventory and preserve native units", () =>
   const sharedBalances = {
     firecrawl: { monthly: 1_000, unit: "credits" }, // https://docs.firecrawl.dev/billing (2026-12-07)
     "keenable-search": { monthly: 100_000, unit: "requests" }, // https://docs.keenable.ai/credits (2026-12-07)
+    outcrawl: { monthly: 1_000, unit: "credits" }, // https://outcrawl.ai/docs/billing/credits.md (2026-12-25)
     "tavily-search": { monthly: 1_000, unit: "credits" }, // https://docs.tavily.com/documentation/api-credits (2026-12-07)
   };
   for (const [id, quota] of Object.entries(sharedBalances)) {
     assert.deepEqual(WEB_FETCH_FREE_QUOTA[id], { ...quota, sharedWithSearch: true }, id);
     assert.ok(SEARCH_REGISTRY[id].freeMonthlyQuota > 0, id);
   }
+  // Shared as well, but granted once, so neither side has a monthly figure.
+  // https://docs.fastcrw.com/credit-costs/ (2026-12-25)
+  assert.deepEqual(WEB_FETCH_FREE_QUOTA.fastcrw, {
+    monthly: 0,
+    unit: "credits",
+    sharedWithSearch: true,
+  });
+  assert.equal(SEARCH_REGISTRY.fastcrw.freeMonthlyQuota, 0);
   for (const id of WEB_FETCH_PROVIDERS) {
-    if (id in sharedBalances || id === "tinyfish") continue;
+    if (id in sharedBalances || id === "tinyfish" || id === "fastcrw") continue;
     assert.equal(WEB_FETCH_FREE_QUOTA[id].monthly, 0, id);
     assert.equal(WEB_FETCH_FREE_QUOTA[id].sharedWithSearch, undefined, id);
   }

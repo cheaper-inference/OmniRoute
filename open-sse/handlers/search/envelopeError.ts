@@ -1,12 +1,12 @@
 /**
  * A failure the provider reports inside an HTTP 200 answer. It carries the HTTP status the
- * failure stands for and never the upstream text.
+ * failure stands for and a fixed message, never the upstream text.
  */
 export class SearchEnvelopeError extends Error {
   readonly status: number;
 
-  constructor(status: number) {
-    super(`the provider answered with an error (${status})`);
+  constructor(status: number, message = `the provider answered with an error (${status})`) {
+    super(message);
     this.name = "SearchEnvelopeError";
     this.status = status;
   }

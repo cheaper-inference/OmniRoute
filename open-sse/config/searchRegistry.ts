@@ -38,6 +38,8 @@ export interface SearchProviderConfig {
   maxMaxResults: number;
   timeoutMs: number;
   cacheTTLMs: number;
+  /** Results per page when the API has no page-size parameter. */
+  fixedPageSize?: number;
   /** Day the price and the free allowance were last read on the provider's own pages. */
   checkedAt?: string;
   /**
@@ -645,8 +647,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     checkedAt: "2026-12-24",
     searchTypes: ["web"],
     defaultMaxResults: 5,
-    // One page holds ten results and the API has no page-size parameter.
     maxMaxResults: 10,
+    fixedPageSize: 10,
     timeoutMs: 10_000,
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
@@ -713,6 +715,7 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     searchTypes: ["web"],
     defaultMaxResults: 10,
     maxMaxResults: 10,
+    fixedPageSize: 10,
     timeoutMs: 30_000,
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,

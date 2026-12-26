@@ -306,7 +306,7 @@ export const CODE_FACT_KEYS = [
   "manifestFreeTier",
   "freeTierBudget",
   // Free-catalog facts (scripts/release/lib/free-catalog-facts.mjs), appended in this order. The
-  // last six are the ones the public surfaces print.
+  // public surfaces print the six from headlineSteadyLabel to freeTierProviderRows.
   "headlineSteady",
   "headlineFirst",
   "headlineGated",
@@ -327,8 +327,10 @@ export const CODE_FACT_KEYS = [
   "rowSumLiveLabel",
   "rowSumTotalLabel",
   "publicFreeTierBudget",
-  // Snapshots written before the next derived refresh omit this final key.
   "freeTierProviderRows",
+  // New keys go last: a snapshot written before the next derived refresh omits them.
+  "freeFetchProviders",
+  "freeMediaProviders",
 ];
 
 function ordered(obj, keys) {

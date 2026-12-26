@@ -91,6 +91,19 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
     fetchFormats: ["markdown"],
   },
+  // One credit per page: $49 buys 10,000 at Outcrawl, $13 buys 5,000 at fastCRW.
+  {
+    id: "outcrawl",
+    name: "Outcrawl Scrape",
+    costPerQuery: 0.0049,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
+  },
+  {
+    id: "fastcrw",
+    name: "fastCRW Scrape",
+    costPerQuery: 0.0026,
+    fetchFormats: ["markdown", "html", "links", "screenshot"],
+  },
 ];
 
 // ---------------------------------------------------------------------------
