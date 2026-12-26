@@ -20,6 +20,7 @@ const { isNoSameConnectionReplayResponse } =
   await import("../../open-sse/utils/noReplayResponse.ts");
 const { markLocalRateLimitError, markTrustedLocalRateLimitResponse } =
   await import("../../open-sse/services/rateLimitManager/errors.ts");
+const rateLimits = await import("../../open-sse/services/rateLimitManager.ts");
 
 type UpstreamReply = (request: http.IncomingMessage, response: http.ServerResponse) => void;
 
@@ -32,6 +33,7 @@ const BILLED = ["dify", "getnadir"];
 const KEY_A = "sk-account-a";
 const KEY_B = "sk-account-b";
 const EMPTY_RETRY_FLAG = "FLUSH_EMPTY_RETRY_ENABLED";
+const STALL_RETRY_FLAG = "STREAM_READINESS_STALL_RETRY";
 
 const restoreConfigs: Array<() => void> = [];
 
@@ -42,6 +44,7 @@ test.beforeEach(async () => {
 test.afterEach(() => {
   for (const restore of restoreConfigs.splice(0).reverse()) restore();
   delete process.env[EMPTY_RETRY_FLAG];
+  delete process.env[STALL_RETRY_FLAG];
 });
 
 test.after(async () => {
@@ -331,6 +334,48 @@ test("a dropped stream is still recovered when the operator turned that on", () 
     const result = await send(modelOf("getnadir"), true, GOAL);
     assert.deepEqual(posts, [KEY_A, KEY_A]);
     assert.match(result.text, /served/);
+  }));
+
+test("a stream that stays silent is still sent again when the operator turned that on", () =>
+  withUpstream({ [KEY_A]: failOnce(muteStream, okStream) }, async (baseUrl, posts) => {
+    process.env[STALL_RETRY_FLAG] = "true";
+    await account("getnadir", KEY_A, baseUrl);
+    const result = await send(modelOf("getnadir"), true);
+    assert.deepEqual(posts, [KEY_A, KEY_A]);
+    assert.match(result.text, /served/);
+  }));
+
+test("a request that timed out in our own queue is tried again on the same account", () =>
+  withUpstream({ [KEY_A]: ok }, async (baseUrl, posts) => {
+    const { id } = await account("getnadir", KEY_A, baseUrl);
+    await rateLimits.initializeRateLimits();
+    rateLimits.enableRateLimitProtection(id);
+    rateLimits.refreshConnectionRateLimits(id, { maxConcurrent: 1, maxWaitMs: 1000 });
+    const slot = Promise.withResolvers<void>();
+    const holding = Promise.withResolvers<void>();
+    const model = MODELS.getnadir;
+    const holder = rateLimits.withRateLimit("getnadir", id, model, () => {
+      holding.resolve();
+      return slot.promise;
+    });
+    await holding.promise;
+    const queued = async () =>
+      (await rateLimits.__getLimiterStateForTests("getnadir", id, model))?.queued;
+    try {
+      const pending = send(modelOf("getnadir"));
+      assert.ok(await harness.waitFor(async () => (await queued()) === 1, 20_000), "it queued");
+      assert.ok(await harness.waitFor(async () => (await queued()) === 0, 20_000), "it timed out");
+      assert.equal(posts.length, 0, "nothing was sent while it waited");
+      slot.resolve();
+      const result = await pending;
+      assert.equal(result.status, 200, result.text);
+      assert.deepEqual(posts, [KEY_A]);
+    } finally {
+      slot.resolve();
+      await holder;
+      rateLimits.disableRateLimitProtection(id);
+      rateLimits.refreshConnectionRateLimits(id, null);
+    }
   }));
 
 for (const [code, marked] of [

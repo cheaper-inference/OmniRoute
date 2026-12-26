@@ -16,7 +16,10 @@
  */
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { inheritClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
-import { getTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
+import {
+  getTrustedLocalRateLimitError,
+  getTrustedLocalRateLimitResponse,
+} from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { inheritEmptyTurnPolicy } from "@omniroute/open-sse/utils/emptyTurnPolicy.ts";
 import {
   inheritNoReplayResponse,
@@ -72,8 +75,12 @@ function markAmbiguousBilledFailure(provider: unknown, result: CustomNodeFailure
   if (result.success || !result.response || typeof provider !== "string") return;
   if (!getRegistryEntry(provider)?.billsPerRequest) return;
   if (isDefiniteCustomNodeRejection(result)) return;
-  // A 503 from our own queue: the request never left OmniRoute.
-  if (getTrustedLocalRateLimitResponse(result.response)?.status === 503) return;
+  // A 503 from our own queue: the request never left OmniRoute. Streaming brands the response;
+  // without streaming only the original error carries the provenance.
+  const local =
+    getTrustedLocalRateLimitResponse(result.response) ??
+    getTrustedLocalRateLimitError(result.originalError);
+  if (local?.status === 503) return;
   markNoSameConnectionReplayResponse(result.response);
 }
 
