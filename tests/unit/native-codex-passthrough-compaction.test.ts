@@ -16,11 +16,14 @@ const { shouldSkipNativeCodexReactiveCompaction, NATIVE_CODEX_REACTIVE_COMPACTIO
   await import("../../open-sse/handlers/chatCore/nativeCodexCompaction.ts");
 
 const ENV_CONTEXT_LIMIT = "CONTEXT_LENGTH_CODEX";
+const transparentFlag = "NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED";
+const originalTransparent = process.env[transparentFlag];
 const originalFetch = globalThis.fetch;
 const originalEnvContext = process.env[ENV_CONTEXT_LIMIT];
 const originalFlag = process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
 
 let rejectUpstream = false;
+let streamReply = false;
 let upstreamPayload: Record<string, unknown> | null = null;
 
 async function resetStorage() {
@@ -60,25 +63,33 @@ test.before(async () => {
         { status: 400 }
       );
     }
-    return new Response(
-      JSON.stringify({
-        id: "resp-test",
-        object: "response",
-        model: "gpt-5.6-terra",
-        status: "completed",
-        output: [
-          {
-            type: "message",
-            role: "assistant",
-            content: [{ type: "output_text", text: "ok from upstream codex" }],
-          },
-        ],
-        usage: { input_tokens: 1500, output_tokens: 5, total_tokens: 1505 },
-      }),
+    const response = {
+      id: "resp-test",
+      object: "response",
+      model: upstreamPayload?.model ?? "gpt-5.6-terra",
+      status: "completed",
+      output: [
+        {
+          type: "message",
+          role: "assistant",
+          content: [{ type: "output_text", text: "ok from upstream codex" }],
+        },
+      ],
+      usage: { input_tokens: 1500, output_tokens: 5, total_tokens: 1505 },
+    };
+    if (!streamReply) return Response.json(response);
+    const events = [
       {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }
+        type: "response.output_text.delta",
+        delta: "ok from upstream codex",
+        output_index: 0,
+        content_index: 0,
+      },
+      { type: "response.completed", response },
+    ];
+    return new Response(
+      events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),
+      { headers: { "content-type": "text/event-stream" } }
     );
   };
 });
@@ -86,11 +97,15 @@ test.before(async () => {
 test.beforeEach(() => {
   process.env[ENV_CONTEXT_LIMIT] = "4000";
   delete process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG];
+  delete process.env[transparentFlag];
   rejectUpstream = false;
+  streamReply = false;
   upstreamPayload = null;
 });
 
 test.after(async () => {
+  if (originalTransparent === undefined) delete process.env[transparentFlag];
+  else process.env[transparentFlag] = originalTransparent;
   globalThis.fetch = originalFetch;
   if (originalEnvContext === undefined) {
     delete process.env[ENV_CONTEXT_LIMIT];
@@ -237,7 +252,18 @@ function boundTurn() {
   };
 }
 
-test("verified native Codex leaves catalog overflow to the upstream on direct and combo routes", async () => {
+test("native turn metadata alone cannot relax the default catalog gate", async () => {
+  delete process.env[ENV_CONTEXT_LIMIT];
+  for (const setting of [undefined, "false"]) {
+    if (setting) process.env[transparentFlag] = setting;
+    const result = await runNativeCodex(boundTurn());
+    assert.equal(result.status, 400);
+    assert.equal(upstreamPayload, null);
+  }
+});
+
+test("opted-in native Codex leaves catalog overflow to the upstream on direct and combo routes", async () => {
+  process.env[transparentFlag] = "true";
   const { createCombo } = await import("../../src/lib/db/combos.ts");
   const name = "native-context";
   await createCombo({ name, strategy: "priority", models: [`codex/${model}`] });
@@ -255,6 +281,7 @@ test("verified native Codex leaves catalog overflow to the upstream on direct an
 });
 
 test("a native upstream overflow reaches the client", async () => {
+  process.env[transparentFlag] = "true";
   delete process.env[ENV_CONTEXT_LIMIT];
   rejectUpstream = true;
   const result = await runNativeCodex({ ...boundTurn(), stream: true });
@@ -266,6 +293,7 @@ test("a native upstream overflow reaches the client", async () => {
 });
 
 test("an unbound Responses request still uses the catalog gate", async () => {
+  process.env[transparentFlag] = "true";
   delete process.env[ENV_CONTEXT_LIMIT];
   const result = await runNativeCodex({ ...boundTurn(), client_metadata: {} });
   assert.equal(result.status, 400);
@@ -274,7 +302,8 @@ test("an unbound Responses request still uses the catalog gate", async () => {
   assert.equal(upstreamPayload, null);
 });
 
-test("opting into gateway compaction restores the catalog gate for verified turns", async () => {
+test("opting into gateway compaction restores the catalog gate when both flags are on", async () => {
+  process.env[transparentFlag] = "true";
   delete process.env[ENV_CONTEXT_LIMIT];
   process.env[NATIVE_CODEX_REACTIVE_COMPACTION_FLAG] = "true";
   const body = boundTurn();
@@ -284,7 +313,8 @@ test("opting into gateway compaction restores the catalog gate for verified turn
   assert.equal(upstreamPayload, null);
 });
 
-test("verified Codex respects operator windows and independent input caps", async (t) => {
+test("transparent context respects operator windows and independent input caps", async (t) => {
+  process.env[transparentFlag] = "true";
   const contexts = await import("../../src/lib/db/modelContextOverrides.ts");
   const overrides = await import("../../src/lib/db/modelCapabilityOverrides.ts");
   const { createCombo } = await import("../../src/lib/db/combos.ts");
@@ -324,4 +354,71 @@ test("verified Codex respects operator windows and independent input caps", asyn
   contexts.removeModelContextOverride("codex", model);
   assert.ok(overrides.setModelCapabilityOverride(`codex/${model}`, "max_input_tokens", 4000));
   await rejected();
+});
+
+test("unreadable model policy stops transparent dispatch without leaking database details", async () => {
+  process.env[transparentFlag] = "true";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  const db = core.getDbInstance();
+  for (const [hide, restore] of [
+    [
+      "ALTER TABLE model_context_overrides RENAME TO policy_offline",
+      "ALTER TABLE policy_offline RENAME TO model_context_overrides",
+    ],
+    [
+      "ALTER TABLE model_capability_overrides RENAME TO policy_offline",
+      "ALTER TABLE policy_offline RENAME TO model_capability_overrides",
+    ],
+  ]) {
+    db.exec(hide);
+    try {
+      const result = await runNativeCodex(boundTurn());
+      assert.equal(result.status, 503);
+      const message = await result.response.clone().text();
+      assert.equal(JSON.parse(message).error.code, "service_unavailable");
+      assert.match(message, /Unable to load context limits/);
+      assert.doesNotMatch(message, /sqlite|overrides|no such table/i);
+      assert.equal(upstreamPayload, null);
+    } finally {
+      db.exec(restore);
+    }
+  }
+  assert.equal((await runNativeCodex(boundTurn(), "missing-combo")).status, 503);
+  assert.equal(upstreamPayload, null);
+  assert.equal((await runNativeCodex(boundTurn())).success, true);
+});
+
+test("transparent turns do not train the shared estimator while ordinary requests still do", async (t) => {
+  const { getEstimatorCalibrationBucketForTests, resetEstimatorCalibrationForTests } =
+    await import("../../open-sse/services/estimatorCalibration.ts");
+  resetEstimatorCalibrationForTests();
+  t.after(resetEstimatorCalibrationForTests);
+  delete process.env[ENV_CONTEXT_LIMIT];
+  const bucket = () => getEstimatorCalibrationBucketForTests("codex", model, false);
+  const turn = () => ({
+    ...boundTurn(),
+    input: [{ type: "message", role: "user", content: "x".repeat(8000) }],
+  });
+  for (const transparent of [true, false]) {
+    process.env[transparentFlag] = String(transparent);
+    for (const stream of [false, true]) {
+      streamReply = stream;
+      const result = await runNativeCodex({ ...turn(), stream });
+      assert.equal(result.success, true);
+      const output = await result.response.text();
+      if (stream) assert.match(output, /response.completed/);
+      assert.match(output, /1500/);
+    }
+    assert.equal(bucket()?.samples ?? 0, transparent ? 0 : 2);
+  }
+  streamReply = false;
+  assert.equal((await runNativeCodex(turn())).success, true);
+  assert.equal(bucket()?.samples, 3);
+  // The learned factor brings the ~2k raw estimate down to ~1.5k. A
+  // transparent turn must still honor a 1.8k operator cap at raw size.
+  process.env[ENV_CONTEXT_LIMIT] = "1800";
+  process.env[transparentFlag] = "true";
+  upstreamPayload = null;
+  assert.equal((await runNativeCodex(turn())).status, 400);
+  assert.equal(upstreamPayload, null);
 });

@@ -62,20 +62,30 @@ export function getModelContextOverrideRecord(
   provider: string | null | undefined,
   modelId: string | null | undefined
 ): ModelContextOverride | null {
-  const key = normalizeKey(provider, modelId);
-  if (!key) return null;
   try {
-    const row = getDbInstance()
-      .prepare(
-        "SELECT provider, model_id, real_context, source, refreshed_at " +
-          "FROM model_context_overrides WHERE provider = ? AND model_id = ?"
-      )
-      .get(key.provider, key.modelId) as OverrideRow | undefined;
-    return row ? toOverride(row) : null;
+    return readModelContextOverrideRecord(provider, modelId);
   } catch {
-    // Table may not exist yet (pre-migration) — fall through to the catalog.
+    // Catalog callers tolerate a missing table before migrations run.
     return null;
   }
+}
+
+/** Admission must distinguish missing policy from an unavailable or corrupt store. */
+export function readModelContextOverrideRecord(
+  provider: string | null | undefined,
+  modelId: string | null | undefined
+): ModelContextOverride | null {
+  const key = normalizeKey(provider, modelId);
+  if (!key) throw new Error("Missing context policy target");
+  const row = getDbInstance()
+    .prepare(
+      "SELECT provider, model_id, real_context, source, refreshed_at " +
+        "FROM model_context_overrides WHERE provider = ? AND model_id = ?"
+    )
+    .get(key.provider, key.modelId) as OverrideRow | undefined;
+  if (!row) return null;
+  if (!isPositiveInteger(row.real_context)) throw new Error("Invalid model context window");
+  return toOverride(row);
 }
 
 /** Nested provider → model → context map used by build-local snapshots. */
