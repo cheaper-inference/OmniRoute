@@ -56,9 +56,12 @@ function hintSeed(seed: unknown): string | null {
   return `(seed=${seed}: be as deterministic as possible)`;
 }
 
-function hintResponseFormat(responseFormat: unknown): string[] {
-  if (!responseFormat || typeof responseFormat !== "object") return [];
-  const fmt = responseFormat as Record<string, unknown>;
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function hintResponseFormat(fmt: unknown): string[] {
+  if (!isObject(fmt)) return [];
   if (fmt.type === "json_object") {
     return [
       "(response_format=json_object: you MUST respond with ONLY valid JSON, no markdown, no explanation, just the JSON object)",
@@ -69,10 +72,7 @@ function hintResponseFormat(responseFormat: unknown): string[] {
 }
 
 function hintJsonSchema(fmt: Record<string, unknown>): string[] {
-  const schema =
-    fmt.json_schema && typeof fmt.json_schema === "object"
-      ? (fmt.json_schema as Record<string, unknown>).schema
-      : null;
+  const schema = isObject(fmt.json_schema) ? fmt.json_schema.schema : null;
   if (!schema) return [];
   try {
     const schemaStr = JSON.stringify(schema);
@@ -86,8 +86,12 @@ function hintJsonSchema(fmt: Record<string, unknown>): string[] {
   }
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function hintStop(stop: unknown): string | null {
-  if (Array.isArray(stop) && stop.length > 0) {
+  if (isUnknownArray(stop) && stop.length > 0) {
     const joined = stop.filter((s) => typeof s === "string" || typeof s === "number").join(" / ");
     if (joined) return `(stop: end your response before any of these sequences: ${joined})`;
     return null;
