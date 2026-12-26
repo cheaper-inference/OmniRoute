@@ -158,7 +158,7 @@ import {
   settleAgentGuardCombo,
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
-import { recordGateRejection, recordQuotaParkedSkip } from "./quotaParkedSkipUsage";
+import { recordGateRejection, recordNoCredentialsRejection } from "./quotaParkedSkipUsage";
 import { getCombos } from "@/lib/db/combos";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
@@ -2602,9 +2602,9 @@ async function handleSingleModelChat(
           runtimeOptions?.correlationId ?? null,
           requestRetryLastErrorCode
         );
-        // #14360: log the synthesized quota-parking refusal (never for combo targets).
-        const skip = { credentials, lastError, lastStatus, provider, model };
-        await recordQuotaParkedSkip(skip, rejectionScope);
+        // #14360, #24129: log synthesized pre-dispatch refusals (never for combo targets).
+        const skip = { credentials, lastError, lastStatus, provider, model, response: noCredsRes };
+        await recordNoCredentialsRejection(skip, rejectionScope, excludedConnectionIds.size > 0);
         const lastFailedConnectionId =
           excludedConnectionIds.size > 0
             ? Array.from(excludedConnectionIds)[excludedConnectionIds.size - 1]

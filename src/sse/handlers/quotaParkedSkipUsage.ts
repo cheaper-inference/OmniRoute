@@ -16,19 +16,25 @@
  */
 import * as log from "../utils/logger";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import type { RejectedRequestUsageInput } from "./rejectedRequestUsage";
 
 /** The request-scoped values of handleSingleModelChat that attribute a rejection. */
 export interface ChatRejectionScope {
   body?: { model?: string } | null;
   modelStr?: string | null;
-  clientRawRequest?: { endpoint?: string | null } | null;
-  apiKeyInfo?: { id?: string | null; name?: string | null } | null;
+  clientRawRequest?: {
+    endpoint?: string | null;
+    body?: unknown;
+    headers?: Record<string, unknown> | Headers | null;
+  } | null;
+  apiKeyInfo?: { id?: string | null; name?: string | null; noLog?: unknown } | null;
   runtimeOptions?: {
     comboStepId?: string | null;
     comboExecutionKey?: string | null;
     correlationId?: string | null;
     conversationId?: string | null;
+    emergencyFallbackTried?: boolean;
   } | null;
   telemetry?: { startTime?: number } | null;
   comboName?: string | null;
@@ -41,6 +47,8 @@ export interface QuotaParkedSkip {
   lastStatus: number | null;
   provider: string;
   model: string;
+  /** Synthesized Response returned by handleNoCredentials (cloned, never consumed). */
+  response?: Response | null;
 }
 
 /** Attribution fields shared by every pre-dispatch rejection recorded from chat.ts. */
@@ -58,6 +66,7 @@ export function chatRejectionAttribution(scope: ChatRejectionScope) {
     correlationId: opts?.correlationId ?? null,
     sessionTag: opts?.conversationId ?? null,
     startTime: scope.telemetry?.startTime,
+    noLog: resolveNoLogEnabled(scope.apiKeyInfo, scope.clientRawRequest?.headers ?? null),
   };
 }
 
@@ -122,10 +131,10 @@ export function quotaParkedSkipStatus(credentials: unknown, lastStatus: number |
 export async function recordQuotaParkedSkip(
   skip: QuotaParkedSkip,
   scope: ChatRejectionScope
-): Promise<void> {
-  if (scope.isCombo) return;
+): Promise<boolean> {
+  if (scope.isCombo) return false;
   const status = quotaParkedSkipStatus(skip.credentials, skip.lastStatus);
-  if (status === null) return;
+  if (status === null) return false;
   const creds = skip.credentials as ParkedCredentials;
   const errorMsg =
     skip.lastError || (typeof creds.lastError === "string" && creds.lastError) || "Unavailable";
@@ -138,5 +147,53 @@ export async function recordQuotaParkedSkip(
       ...chatRejectionAttribution(scope),
     },
     "quota-parked skip"
+  );
+  return true;
+}
+
+async function extractRejectionErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.clone().json()) as { error?: { message?: unknown } } | null;
+    const msg = typeof body?.error?.message === "string" ? body.error.message.trim() : "";
+    if (msg) return msg;
+  } catch {
+    // Non-JSON or unreadable body — keep fallback.
+  }
+  return fallback;
+}
+
+/**
+ * #14360, #24129: record synthesized pre-dispatch refusals returned by
+ * `handleNoCredentials` on single-model traffic — both quota-parked skips
+ * (429/503) and synthesized 401s (`provider_not_configured` / `allExpired`)
+ * when no upstream connection was attempted. Combo targets, internal
+ * emergency-fallback probes, and post-attempt upstream errors are skipped
+ * (the combo-exhausted path or handleChatCore already owns their log row).
+ */
+export async function recordNoCredentialsRejection(
+  skip: QuotaParkedSkip,
+  scope: ChatRejectionScope,
+  hadAttempt = false
+): Promise<void> {
+  if (scope.isCombo) return;
+  if (await recordQuotaParkedSkip(skip, scope)) return;
+  if (scope.runtimeOptions?.emergencyFallbackTried) return;
+  if (hadAttempt || (skip.lastError && skip.lastStatus)) return;
+  if (skip.response?.status !== HTTP_STATUS.UNAUTHORIZED) return;
+
+  const errorMsg = await extractRejectionErrorMessage(
+    skip.response,
+    `No active credentials for provider: ${skip.provider}.`
+  );
+  await recordSafely(
+    {
+      status: HTTP_STATUS.UNAUTHORIZED,
+      model: skip.model,
+      provider: skip.provider,
+      error: errorMsg,
+      requestBody: scope.clientRawRequest?.body ?? null,
+      ...chatRejectionAttribution(scope),
+    },
+    "no-credentials rejection"
   );
 }
