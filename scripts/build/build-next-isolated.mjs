@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import fs from "node:fs/promises";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -356,6 +356,23 @@ export function colocateAndVerifyStandaloneWorkers(
   verifyImpl(standaloneDir);
 }
 
+/**
+ * `main()` only logs an error thrown by `assembleStandalone`, so a broken import in the password
+ * reset command would otherwise publish an image without it. A missing file also reveals an
+ * assembly that stopped earlier. A failure after the command is written is still only logged.
+ */
+export function verifyResetPasswordCommand(
+  rootDir = projectRoot,
+  standaloneDir = path.join(distDir, "standalone")
+) {
+  const command = path.join("bin", "reset-password.mjs");
+  if (!existsSync(path.join(rootDir, command))) return;
+  if (existsSync(path.join(standaloneDir, command))) return;
+  throw new Error(
+    `[build-next-isolated] the standalone output has no ${command}: the assembly stopped before writing it (see the "error assembling standalone" message above)`
+  );
+}
+
 export async function main() {
   const movedPaths = [];
   const transientBuildPaths = getTransientBuildPaths();
@@ -491,6 +508,7 @@ export async function main() {
       } catch (assembleErr) {
         console.warn("[build-next-isolated] Non-fatal error assembling standalone:", assembleErr);
       }
+      verifyResetPasswordCommand(projectRoot, standaloneDir);
 
       // Colocate runtime workers inside the build step itself (not only in npm
       // `postbuild`) so direct `node scripts/build/build-next-isolated.mjs`
